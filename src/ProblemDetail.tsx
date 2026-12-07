@@ -1,5 +1,6 @@
 import { useLearningDraft } from './lib/useLearningDraft'
 import { useState, useEffect, useRef } from 'react'
+import { Bot, Brain, Clock, Cpu, Lightbulb, Lock, NotebookPen } from 'lucide-react'
 import { v4 as uuidv4 } from 'uuid'
 import AITutor from './components/AITutor'
 import AlgoEditor from './components/compiler/AlgoEditor'
@@ -22,6 +23,8 @@ interface ProblemDetailProps {
   onCreateNote: () => void
   leetCodeConfig?: LeetCodeConfig
   onUpdateProblem?: (updated: DsaProblem) => void
+  isPro?: boolean
+  onUpgrade?: () => void
 }
 
 export default function ProblemDetail({
@@ -32,7 +35,9 @@ export default function ProblemDetail({
   onSaveAttempt,
   onCreateNote,
   leetCodeConfig,
-  onUpdateProblem
+  onUpdateProblem,
+  isPro = true,
+  onUpgrade,
 }: ProblemDetailProps) {
   const [attempts, setAttempts] = useState<DsaAttempt[]>([])
   const [loading, setLoading] = useState(true)
@@ -305,15 +310,24 @@ export default function ProblemDetail({
             {/* AI Tutor */}
             <button 
               type="button" 
-              onClick={() => setShowTutor(v => !v)} 
-              className={`btn btn-sm text-xs py-1.5 px-2.5 ${showTutor ? 'bg-primary/20 text-primary border-primary/30' : 'btn-ghost'} shrink-0 whitespace-nowrap`}
+              onClick={() => {
+                if (!isPro) {
+                  onUpgrade?.()
+                  return
+                }
+                setShowTutor(v => !v)
+              }} 
+              className={`btn btn-sm text-xs py-1.5 px-2.5 inline-flex items-center gap-1.5 ${showTutor ? 'bg-primary/20 text-primary border-primary/30' : 'btn-ghost'} shrink-0 whitespace-nowrap`}
             >
-              🤖 {showTutor ? 'Hide tutor' : 'AI Tutor'}
+              <Bot size={14} aria-hidden="true" />
+              <span>{showTutor ? 'Hide tutor' : 'AI Tutor'}</span>
+              {!isPro && <Lock size={11} className="text-primary" aria-hidden="true" />}
             </button>
 
             {/* Prep Note */}
-            <button type="button" onClick={onCreateNote} className="btn btn-secondary btn-sm text-xs py-1.5 px-2.5 shrink-0 whitespace-nowrap">
-              📝 Prep note
+            <button type="button" onClick={onCreateNote} className="btn btn-secondary btn-sm text-xs py-1.5 px-2.5 inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+              <NotebookPen size={14} aria-hidden="true" />
+              <span>Prep note</span>
             </button>
           </div>
         </div>
@@ -864,10 +878,10 @@ export default function ProblemDetail({
                   </div>
 
                   <div className="flex flex-wrap gap-4 text-xs text-muted-foreground bg-muted/30 p-3 rounded-xl border border-border">
-                    <span>⏱️ Duration: <strong>{attempt.timeSpentMinutes}m</strong></span>
-                    <span>🧠 Confidence: <strong>{attempt.confidence}/5</strong></span>
-                    <span>💡 Hints Used: <strong>{attempt.hintsUsed}</strong></span>
-                    <span>⚙️ Complexity: <strong>{attempt.timeComplexity} / {attempt.spaceComplexity}</strong></span>
+                    <span className="inline-flex items-center gap-1.5"><Clock size={13} aria-hidden="true" /> Duration: <strong>{attempt.timeSpentMinutes}m</strong></span>
+                    <span className="inline-flex items-center gap-1.5"><Brain size={13} aria-hidden="true" /> Confidence: <strong>{attempt.confidence}/5</strong></span>
+                    <span className="inline-flex items-center gap-1.5"><Lightbulb size={13} aria-hidden="true" /> Hints Used: <strong>{attempt.hintsUsed}</strong></span>
+                    <span className="inline-flex items-center gap-1.5"><Cpu size={13} aria-hidden="true" /> Complexity: <strong>{attempt.timeComplexity} / {attempt.spaceComplexity}</strong></span>
                   </div>
 
                   {attempt.approach && (

@@ -1,6 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  AlertTriangle,
+  BookOpen,
+  Briefcase,
+  Clock,
+  Globe,
+  Layers,
+  NotebookPen,
+  Puzzle,
+  Scale,
+  Search,
+  Target,
+  Terminal,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
+import {
   AI_SETUP_HINT,
   chatWithAI,
   isAiAvailable,
@@ -26,7 +42,7 @@ type TutorMode = NonNullable<AITutorProps["mode"]>;
 interface QuickAction {
   label: string;
   hint: string;
-  icon: string;
+  icon: LucideIcon;
   tone: "purple" | "magenta" | "orange" | "blue" | "yellow";
 }
 
@@ -43,31 +59,31 @@ const QUICK_ACTIONS: Record<TutorMode, QuickAction[]> = {
     {
       label: "Explain from zero",
       hint: "Definition first, then how it works",
-      icon: "📖",
+      icon: BookOpen,
       tone: "purple",
     },
     {
       label: "Real-world analogy",
       hint: "Relate it to something everyday",
-      icon: "🌍",
+      icon: Globe,
       tone: "orange",
     },
     {
       label: "Quiz me",
       hint: "3 quick questions to test recall",
-      icon: "🎯",
+      icon: Target,
       tone: "magenta",
     },
     {
       label: "Summarize my notes",
       hint: "Turn what I wrote into key points",
-      icon: "📝",
+      icon: NotebookPen,
       tone: "blue",
     },
     {
       label: "Interview questions",
       hint: "What interviewers ask about this",
-      icon: "💼",
+      icon: Briefcase,
       tone: "yellow",
     },
   ],
@@ -75,25 +91,25 @@ const QUICK_ACTIONS: Record<TutorMode, QuickAction[]> = {
     {
       label: "Which pattern?",
       hint: "Name the technique, not the solution",
-      icon: "🧩",
+      icon: Puzzle,
       tone: "purple",
     },
     {
       label: "Review my code",
       hint: "Find bugs and edge cases",
-      icon: "🔍",
+      icon: Search,
       tone: "magenta",
     },
     {
       label: "Complexity check",
       hint: "Time and space of my approach",
-      icon: "⏱️",
+      icon: Clock,
       tone: "orange",
     },
     {
       label: "Trace an example",
       hint: "Walk a tiny input step by step",
-      icon: "🧮",
+      icon: Terminal,
       tone: "blue",
     },
   ],
@@ -101,25 +117,25 @@ const QUICK_ACTIONS: Record<TutorMode, QuickAction[]> = {
     {
       label: "Review my architecture",
       hint: "Strengths, gaps and missing pieces",
-      icon: "🏗️",
+      icon: Layers,
       tone: "purple",
     },
     {
       label: "Find the bottlenecks",
       hint: "Where it breaks under load",
-      icon: "🚧",
+      icon: AlertTriangle,
       tone: "orange",
     },
     {
       label: "Trade-offs",
       hint: "What we gain and give up",
-      icon: "⚖️",
+      icon: Scale,
       tone: "magenta",
     },
     {
       label: "Scale it 10x",
       hint: "What changes at ten times traffic",
-      icon: "📈",
+      icon: TrendingUp,
       tone: "blue",
     },
   ],
@@ -318,7 +334,7 @@ export default function AITutor({
     void send(
       PROMPTS[action.label] ?? action.label,
       messages,
-      `${action.icon} ${action.label}`,
+      action.label,
     );
 
   const askHint = () => {
@@ -327,7 +343,7 @@ export default function AITutor({
     void send(
       `Hint ${level + 1} of ${DSA_HINT_LADDER.length}: give me ${DSA_HINT_LADDER[level]}.`,
       messages,
-      `💡 Hint ${level + 1} of ${DSA_HINT_LADDER.length}`,
+      `Hint ${level + 1} of ${DSA_HINT_LADDER.length}`,
     );
   };
 
@@ -515,28 +531,31 @@ export default function AITutor({
               </div>
 
               <div className="tutor-starters">
-                {actions.map((action) => (
-                  <button
-                    key={action.label}
-                    type="button"
-                    onClick={() => runAction(action)}
-                    disabled={isLoading}
-                    className="tutor-starter"
-                    data-tone={action.tone}
-                  >
-                    <span className="tutor-starter-icon" aria-hidden="true">
-                      {action.icon}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold leading-tight">
-                        {action.label}
+                {actions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <button
+                      key={action.label}
+                      type="button"
+                      onClick={() => runAction(action)}
+                      disabled={isLoading}
+                      className="tutor-starter"
+                      data-tone={action.tone}
+                    >
+                      <span className="tutor-starter-icon" aria-hidden="true">
+                        <Icon size={16} />
                       </span>
-                      <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">
-                        {action.hint}
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold leading-tight">
+                          {action.label}
+                        </span>
+                        <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">
+                          {action.hint}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
 
               {mode === "dsa" && (
@@ -647,17 +666,20 @@ export default function AITutor({
                   Next hint {hintLevel + 1}/{DSA_HINT_LADDER.length}
                 </button>
               )}
-              {actions.map((action) => (
-                <button
-                  key={action.label}
-                  type="button"
-                  onClick={() => runAction(action)}
-                  disabled={isLoading}
-                  className="tutor-chip"
-                >
-                  <span aria-hidden="true">{action.icon}</span> {action.label}
-                </button>
-              ))}
+              {actions.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <button
+                    key={action.label}
+                    type="button"
+                    onClick={() => runAction(action)}
+                    disabled={isLoading}
+                    className="tutor-chip"
+                  >
+                    <Icon size={12} aria-hidden="true" /> {action.label}
+                  </button>
+                );
+              })}
             </div>
           )}
           <form

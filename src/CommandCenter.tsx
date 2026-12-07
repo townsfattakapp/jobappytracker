@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FileText, Mic, SlidersHorizontal, Sun, Target } from 'lucide-react'
 import { api, ApiError } from './lib/adminClient'
 import { dateKey } from './lib/learningPlan'
 import type { DashboardData } from './lib/server/dashboard'
@@ -118,8 +119,8 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
             </p>
           </div>
           {setupIncomplete && (
-            <button type="button" className="btn btn-outline btn-sm text-xs font-semibold" onClick={onStartOnboarding}>
-              ⚙️ Customize Profile
+            <button type="button" className="btn btn-outline btn-sm text-xs font-semibold inline-flex items-center gap-1.5" onClick={onStartOnboarding}>
+              <SlidersHorizontal size={13} aria-hidden="true" /> Customize Profile
             </button>
           )}
         </div>
@@ -133,7 +134,9 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
             onKeyDown={(e) => { if (e.key === 'Enter') onNavigate('jobs') }}
             className="p-4 rounded-xl border border-border/70 bg-card/80 hover:bg-muted/70 hover:border-primary/50 transition-all cursor-pointer group space-y-1.5 shadow-sm"
           >
-            <div className="text-2xl group-hover:scale-110 transition-transform">🎯</div>
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-2">
+              <Target size={18} aria-hidden="true" />
+            </div>
             <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Target a Job</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Compare your resume against live openings & build a 7-day war room.
@@ -151,7 +154,9 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
             onKeyDown={(e) => { if (e.key === 'Enter') onNavigate('mock') }}
             className="p-4 rounded-xl border border-border/70 bg-card/80 hover:bg-muted/70 hover:border-primary/50 transition-all cursor-pointer group space-y-1.5 shadow-sm"
           >
-            <div className="text-2xl group-hover:scale-110 transition-transform">🎙️</div>
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-2">
+              <Mic size={18} aria-hidden="true" />
+            </div>
             <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Mock Interview</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Practice live voice rounds with real-time critique & retry drills.
@@ -169,7 +174,9 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
             onKeyDown={(e) => { if (e.key === 'Enter') onNavigate('resume') }}
             className="p-4 rounded-xl border border-border/70 bg-card/80 hover:bg-muted/70 hover:border-primary/50 transition-all cursor-pointer group space-y-1.5 shadow-sm"
           >
-            <div className="text-2xl group-hover:scale-110 transition-transform">📄</div>
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-2">
+              <FileText size={18} aria-hidden="true" />
+            </div>
             <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Resume & ATS Check</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Scan for fatal ATS red flags and get tailored STAR bullet rewrites.
@@ -187,7 +194,9 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
             onKeyDown={(e) => { if (e.key === 'Enter') onNavigate(goal ? 'today' : 'roadmap') }}
             className="p-4 rounded-xl border border-border/70 bg-card/80 hover:bg-muted/70 hover:border-primary/50 transition-all cursor-pointer group space-y-1.5 shadow-sm"
           >
-            <div className="text-2xl group-hover:scale-110 transition-transform">☀️</div>
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-2">
+              <Sun size={18} aria-hidden="true" />
+            </div>
             <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Daily Learning Plan</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               {todayTasks.length > 0 ? `${todayTasks.length} task${todayTasks.length === 1 ? '' : 's'} scheduled for today.` : 'Follow your personalized engineering roadmap.'}

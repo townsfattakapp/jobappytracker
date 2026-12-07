@@ -9,7 +9,7 @@ interface BrandLogoProps {
 }
 
 /**
- * The Prep by EVOLW mark: a gradient tile with a bold "P" and a spark.
+ * The Prep by EVOLW mark: an architectural slate-cobalt tile with a crisp "P" monogram.
  * Inline SVG so it scales crisply anywhere (sidebar, footer, welcome screens).
  * The same artwork lives in /public/favicon.svg and /public/logo.svg.
  */
@@ -19,19 +19,18 @@ export function BrandMark({ size = 32, className = '' }: { size?: number; classN
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#833ab4" />
-          <stop offset="0.55" stopColor="#c13584" />
-          <stop offset="1" stopColor="#f77737" />
+          <stop offset="0" stopColor="#0f172a" />
+          <stop offset="1" stopColor="#1e3a8a" />
         </linearGradient>
-        <linearGradient id={`${id}-s`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        <linearGradient id={`${id}-a`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3b82f6" />
+          <stop offset="1" stopColor="#0284c7" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="16" fill={`url(#${id}-g)`} />
-      <rect x="2" y="2" width="60" height="30" rx="14" fill={`url(#${id}-s)`} />
-      <path d="M23 48V17h12.5a10.5 10.5 0 0 1 0 21H23" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M48 9l1.9 5.1L55 16l-5.1 1.9L48 23l-1.9-5.1L41 16l5.1-1.9z" fill="#fff" />
+      <rect width="64" height="64" rx="14" fill={`url(#${id}-g)`} />
+      <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#3b82f6" strokeOpacity="0.35" strokeWidth="1.5" />
+      <path d="M22 47V17h13.5a10.5 10.5 0 0 1 0 21H22" fill="none" stroke="#ffffff" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="42" y="40" width="8" height="8" rx="2.5" fill={`url(#${id}-a)`} />
     </svg>
   )
 }
@@ -39,10 +38,10 @@ export function BrandMark({ size = 32, className = '' }: { size?: number; classN
 export default function BrandLogo({ size = 32, wordmark = true, className = '' }: BrandLogoProps) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <BrandMark size={size} className="shrink-0 drop-shadow-[0_6px_14px_rgba(193,53,132,0.35)]" />
+      <BrandMark size={size} className="shrink-0 shadow-sm" />
       {wordmark && (
         <span className="flex flex-col leading-none">
-          <span className="font-display font-extrabold tracking-tight text-xl text-gradient">Prep</span>
+          <span className="font-display font-extrabold tracking-tight text-xl text-foreground">Prep</span>
           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">by EVOLW</span>
         </span>
       )}

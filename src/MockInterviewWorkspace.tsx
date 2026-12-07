@@ -6,7 +6,7 @@ import { useInterviewRounds, useRoundById } from './lib/interview/hooks'
 import { sttSupported, ttsSupported } from './lib/interview/speech'
 import InterviewReport, { VerdictBadge } from './components/InterviewReport'
 import { deleteInterviewSessionTranscript } from './db'
-import { ArrowRight, Check, Code2, Search, Mic, Clock3 } from 'lucide-react'
+import { ArrowRight, Check, Code2, Search, Mic, Clock3, Lock } from 'lucide-react'
 import type { InterviewRound } from './lib/interview/config'
 import type { HistoryItem } from './lib/server/interviews'
 
@@ -21,6 +21,8 @@ interface MockInterviewWorkspaceProps {
   /** Job-specific interview attempts (Phase 6), opened in the job workspace. */
   jobInterviews?: HistoryItem[]
   onOpenJob?: (jobId: string) => void
+  isPro?: boolean
+  onUpgrade?: () => void
 }
 
 const SETUP_KEY = 'prep-mock-setup'
@@ -80,7 +82,7 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   'Learning tracks': 'Practise a focused interview based on a learning track.',
 }
 
-export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, jobInterviews = [], onOpenJob }: MockInterviewWorkspaceProps) {
+export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, jobInterviews = [], onOpenJob, isPro = true, onUpgrade }: MockInterviewWorkspaceProps) {
   const allRounds = useInterviewRounds()
   const groups = useMemo(() => Array.from(new Set(allRounds.map(categoryFor))), [allRounds])
 
@@ -118,8 +120,13 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
   const round = useRoundById(roundId)
   const persona = personaById(personaId)
   const report = reportId ? summaries.find((s) => s.id === reportId) || null : null
+  const isProRound = round.id !== 'behavioral' || minutes > 15 || level !== 'Easy'
 
   const start = () => {
+    if (!isPro && isProRound) {
+      onUpgrade?.()
+      return
+    }
     const setup: InterviewSetup = { roundId: round.id, level, minutes, personaId, voice, rotation: summaries.filter((s) => s.roundId === round.id).length }
     try {
       localStorage.setItem(SETUP_KEY, JSON.stringify(setup))
@@ -346,9 +353,24 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
             <span>Voice interview (the interviewer speaks; answer by microphone)</span>
           </label>
           <p className="text-xs text-muted-foreground">{sttSupported() ? 'Voice, captions and text all work in the room; a device check runs there.' : ttsSupported() ? 'This browser can speak but not transcribe; you can type every answer.' : 'This browser has no speech support; the interview runs in text.'}</p>
-          <button type="button" className="btn btn-primary w-full mt-4" onClick={start} disabled={aiReason !== null}>
-            {aiReason === undefined ? 'Checking availability…' : 'Start interview'} <ArrowRight size={16} aria-hidden="true" />
+          <button type="button" className="btn btn-primary w-full mt-4 inline-flex items-center justify-center gap-2" onClick={start} disabled={isPro && aiReason !== null}>
+            {!isPro && isProRound ? (
+              <>
+                <Lock size={15} aria-hidden="true" />
+                <span>Unlock Prep Pro for this round</span>
+              </>
+            ) : (
+              <>
+                <span>{aiReason === undefined ? 'Checking availability…' : 'Start interview'}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </>
+            )}
           </button>
+          {!isPro && (
+            <p className="text-[11px] text-primary mt-2 leading-relaxed">
+              Free Preview unlocks the <strong>Behavioral (15 min · Easy)</strong> round. Upgrade to Prep Pro for DSA coding, HLD/LLD whiteboards, 30–60m loops &amp; committee scorecards.
+            </p>
+          )}
           <p className="text-[11px] text-muted-foreground mt-2">Find a quiet spot, talk through your thinking, and treat it like the real thing.</p>
         </aside>
       </section>}
@@ -418,7 +440,9 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
 
         {summaries.length === 0 ? (
           <div className="iv-empty-state">
-            <div className="iv-empty-icon" aria-hidden="true">🎙️</div>
+            <div className="iv-empty-icon" aria-hidden="true">
+              <Mic size={28} />
+            </div>
             <h3>No mock interviews yet</h3>
             <p>Choose a round type above, set your difficulty, and start your first AI-powered mock interview. You'll get a detailed scorecard with strengths, improvements, and model answers.</p>
             <button type="button" className="btn btn-primary btn-sm mt-2" onClick={() => { setSection('setup'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>

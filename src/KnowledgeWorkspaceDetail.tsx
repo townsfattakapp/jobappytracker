@@ -1,5 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
+import { Bot, Lock, Sparkles } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
+import ProUpgradeGate from "./components/ProUpgradeGate.tsx";
 import {
   type KnowledgeWorkspace,
   type TopicNote,
@@ -563,7 +565,10 @@ function AiGenerateButton({ label, busy, onClick, className = '' }: { label: str
           Generating…
         </span>
       ) : (
-        `✨ ${label}`
+        <span className="inline-flex items-center gap-1.5">
+          <Sparkles size={14} aria-hidden="true" />
+          <span>{label}</span>
+        </span>
       )}
     </button>
   );
@@ -578,6 +583,8 @@ interface KnowledgeWorkspaceDetailProps {
   workspaces: KnowledgeWorkspace[];
   onSaveWorkspace: (ws: KnowledgeWorkspace) => void;
   onBack: () => void;
+  isPro?: boolean;
+  onUpgrade?: () => void;
 }
 
 export default function KnowledgeWorkspaceDetail({
@@ -587,6 +594,8 @@ export default function KnowledgeWorkspaceDetail({
   workspaces,
   onSaveWorkspace,
   onBack,
+  isPro = true,
+  onUpgrade,
 }: KnowledgeWorkspaceDetailProps) {
   const [activeTab, setActiveTab] = useState<
     "Concepts" | "Examples" | "Diagrams" | "Practice" | "Mistakes" | "Revision"
@@ -837,14 +846,31 @@ export default function KnowledgeWorkspaceDetail({
                 : "Learn it from the resources below or ask the AI to explain it from zero, then capture what you understood as a note."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button className="btn btn-primary btn-sm" disabled={explaining} onClick={() => void explainWithAi()}>
-            {explaining
-              ? explainMode === "concept" ? "Writing explanation…" : "Designing…"
-              : explainMode === "hld"
-                ? "✨ Design this system with AI"
-                : explainMode === "lld"
-                  ? `✨ Design the classes with AI in ${codeLabel}`
-                  : `✨ Explain this topic with AI in ${codeLabel}`}
+          <button
+            className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+            disabled={explaining}
+            onClick={() => {
+              if (!isPro) {
+                onUpgrade?.();
+                return;
+              }
+              void explainWithAi();
+            }}
+          >
+            {explaining ? (
+              explainMode === "concept" ? "Writing explanation…" : "Designing…"
+            ) : (
+              <>
+                <Sparkles size={14} aria-hidden="true" />
+                <span>
+                  {explainMode === "hld"
+                    ? "Design this system with AI"
+                    : explainMode === "lld"
+                      ? `Design the classes with AI in ${codeLabel}`
+                      : `Explain this topic with AI in ${codeLabel}`}
+                </span>
+              </>
+            )}
           </button>
           {!codeProfile.fixed && (
           <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
@@ -863,7 +889,18 @@ export default function KnowledgeWorkspaceDetail({
             </select>
           </label>
           )}
-          <button className="btn btn-ghost btn-sm" onClick={() => setShowTutor(true)}>Ask the tutor a question</button>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              if (!isPro) {
+                onUpgrade?.();
+                return;
+              }
+              setShowTutor(true);
+            }}
+          >
+            Ask the tutor a question
+          </button>
         </div>
         {explainError && <p className="mt-2 text-sm text-destructive" role="alert">{explainError}</p>}
         {explainNotice && (
@@ -1093,15 +1130,22 @@ export default function KnowledgeWorkspaceDetail({
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setShowTutor(!showTutor)}
+              onClick={() => {
+                if (!isPro) {
+                  onUpgrade?.();
+                  return;
+                }
+                setShowTutor(!showTutor);
+              }}
               className={`btn btn-sm ${
                 showTutor
                   ? "bg-primary/20 text-primary border-primary/40 shadow-xs"
                   : "btn-ghost border border-border/80"
               } flex items-center gap-1.5 text-xs sm:text-sm font-semibold shrink-0 whitespace-nowrap`}
             >
-              <span className="text-base">🤖</span>
+              <Bot size={15} aria-hidden="true" />
               <span>{showTutor ? "Hide Tutor" : "Ask AI Tutor"}</span>
+              {!isPro && <Lock size={12} className="text-primary" aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -1215,15 +1259,18 @@ export default function KnowledgeWorkspaceDetail({
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-3.5 sm:px-4 py-2.5 sm:py-3 font-semibold text-xs sm:text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 ${
+            className={`px-3.5 sm:px-4 py-2.5 sm:py-3 font-semibold text-xs sm:text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 inline-flex items-center gap-1.5 ${
               activeTab === tab
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {tab}
+            <span>{tab}</span>
+            {!isPro && tab !== "Concepts" && (
+              <Lock size={11} className="opacity-70" aria-hidden="true" />
+            )}
             {tabCounts[tab] > 0 && (
-              <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full ${tab === "Revision" && (revisionDue || flashcardsDue) ? "bg-amber-500/15 text-amber-500" : "bg-muted text-muted-foreground"}`}>
+              <span className={`ml-0.5 text-[10px] px-1.5 py-0.5 rounded-full ${tab === "Revision" && (revisionDue || flashcardsDue) ? "bg-amber-500/15 text-amber-500" : "bg-muted text-muted-foreground"}`}>
                 {tabCounts[tab]}
               </span>
             )}
@@ -1236,7 +1283,24 @@ export default function KnowledgeWorkspaceDetail({
       <div className="mt-2 flex gap-6 relative">
         <div className="flex-1 min-w-0 transition-all duration-300">
           {activeTab === "Concepts" && renderConcepts()}
-          {activeTab === "Examples" && (
+          {!isPro && activeTab !== "Concepts" && (
+            <ProUpgradeGate
+              title={`Unlock ${activeTab} for ${curriculumInfo.title}`}
+              description={
+                activeTab === "Examples"
+                  ? `Get step-by-step worked examples and runnable ${codeLabel} implementations for ${curriculumInfo.title}, plus instant AI generation.`
+                  : activeTab === "Diagrams"
+                    ? `Build and edit interactive architecture, sequence, and UML diagrams for ${curriculumInfo.title}.`
+                    : activeTab === "Practice"
+                      ? `Practice quizzes, write solutions in the 6-language sandbox, and generate interview-grade drills for ${curriculumInfo.title}.`
+                      : activeTab === "Mistakes"
+                        ? `Log recurring pitfalls and let Prep surface targeted edge-case checks before your interview.`
+                        : `Turn ${curriculumInfo.title} into spaced-repetition flashcards scheduled at 3, 7, and 14 days so nothing goes stale.`
+              }
+              onUpgrade={onUpgrade}
+            />
+          )}
+          {isPro && activeTab === "Examples" && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1297,8 +1361,8 @@ export default function KnowledgeWorkspaceDetail({
               </button>
             </div>
           )}
-          {activeTab === "Diagrams" && renderDiagrams()}
-          {activeTab === "Practice" && (
+          {isPro && activeTab === "Diagrams" && renderDiagrams()}
+          {isPro && activeTab === "Practice" && (
             <div className="space-y-8">
               {quizItems.length > 0 ? (
                 <section className="space-y-4">
@@ -1377,8 +1441,8 @@ export default function KnowledgeWorkspaceDetail({
               </section>
             </div>
           )}
-          {activeTab === "Mistakes" && renderMistakes()}
-          {activeTab === "Revision" && (
+          {isPro && activeTab === "Mistakes" && renderMistakes()}
+          {isPro && activeTab === "Revision" && (
             <div className="space-y-8 animate-fade">
               <div className={`surface p-6 rounded-xl border flex flex-col gap-4 ${revisionDue ? "border-amber-500/40 bg-amber-500/5" : "border-primary/20 bg-primary/5"}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">

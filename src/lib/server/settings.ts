@@ -6,7 +6,7 @@ import { DEFAULT_ROLE_FAMILY_CONFIG, normalizeRoleFamilyConfig, type RoleFamilyC
 import { resolvePlanForUser, type ResolvedPlan } from './subscriptions'
 
 /** Platform-wide configuration stored as JSON documents keyed by name. */
-export const SETTING_KEYS = { features: 'features', roleFamilies: 'roleFamilies' } as const
+export const SETTING_KEYS = { features: 'features', roleFamilies: 'roleFamilies', googleAuth: 'googleAuth' } as const
 
 export async function readSetting<T>(key: string, fallback: T, normalize: (value: unknown) => T): Promise<T> {
   const row = await db.query.platformSettings.findFirst({ where: eq(platformSettings.key, key) })

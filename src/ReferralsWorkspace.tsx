@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { Briefcase, Lightbulb, ShieldCheck } from 'lucide-react'
 import { ApiError } from './lib/adminClient'
 import { fetchJob, type LearnerJob } from './lib/jobs/client'
 import { fetchReferralCenter, formatWhen, PRICING_LINE, referralAction, TRUST_LINE, type LearnerRequestDto, type ReferralCenter } from './lib/referrals/client'
@@ -59,8 +60,9 @@ export default function ReferralsWorkspace({ signedIn, applications, onSignIn, o
   if (!signedIn) {
     return (
       <div className="jobs-panel">
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600, background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}>
-          🛡️ 100% Verified Employees & Technical Screening
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.5rem', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600, background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}>
+          <ShieldCheck size={14} aria-hidden="true" />
+          <span>100% Verified Employees &amp; Technical Screening</span>
         </div>
         <h2 className="jobs-panel-title">Vetted Referral Network</h2>
         <p className="jobs-panel-sub">Sign in to connect with verified employees who review your experience, conduct an end-to-end technical screening to test your role readiness, and submit high-priority internal referrals.</p>
@@ -68,8 +70,9 @@ export default function ReferralsWorkspace({ signedIn, applications, onSignIn, o
           <button type="button" className="btn btn-primary" onClick={onSignIn}>
             Sign in to check referral eligibility
           </button>
-          <a href="/referrer" className="btn btn-ghost">
-            💼 Tech employee? Referrer Portal →
+          <a href="/referrer" className="btn btn-ghost inline-flex items-center gap-1.5">
+            <Briefcase size={15} aria-hidden="true" />
+            <span>Tech employee? Referrer Portal →</span>
           </a>
         </div>
         <p className="referral-trust">{TRUST_LINE}</p>
@@ -88,8 +91,9 @@ export default function ReferralsWorkspace({ signedIn, applications, onSignIn, o
     <div className="referrals-workspace">
       <div className="referrals-head referral-hero">
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary))' }}>
-            🛡️ End-to-End Vetted Endorsements
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.5rem', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary))' }}>
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>End-to-End Vetted Endorsements</span>
           </div>
           <h2 className="jobs-panel-title">Vetted Referral Network</h2>
           <p className="jobs-panel-sub">Get endorsed by verified employees at top companies. Before referring, your matched employee conducts an end-to-end qualification screening to test your skills and ensure you enter the hiring pipeline with maximum credibility.</p>
@@ -135,7 +139,7 @@ export default function ReferralsWorkspace({ signedIn, applications, onSignIn, o
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginTop: '1.25rem', padding: '1rem', borderRadius: '0.75rem', background: 'hsl(var(--muted) / 0.4)', border: '1px solid hsl(var(--border) / 0.7)' }}>
           <div>
             <div style={{ fontWeight: 600, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'hsl(var(--foreground))' }}>
-              <span>💡</span> Why referrers test you before referring
+              <Lightbulb size={15} className="text-primary shrink-0" aria-hidden="true" /> Why referrers test you before referring
             </div>
             <p style={{ fontSize: '0.8rem', color: 'hsl(var(--muted-foreground))', marginTop: '0.35rem', lineHeight: '1.5' }}>
               Real employees stake their internal professional reputation when submitting a referral. By conducting an end-to-end qualification check first, hiring managers treat your application as pre-screened and high-priority, rather than generic portal spam.
@@ -143,7 +147,7 @@ export default function ReferralsWorkspace({ signedIn, applications, onSignIn, o
           </div>
           <div>
             <div style={{ fontWeight: 600, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'hsl(var(--foreground))' }}>
-              <span>🛡️</span> 100% Credit & Fairness Protection
+              <ShieldCheck size={15} className="text-primary shrink-0" aria-hidden="true" /> 100% Credit &amp; Fairness Protection
             </div>
             <p style={{ fontSize: '0.8rem', color: 'hsl(var(--muted-foreground))', marginTop: '0.35rem', lineHeight: '1.5' }}>
               Credits are only consumed when a verified referrer accepts and conducts your review. If no verified employee is available for your role, or a match cannot be made, 100% of your reserved credit is returned immediately.

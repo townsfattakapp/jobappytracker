@@ -18,6 +18,7 @@ import { COMPANY_CATALOG, type CatalogCompany } from './data/companyCatalog'
 import CompanyLogo from './components/jobs/CompanyLogo'
 import type { AppUser } from './lib/cloudSync'
 import type { ViewMode } from './Sidebar'
+import ProUpgradeGate from './components/ProUpgradeGate'
 
 interface EnterprisePortalsWorkspaceProps {
   user: AppUser | null
@@ -129,11 +130,11 @@ function matchesCategory(c: CatalogCompany, cat: IndustryCategory): boolean {
 
 export default function EnterprisePortalsWorkspace({
   user: _user,
-  isSubscribed: _isSubscribed,
+  isSubscribed = false,
   onNavigate,
   onToast,
   onSignIn: _onSignIn,
-  onUpgrade: _onUpgrade,
+  onUpgrade,
   onAddToTracker,
 }: EnterprisePortalsWorkspaceProps) {
   const [searchQuery, setSearchQuery] = useState('')
@@ -271,6 +272,24 @@ export default function EnterprisePortalsWorkspace({
         c.headquarters.toLowerCase().includes('hyderabad'),
     ).length
   }, [])
+
+  if (!isSubscribed) {
+    return (
+      <div className="py-4">
+        <ProUpgradeGate
+          title="Direct Enterprise Career Portals"
+          description="Unlock direct official career portals for 300+ top tech companies, product leaders, fintech banks, and India GCCs without aggregator delays."
+          highlights={[
+            'Verified official career site links across 300+ companies',
+            'Filter by Big Tech, Cloud/SaaS, FinTech, Semiconductors & India GCCs',
+            'Save target companies and capture roles into your job tracker',
+          ]}
+          onUpgrade={onUpgrade}
+          ctaLabel="Unlock 300+ Direct Portals"
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="enterprise-portals-workspace w-full min-w-0 space-y-5 sm:space-y-6">

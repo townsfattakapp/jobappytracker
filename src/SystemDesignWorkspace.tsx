@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { Lock } from 'lucide-react'
 import type { SystemDesignExercise, SystemDesignAttemptSummary } from './types'
 import { systemDesignGuides, systemDesignPaths } from './data/systemDesignGuides'
 
@@ -6,9 +7,20 @@ interface SystemDesignWorkspaceProps {
   exercises: SystemDesignExercise[]
   attemptSummaries: SystemDesignAttemptSummary[]
   onSelectExercise: (id: string) => void
+  isPro?: boolean
+  onUpgrade?: () => void
 }
 
-export default function SystemDesignWorkspace({ exercises, attemptSummaries, onSelectExercise }: SystemDesignWorkspaceProps) {
+export default function SystemDesignWorkspace({ exercises, attemptSummaries, onSelectExercise, isPro = true, onUpgrade }: SystemDesignWorkspaceProps) {
+  const freeSampleIds = useMemo(() => new Set(exercises.slice(0, 2).map((ex) => ex.id)), [exercises])
+  const isExerciseLocked = (id: string) => !isPro && !freeSampleIds.has(id)
+  const openExercise = (id: string) => {
+    if (isExerciseLocked(id)) {
+      onUpgrade?.()
+      return
+    }
+    onSelectExercise(id)
+  }
   const [searchQuery, setSearchQuery] = useState('')
   const [filterType, setFilterType] = useState<string>('All')
   const [filterDifficulty, setFilterDifficulty] = useState('All')
@@ -82,15 +94,21 @@ export default function SystemDesignWorkspace({ exercises, attemptSummaries, onS
               <p className="text-sm text-muted-foreground">{path.description}</p>
               <p className="text-xs text-muted-foreground">Suggested order · {completed}/{steps.length} solved · Open any step to begin</p>
               <ol className="flex flex-col gap-2">
-                {steps.map((exercise, index) => (
-                  <li key={exercise.id}>
-                    <button type="button" onClick={() => onSelectExercise(exercise.id)} className="text-sm text-left hover:text-primary focus-visible:outline-primary w-full flex gap-2 items-start">
-                      <span className="text-muted-foreground">{index + 1}.</span>
-                      <span className="flex-1">{exercise.title}</span>
-                      <span className="text-xs text-muted-foreground">{exercise.status === 'Solved' ? 'Solved' : exercise.difficulty}</span>
-                    </button>
-                  </li>
-                ))}
+                {steps.map((exercise, index) => {
+                  const locked = isExerciseLocked(exercise.id)
+                  return (
+                    <li key={exercise.id}>
+                      <button type="button" onClick={() => openExercise(exercise.id)} className="text-sm text-left hover:text-primary focus-visible:outline-primary w-full flex gap-2 items-start">
+                        <span className="text-muted-foreground">{index + 1}.</span>
+                        <span className="flex-1 flex items-center gap-1.5">
+                          {exercise.title}
+                          {locked && <Lock size={12} className="text-amber-500 shrink-0" />}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{locked ? 'Pro' : exercise.status === 'Solved' ? 'Solved' : exercise.difficulty}</span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ol>
             </div>
           )
@@ -159,20 +177,28 @@ export default function SystemDesignWorkspace({ exercises, attemptSummaries, onS
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map(ex => {
             const attempts = attemptSummaries.filter(a => a.exerciseId === ex.id)
+            const locked = isExerciseLocked(ex.id)
             return (
               <button
                 type="button"
-                key={ex.id} 
+                key={ex.id}
                 className="group surface text-left p-5 rounded-2xl border border-border hover:border-primary/50 hover:shadow-md hover:shadow-primary/5 transition-all cursor-pointer flex flex-col gap-4"
-                onClick={() => onSelectExercise(ex.id)}
+                onClick={() => openExercise(ex.id)}
               >
                 <div className="flex justify-between items-start gap-2">
                   <span className="font-semibold text-lg text-foreground group-hover:text-primary transition-colors leading-tight">
                     {ex.title}
                   </span>
-                  <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded border tracking-wider ${ex.type === 'HLD' ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20' : 'bg-teal-500/10 text-teal-500 border-teal-500/20'}`}>
-                    {ex.type}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!isPro && (
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border ${locked ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'}`}>
+                        {locked ? <><Lock size={10} /> Pro</> : 'Free Sample'}
+                      </span>
+                    )}
+                    <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded border tracking-wider ${ex.type === 'HLD' ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20' : 'bg-teal-500/10 text-teal-500 border-teal-500/20'}`}>
+                      {ex.type}
+                    </span>
+                  </div>
                 </div>
                 
                 {systemDesignGuides[ex.id] && <p className="text-sm text-muted-foreground">{systemDesignGuides[ex.id].brief}</p>}
@@ -214,10 +240,12 @@ export default function SystemDesignWorkspace({ exercises, attemptSummaries, onS
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filtered.map(ex => (
-                <tr 
+              {filtered.map(ex => {
+                const locked = isExerciseLocked(ex.id)
+                return (
+                <tr
                   key={ex.id}
-                  onClick={() => onSelectExercise(ex.id)}
+                  onClick={() => openExercise(ex.id)}
                   className="hover:bg-muted/30 transition-colors cursor-pointer group"
                 >
                   <td className="px-6 py-4">
@@ -226,7 +254,14 @@ export default function SystemDesignWorkspace({ exercises, attemptSummaries, onS
                     </span>
                   </td>
                   <td className="px-6 py-4 font-medium group-hover:text-primary transition-colors">
-                    <button type="button" className="text-left hover:underline" onClick={event => { event.stopPropagation(); onSelectExercise(ex.id) }}>{ex.title}</button>
+                    <div className="flex items-center gap-2">
+                      <button type="button" className="text-left hover:underline" onClick={event => { event.stopPropagation(); openExercise(ex.id) }}>{ex.title}</button>
+                      {!isPro && (
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border ${locked ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'}`}>
+                          {locked ? <><Lock size={10} /> Pro</> : 'Free'}
+                        </span>
+                      )}
+                    </div>
                     {ex.tags && ex.tags.length > 0 && (
                       <div className="flex md:hidden flex-wrap gap-1 mt-1.5">
                         {ex.tags.slice(0, 2).map((tag) => (
@@ -253,7 +288,8 @@ export default function SystemDesignWorkspace({ exercises, attemptSummaries, onS
                     ))}
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

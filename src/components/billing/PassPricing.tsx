@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Check, Lock } from 'lucide-react'
 import PlanCards from '../PlanCards'
 import { PLAN_FEATURES, PRODUCT_NAME, type Plan } from '../../lib/billing/plan'
 import { usePricing } from '../../lib/billing/usePricing'
@@ -154,25 +155,34 @@ export default function PassPricing() {
       )}
       <div className="pass-pricing-grid">
         <section className="pass-pricing-card" aria-labelledby="included-title" id="included">
-          <h2 id="included-title">Every pass includes</h2>
-          <ul className="lp-checks">
+          <h2 id="included-title">Every Prep Pro pass includes</h2>
+          <ul className="space-y-2.5 text-sm">
             {PLAN_FEATURES.map((f) => (
-              <li key={f}>{f}</li>
+              <li key={f} className="flex items-start gap-2.5">
+                <Check size={15} className="text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{f}</span>
+              </li>
             ))}
           </ul>
-          <p className="pass-pricing-note">
-            Passes: {pricing.plans.map((p) => `${p.name} ${p.priceLabel}`).join(' · ')}. One Razorpay payment ({pricing.methods}), charged in {pricing.currency}, a receipt by email, nothing renews by itself. Buying another pass while one is active adds the days to the end.
+          <p className="pass-pricing-note flex items-start gap-2">
+            <Lock size={14} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Passes: {pricing.plans.map((p) => `${p.name} ${p.priceLabel}`).join(' · ')}. One Razorpay payment ({pricing.methods}), charged in {pricing.currency}, with an email receipt and zero auto-renewal.
+            </span>
           </p>
         </section>
         <section className="pass-pricing-card" aria-labelledby="free-title">
-          <h2 id="free-title">Free, without a pass</h2>
-          <ul className="lp-checks">
+          <h2 id="free-title">Included on the free plan</h2>
+          <ul className="space-y-2.5 text-sm">
             {FREE_INCLUDES.map((f) => (
-              <li key={f}>{f}</li>
+              <li key={f} className="flex items-start gap-2.5">
+                <Check size={15} className="text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{f}</span>
+              </li>
             ))}
           </ul>
           <p className="pass-pricing-note">
-            Create a free account to try {PRODUCT_NAME} before paying. Refunds: duplicate charges and any failure to deliver access are refunded in full; see the <a href="/refund">refund policy</a>. Questions: <a href="mailto:hello@evolw.in">hello@evolw.in</a>.
+            Create a free account to try {PRODUCT_NAME} before paying. Duplicate charges and access failures are refunded in full; see the <a href="/refund">refund policy</a> or email <a href="mailto:hello@evolw.in">hello@evolw.in</a>.
           </p>
         </section>
       </div>

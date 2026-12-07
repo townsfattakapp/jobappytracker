@@ -518,7 +518,7 @@ export default function JobsWorkspace({
                 <span>{totalOpeningsCount.toLocaleString()} Openings</span>
               </span>
             )}
-            {onOpenPortals ? (
+            {userSubscribed && onOpenPortals && (
               <button
                 type="button"
                 onClick={onOpenPortals}
@@ -528,12 +528,7 @@ export default function JobsWorkspace({
                 <Globe size={13} className="text-primary" />
                 <span>{others.length > 0 ? others.length : 300}+ Direct Portals ↗</span>
               </button>
-            ) : others.length > 0 ? (
-              <span className="jobs-pill-stat" title="Direct enterprise career portals">
-                <Globe size={13} className="text-blue-500" />
-                <span>{others.length} Direct Portals</span>
-              </span>
-            ) : null}
+            )}
             {userSubscribed ? (
               <button
                 type="button"
@@ -560,8 +555,8 @@ export default function JobsWorkspace({
           </div>
         </header>
 
-        {/* Dedicated Direct Enterprise Portals Hub Quick Banner */}
-        {onOpenPortals && (
+        {/* Dedicated Direct Enterprise Portals Hub Quick Banner (Subscribed Only) */}
+        {userSubscribed && onOpenPortals && (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 p-4 rounded-2xl bg-gradient-to-r from-primary/10 via-card to-blue-500/10 border border-primary/25 shadow-xs mb-4">
             <div className="flex items-center gap-3 min-w-0 w-full">
               <span className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0 shadow-xs">
@@ -1366,15 +1361,17 @@ function CompanyStrip({
               >
                 Actively Hiring ({filteredHiring.length})
               </button>
-              <button
-                type="button"
-                className={`jobs-dir-tab ${categoryTab === 'direct' ? 'is-active' : ''}`}
-                onClick={() => setCategoryTab('direct')}
-                role="tab"
-                aria-selected={categoryTab === 'direct'}
-              >
-                Direct Enterprise Portals ({filteredDirect.length})
-              </button>
+              {isSubscribed && (
+                <button
+                  type="button"
+                  className={`jobs-dir-tab ${categoryTab === 'direct' ? 'is-active' : ''}`}
+                  onClick={() => setCategoryTab('direct')}
+                  role="tab"
+                  aria-selected={categoryTab === 'direct'}
+                >
+                  Direct Enterprise Portals ({filteredDirect.length})
+                </button>
+              )}
               <button
                 type="button"
                 className={`jobs-dir-tab ${categoryTab === 'india' ? 'is-active' : ''}`}
@@ -1465,8 +1462,8 @@ function CompanyStrip({
             </div>
           )}
 
-          {/* Collapsible Section 2: Direct Enterprise Portals */}
-          {categoryTab !== 'hiring' && (
+          {/* Collapsible Section 2: Direct Enterprise Portals (Subscribed Only) */}
+          {isSubscribed && categoryTab !== 'hiring' && (
             <div className="jobs-dir-section">
               <div
                 className="jobs-dir-section-header"

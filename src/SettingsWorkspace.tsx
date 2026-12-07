@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { Cloud, Cpu, Lock, Settings, ShieldCheck, User } from 'lucide-react'
 import type { AppUser } from './lib/cloudSync'
 import type { BillingState } from './lib/billing/client'
 import type { Entitlement } from './lib/billing/entitlement'
@@ -82,7 +83,7 @@ export default function SettingsWorkspace({
     onRetrySync()
     setTimeout(() => {
       setManualSyncing(false)
-      onToast('✨ Cloud state synchronized')
+      onToast('Cloud state synchronized')
     }, 900)
   }
 
@@ -94,8 +95,8 @@ export default function SettingsWorkspace({
       {/* Header Banner */}
       <div className="surface p-6 rounded-2xl border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden backdrop-blur-sm">
         <div className="flex flex-col gap-1 z-10">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">⚙️</span>
+          <div className="flex items-center gap-2.5">
+            <Settings size={22} className="text-primary shrink-0" aria-hidden="true" />
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
               Settings &amp; Preferences
             </h1>
@@ -128,7 +129,7 @@ export default function SettingsWorkspace({
                 : 'bg-muted text-muted-foreground border-border'
             }`}
           >
-            {syncError ? '⚠️ Sync Paused' : syncing || manualSyncing ? '🔄 Syncing...' : '🟢 Cloud Ready'}
+            {syncError ? 'Sync Paused' : syncing || manualSyncing ? 'Syncing...' : 'Cloud Ready'}
           </span>
         </div>
       </div>
@@ -158,7 +159,7 @@ export default function SettingsWorkspace({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <span>👤</span> Account &amp; Identity
+            <User size={15} aria-hidden="true" /> Account &amp; Identity
           </button>
 
         <button
@@ -170,7 +171,7 @@ export default function SettingsWorkspace({
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          <span>☁️</span> Cloud Sync
+          <Cloud size={15} aria-hidden="true" /> Cloud Sync
           {syncError && <span className="w-2 h-2 rounded-full bg-destructive" />}
         </button>
 
@@ -183,7 +184,7 @@ export default function SettingsWorkspace({
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          <span>🧠</span> AI Providers
+          <Cpu size={15} aria-hidden="true" /> AI Providers
         </button>
 
         <button
@@ -273,9 +274,9 @@ export default function SettingsWorkspace({
                 </div>
                 <p className="text-sm text-muted-foreground">{user?.email || 'Data saved in current browser session'}</p>
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mt-1 text-xs text-muted-foreground">
-                  <span>🔒 End-to-End TLS Encryption</span>
+                  <span className="inline-flex items-center gap-1"><Lock size={12} aria-hidden="true" /> End-to-End TLS Encryption</span>
                   <span>·</span>
-                  <span>🛡️ Zero Third-Party Tracking</span>
+                  <span className="inline-flex items-center gap-1"><ShieldCheck size={12} aria-hidden="true" /> Zero Third-Party Tracking</span>
                 </div>
               </div>
             </div>

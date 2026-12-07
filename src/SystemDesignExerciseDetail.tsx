@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { AlertTriangle, Bot, Clock, Layers, Lightbulb, Lock, Play, RotateCcw, Save, Sparkles } from 'lucide-react'
 import { v4 as uuidv4 } from 'uuid'
+import ProUpgradeGate from './components/ProUpgradeGate'
 import type {
   SystemDesignExercise,
   SystemDesignAttemptSummary,
@@ -29,6 +31,8 @@ interface SystemDesignExerciseDetailProps {
   backLabel?: string
   onToast?: (message: string) => void
   onSaveAttempt: (summary: SystemDesignAttemptSummary, newStatus: 'Unattempted' | 'Attempted' | 'Solved') => void
+  isPro?: boolean
+  onUpgrade?: () => void
 }
 
 type StudioTab = 'canvas' | 'brief' | 'blueprint' | 'review' | 'history'
@@ -38,7 +42,9 @@ export default function SystemDesignExerciseDetail({
   onBack,
   backLabel = 'Back to exercises',
   onToast,
-  onSaveAttempt
+  onSaveAttempt,
+  isPro = true,
+  onUpgrade,
 }: SystemDesignExerciseDetailProps) {
   const [activeTab, setActiveTab] = useState<StudioTab>('canvas')
   const [attempts, setAttempts] = useState<SystemDesignAttemptDetail[]>([])
@@ -157,6 +163,10 @@ export default function SystemDesignExerciseDetail({
 
   // 1-Click Load Interview Starter Scaffold
   const handleLoadScaffold = () => {
+    if (!isPro) {
+      onUpgrade?.()
+      return
+    }
     if (
       hasContent &&
       !window.confirm(
@@ -174,7 +184,7 @@ export default function SystemDesignExerciseDetail({
     setBottlenecks(scaffold.bottlenecks)
     if (scaffold.code) setCode(scaffold.code)
 
-    onToast?.('✨ Loaded interview scaffold & architecture template')
+    onToast?.('Loaded interview scaffold & architecture template')
     setActiveTab('canvas')
   }
 
@@ -363,7 +373,7 @@ export default function SystemDesignExerciseDetail({
               className="btn btn-ghost text-xs sm:text-sm text-primary hover:bg-primary/10 border border-primary/20 flex items-center gap-1.5"
               title="Pre-populate structured headings, capacity math, and diagrams"
             >
-              <span>✨</span> Load Interview Scaffold
+              <Sparkles size={14} aria-hidden="true" /> Load Interview Scaffold
             </button>
             <button
               type="button"
@@ -371,7 +381,7 @@ export default function SystemDesignExerciseDetail({
               className="btn btn-ghost text-xs sm:text-sm text-muted-foreground hover:text-foreground border border-border flex items-center gap-1.5"
               title="Reset all design fields back to a blank canvas"
             >
-              <span>🔄</span> Reset Canvas
+              <RotateCcw size={14} aria-hidden="true" /> Reset Canvas
             </button>
             {referenceBlueprint && (
               <button
@@ -379,7 +389,7 @@ export default function SystemDesignExerciseDetail({
                 onClick={() => setActiveTab('blueprint')}
                 className="btn btn-ghost text-xs sm:text-sm border border-border text-foreground flex items-center gap-1.5"
               >
-                <span>🌟</span> FAANG Blueprint
+                <Layers size={14} aria-hidden="true" /> FAANG Blueprint
               </button>
             )}
             <button
@@ -387,7 +397,7 @@ export default function SystemDesignExerciseDetail({
               onClick={handleRunAiReview}
               className="btn btn-primary text-xs sm:text-sm flex items-center gap-1.5 font-medium shadow-sm"
             >
-              <span>🤖</span> {isEvaluating ? 'Reviewing...' : 'Run AI Review'}
+              <Bot size={14} aria-hidden="true" /> {isEvaluating ? 'Reviewing...' : 'Run AI Review'}
             </button>
           </div>
         </div>
@@ -396,7 +406,7 @@ export default function SystemDesignExerciseDetail({
         <div className="flex flex-wrap items-center justify-between gap-3 bg-muted/40 p-3 rounded-xl border border-border/60">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-foreground bg-surface px-2.5 py-1 rounded-md border border-border">
-              <span>⏱️</span>
+              <Clock size={14} className="text-muted-foreground" aria-hidden="true" />
               <span>{formatTimer(timerSeconds)}</span>
               <span className="text-xs text-muted-foreground">/ 45:00</span>
             </div>
@@ -467,7 +477,8 @@ export default function SystemDesignExerciseDetail({
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              <span>🌟</span> FAANG Blueprint
+              <Layers size={14} aria-hidden="true" /> FAANG Blueprint
+              {!isPro && <Lock size={11} className="text-primary" aria-hidden="true" />}
             </button>
           )}
           <button
@@ -479,7 +490,8 @@ export default function SystemDesignExerciseDetail({
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <span>🤖</span> AI Review & Scorecard
+            <Bot size={14} aria-hidden="true" /> AI Review & Scorecard
+            {!isPro && <Lock size={11} className="text-primary" aria-hidden="true" />}
             {aiReview && (
               <span className="ml-1 px-1.5 py-0.2 text-xs rounded-full bg-primary/20 text-primary font-bold">
                 {aiReview.overallScore}
@@ -742,14 +754,21 @@ export default function SystemDesignExerciseDetail({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/50">
               <button
                 type="button"
-                onClick={handleRunAiReview}
+                onClick={() => {
+                  if (!isPro) {
+                    onUpgrade?.()
+                    return
+                  }
+                  handleRunAiReview()
+                }}
                 className="btn btn-ghost border border-primary/30 text-primary hover:bg-primary/10 flex items-center gap-2"
               >
-                <span>🤖</span> Run AI Rubric Review
+                <Bot size={14} aria-hidden="true" /> Run AI Rubric Review
+                {!isPro && <Lock size={11} aria-hidden="true" />}
               </button>
 
-              <button type="submit" className="btn btn-primary px-6 py-2.5 font-semibold text-sm">
-                💾 Save Attempt to History
+              <button type="submit" className="btn btn-primary px-6 py-2.5 font-semibold text-sm inline-flex items-center gap-2">
+                <Save size={15} aria-hidden="true" /> Save Attempt to History
               </button>
             </div>
           </div>
@@ -773,7 +792,7 @@ export default function SystemDesignExerciseDetail({
                 onClick={handleLoadScaffold}
                 className="btn btn-primary text-sm flex items-center gap-2"
               >
-                <span>✨</span> Load Interview Scaffold into Canvas
+                <Sparkles size={14} aria-hidden="true" /> Load Interview Scaffold into Canvas
               </button>
               {referenceBlueprint && (
                 <button
@@ -781,7 +800,7 @@ export default function SystemDesignExerciseDetail({
                   onClick={() => setActiveTab('blueprint')}
                   className="btn btn-ghost border border-border text-sm flex items-center gap-2"
                 >
-                  <span>🌟</span> View FAANG Reference Blueprint
+                  <Layers size={14} aria-hidden="true" /> View FAANG Reference Blueprint
                 </button>
               )}
             </div>
@@ -790,7 +809,14 @@ export default function SystemDesignExerciseDetail({
       )}
 
       {/* TAB 3: FAANG REFERENCE BLUEPRINT */}
-      {activeTab === 'blueprint' && referenceBlueprint && (
+      {activeTab === 'blueprint' && referenceBlueprint && !isPro && (
+        <ProUpgradeGate
+          title={`Unlock the FAANG Reference Blueprint for ${exercise.title}`}
+          description="Compare your draft against an L5/L6 gold-standard architecture diagram, schema, API spec, and scaling trade-offs."
+          onUpgrade={onUpgrade}
+        />
+      )}
+      {activeTab === 'blueprint' && referenceBlueprint && isPro && (
         <div className="flex flex-col gap-6">
           <div className="surface p-6 rounded-2xl border border-border flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-3">
@@ -878,14 +904,21 @@ export default function SystemDesignExerciseDetail({
       )}
 
       {/* TAB 4: AI DESIGN REVIEW & RUBRIC */}
-      {activeTab === 'review' && (
+      {activeTab === 'review' && !isPro && (
+        <ProUpgradeGate
+          title="Unlock L5 AI Architectural Review & Rubric"
+          description="Submit your architecture draft and get graded across Google/Meta Senior System Design rubrics with concrete Staff-level revision steps."
+          onUpgrade={onUpgrade}
+        />
+      )}
+      {activeTab === 'review' && isPro && (
         <div className="flex flex-col gap-6">
           {/* Header Action Card */}
           <div className="surface p-6 rounded-2xl border border-border flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                  <span>🤖</span> AI Architectural Reviewer
+                  <Bot size={18} className="text-primary" aria-hidden="true" /> AI Architectural Reviewer
                 </h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Evaluates your current design draft against Google/Meta Senior (L5) System Design Rubrics.
@@ -897,14 +930,14 @@ export default function SystemDesignExerciseDetail({
                 disabled={isEvaluating}
                 className="btn btn-primary text-sm flex items-center gap-2 px-5 py-2"
               >
-                <span>🚀</span> {isEvaluating ? 'Evaluating Design...' : 'Run New AI Review'}
+                <Play size={14} aria-hidden="true" /> {isEvaluating ? 'Evaluating Design...' : 'Run New AI Review'}
               </button>
             </div>
 
             {!hasContent && !aiReview && (
               <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
-                  <span>⚠️</span> Canvas is Currently Blank
+                  <AlertTriangle size={15} aria-hidden="true" /> Canvas is Currently Blank
                 </div>
                 <p className="text-xs text-muted-foreground">
                   The AI reviewer requires content to evaluate your architecture, data model, and trade-offs.
@@ -914,9 +947,9 @@ export default function SystemDesignExerciseDetail({
                   <button
                     type="button"
                     onClick={handleLoadScaffold}
-                    className="btn btn-primary text-xs"
+                    className="btn btn-primary text-xs inline-flex items-center gap-1.5"
                   >
-                    ✨ Load Interview Scaffold First
+                    <Sparkles size={13} aria-hidden="true" /> Load Interview Scaffold First
                   </button>
                 </div>
               </div>
@@ -1022,7 +1055,7 @@ export default function SystemDesignExerciseDetail({
 
                 <div className="surface p-5 rounded-2xl border border-border flex flex-col gap-2">
                   <h3 className="text-sm font-semibold text-amber-400 flex items-center gap-1.5">
-                    <span>⚠️</span> Areas for Improvement / Missing Gaps
+                    <AlertTriangle size={15} aria-hidden="true" /> Areas for Improvement / Missing Gaps
                   </h3>
                   <ul className="list-disc pl-5 text-xs text-muted-foreground space-y-1.5">
                     {aiReview.criticalGaps.map((gap, i) => (
@@ -1035,7 +1068,7 @@ export default function SystemDesignExerciseDetail({
               {/* Actionable Recommendations */}
               <div className="surface p-5 rounded-2xl border border-border flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-primary flex items-center gap-1.5">
-                  <span>💡</span> Recommended Next Revisions (To Reach Staff Level)
+                  <Lightbulb size={15} aria-hidden="true" /> Recommended Next Revisions (To Reach Staff Level)
                 </h3>
                 <ul className="list-disc pl-5 text-xs text-muted-foreground space-y-1.5">
                   {aiReview.recommendations.map((rec, i) => (

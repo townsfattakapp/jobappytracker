@@ -298,7 +298,7 @@ export default function FlashcardDeck({
         </button>
         {onGenerate && (
           <button type="button" className="btn btn-ghost" disabled={generating} onClick={onGenerate}>
-            {generating ? 'Generating…' : `✨ ${generateLabel}`}
+            {generating ? 'Generating…' : generateLabel}
           </button>
         )}
         {!stats.due && stats.nextDue && <span className="text-xs text-muted-foreground">Next review on {stats.nextDue}</span>}

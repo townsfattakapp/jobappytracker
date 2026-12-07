@@ -1,7 +1,7 @@
 import '../style.css'
 import '../careerOs.css'
 import type { Metadata, Viewport } from 'next'
-import { Inter, JetBrains_Mono } from 'next/font/google'
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google'
 import { Providers } from './providers'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://prep.evolw.in'
@@ -98,6 +98,13 @@ const inter = Inter({
   display: 'swap',
 })
 
+const display = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-display',
+  display: 'swap',
+})
+
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
@@ -114,7 +121,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable} dark`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${display.variable} ${mono.variable} dark`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

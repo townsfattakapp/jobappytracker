@@ -19,6 +19,8 @@ import {
   Moon,
   ShieldCheck,
   Briefcase,
+  Cloud,
+  Lock,
   type LucideIcon,
 } from 'lucide-react'
 import BrandLogo, { BrandMark } from './components/BrandLogo'
@@ -107,6 +109,10 @@ interface SidebarProps {
   /** Expand / Collapse drawer state */
   collapsed?: boolean
   onToggleCollapse?: () => void
+  /** True when account has active Prep Pro access. */
+  isPro?: boolean
+  /** Opens the Prep Pro upgrade modal. */
+  onUpgrade?: () => void
 }
 
 export default function Sidebar({
@@ -123,6 +129,8 @@ export default function Sidebar({
   adminHref = null,
   collapsed = false,
   onToggleCollapse,
+  isPro = true,
+  onUpgrade,
 }: SidebarProps) {
   const active = navParent(view)
 
@@ -206,7 +214,14 @@ export default function Sidebar({
                       <span className="text-center text-lg leading-none shrink-0 flex items-center justify-center" aria-hidden="true">
                         <item.icon size={19} strokeWidth={1.7} />
                       </span>
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && (
+                        <>
+                          <span className="truncate flex-1 text-left">{item.label}</span>
+                          {!isPro && item.id === 'portals' && (
+                            <Lock size={13} className="text-amber-500 shrink-0" aria-label="Pro feature" />
+                          )}
+                        </>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -296,6 +311,26 @@ export default function Sidebar({
           )}
         </div>
 
+        {/* Upgrade Banner for Free Users */}
+        {user && !isPro && onUpgrade && !collapsed && (
+          <div className="p-3 rounded-xl border border-primary/30 bg-primary/10 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Free Preview</span>
+              <span className="text-[10px] font-semibold text-muted-foreground">from ₹299</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-snug">
+              Unlock 157 workspaces, 6-lang runner, AI mocks &amp; ATS surgery.
+            </p>
+            <button
+              type="button"
+              onClick={onUpgrade}
+              className="btn btn-primary btn-sm w-full text-xs"
+            >
+              Upgrade to Pro
+            </button>
+          </div>
+        )}
+
         {/* User Card */}
         {user ? (
           !collapsed ? (
@@ -358,7 +393,7 @@ export default function Sidebar({
               title="Sign in to sync"
               aria-label="Sign in to sync"
             >
-              <span className="text-base" aria-hidden="true">☁️</span>
+              <Cloud size={18} aria-hidden="true" />
             </button>
           )
         )}

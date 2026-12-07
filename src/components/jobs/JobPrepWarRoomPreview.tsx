@@ -1,5 +1,6 @@
 'use client'
 
+import { AlertTriangle, Lightbulb, ShieldCheck, Target } from 'lucide-react'
 import type { LearnerJob } from '../../lib/jobs/client'
 import type { ResumeMetaDto } from '../../lib/resume/client'
 
@@ -27,8 +28,8 @@ export default function JobPrepWarRoomPreview({
       <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-background p-5 sm:p-6 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30">
-              🎯 Job Preparation War Room
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/30">
+              <Target size={12} aria-hidden="true" /> Job Preparation War Room
             </span>
             <h3 className="text-xl sm:text-2xl font-display font-bold text-foreground">
               Prepare for {job.title} at {job.company.name}
@@ -62,8 +63,9 @@ export default function JobPrepWarRoomPreview({
               Sign In to Unlock War Room
             </button>
           )}
-          <span className="text-xs text-muted-foreground">
-            ⚡ One-time payment via Razorpay · Instant AI access included · No API key needed
+          <span className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
+            <ShieldCheck size={13} className="text-emerald-500 shrink-0" aria-hidden="true" />
+            <span>One-time payment via Razorpay · Instant AI access included · No API key needed</span>
           </span>
         </div>
       </div>
@@ -86,7 +88,7 @@ export default function JobPrepWarRoomPreview({
 
           <div className="space-y-2.5 text-xs">
             <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-rose-500/5 border border-rose-500/20">
-              <span className="text-rose-500 font-bold shrink-0">⚠️</span>
+              <AlertTriangle size={14} className="text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <strong className="text-foreground">Missing Core Evidence:</strong>
                 <p className="text-muted-foreground mt-0.5">
@@ -96,7 +98,7 @@ export default function JobPrepWarRoomPreview({
             </div>
 
             <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-amber-500/5 border border-amber-500/20">
-              <span className="text-amber-500 font-bold shrink-0">⚠️</span>
+              <AlertTriangle size={14} className="text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <strong className="text-foreground">Low Keyword Density:</strong>
                 <p className="text-muted-foreground mt-0.5">
@@ -106,7 +108,7 @@ export default function JobPrepWarRoomPreview({
             </div>
 
             <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-primary/5 border border-primary/20">
-              <span className="text-primary font-bold shrink-0">💡</span>
+              <Lightbulb size={14} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <strong className="text-foreground">Prep Pro Solution:</strong>
                 <p className="text-muted-foreground mt-0.5">

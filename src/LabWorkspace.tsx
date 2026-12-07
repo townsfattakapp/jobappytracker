@@ -1,10 +1,13 @@
 import { useState, useMemo } from 'react'
+import { Lock } from 'lucide-react'
 import type { EngineeringLab, LabAttemptSummary } from './types'
 
 interface LabWorkspaceProps {
   labs: EngineeringLab[]
   attemptSummaries: LabAttemptSummary[]
   onSelectLab: (labId: string) => void
+  isPro?: boolean
+  onUpgrade?: () => void
 }
 
 const CATEGORIES = [
@@ -17,7 +20,15 @@ const CATEGORIES = [
   'Frontend & Web'
 ] as const
 
-export default function LabWorkspace({ labs, onSelectLab }: LabWorkspaceProps) {
+export default function LabWorkspace({ labs, onSelectLab, isPro = true, onUpgrade }: LabWorkspaceProps) {
+  const freeSampleId = labs[0]?.id
+  const openLab = (id: string) => {
+    if (!isPro && id !== freeSampleId) {
+      onUpgrade?.()
+      return
+    }
+    onSelectLab(id)
+  }
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('All Domains')
   const [filterDifficulty, setFilterDifficulty] = useState<string>('All')
@@ -303,11 +314,13 @@ export default function LabWorkspace({ labs, onSelectLab }: LabWorkspaceProps) {
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredLabs.map(lab => (
+          {filteredLabs.map(lab => {
+            const locked = !isPro && lab.id !== freeSampleId
+            return (
             <div
               key={lab.id}
               className="surface rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 cursor-pointer hover:border-primary/60 hover:shadow-xl hover:shadow-primary/5 transition-all duration-200 border border-border/80 group relative overflow-hidden"
-              onClick={() => onSelectLab(lab.id)}
+              onClick={() => openLab(lab.id)}
             >
               {/* Subtle top indicator bar */}
               <div className={`absolute top-0 left-0 right-0 h-1 ${
@@ -323,9 +336,22 @@ export default function LabWorkspace({ labs, onSelectLab }: LabWorkspaceProps) {
                     </span>
                     {getSeverityBadge(lab.severity)}
                   </div>
-                  <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-bold uppercase tracking-wider ${getStatusBadge(lab.status)}`}>
-                    {lab.status}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!isPro && (
+                      locked ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full border font-bold bg-primary/10 text-primary border-primary/25 inline-flex items-center gap-1">
+                          <Lock size={10} aria-hidden="true" /> Pro
+                        </span>
+                      ) : (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full border font-bold bg-emerald-500/10 text-emerald-500 border-emerald-500/25">
+                          Free Sample
+                        </span>
+                      )
+                    )}
+                    <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-bold uppercase tracking-wider ${getStatusBadge(lab.status)}`}>
+                      {lab.status}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Title */}
@@ -368,12 +394,13 @@ export default function LabWorkspace({ labs, onSelectLab }: LabWorkspaceProps) {
                     )}
                   </div>
                   <span className="text-xs font-semibold text-primary group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
-                    Solve Ticket →
+                    {locked ? 'Unlock Pro →' : 'Solve Ticket →'}
                   </span>
                 </div>
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       ) : (
         <div className="surface rounded-3xl overflow-hidden border border-border/80 shadow-md">
@@ -393,7 +420,7 @@ export default function LabWorkspace({ labs, onSelectLab }: LabWorkspaceProps) {
               {filteredLabs.map(lab => (
                 <tr
                   key={lab.id}
-                  onClick={() => onSelectLab(lab.id)}
+                  onClick={() => openLab(lab.id)}
                   className="hover:bg-muted/30 transition-colors cursor-pointer group"
                 >
                   <td className="px-5 py-4 font-mono font-bold text-foreground">

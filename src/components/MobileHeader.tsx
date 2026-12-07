@@ -1,4 +1,4 @@
-import { Sun, Moon, Menu } from 'lucide-react'
+import { Sun, Moon, Menu, Settings, ShieldCheck, Cloud } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import BrandLogo from './BrandLogo'
 import { NAV_SECTIONS, navParent, type ViewMode } from '../Sidebar'
@@ -193,8 +193,8 @@ export default function MobileHeader({
                         : 'text-foreground/90 hover:bg-muted/80'
                     }`}
                   >
-                    <span className="w-6 text-center text-lg leading-none" aria-hidden="true">
-                      ⚙️
+                    <span className="w-6 flex items-center justify-center" aria-hidden="true">
+                      <Settings size={18} strokeWidth={1.7} />
                     </span>
                     <span className="flex-1">Settings</span>
                   </button>
@@ -204,8 +204,8 @@ export default function MobileHeader({
                       href={adminHref}
                       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-foreground/90 hover:bg-muted/80 transition-all text-left"
                     >
-                      <span className="w-6 text-center text-lg leading-none" aria-hidden="true">
-                        🛡️
+                      <span className="w-6 flex items-center justify-center" aria-hidden="true">
+                        <ShieldCheck size={18} strokeWidth={1.7} />
                       </span>
                       <span className="flex-1">Admin Control Center</span>
                     </a>
@@ -254,7 +254,7 @@ export default function MobileHeader({
                     }}
                     className="w-full py-2.5 px-3 rounded-xl font-semibold text-sm bg-primary text-primary-foreground shadow-sm hover:opacity-90 active:scale-98 transition-all flex items-center justify-center gap-2"
                   >
-                    <span>☁️</span>
+                    <Cloud size={16} aria-hidden="true" />
                     <span>Sign in to sync your progress</span>
                   </button>
                 )}

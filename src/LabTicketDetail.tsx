@@ -1,11 +1,13 @@
 import { useLearningDraft } from './lib/useLearningDraft'
 import { useState, useEffect, useRef } from 'react'
+import { Lightbulb, Lock, Mic } from 'lucide-react'
 import { v4 as uuidv4 } from 'uuid'
 import type { EngineeringLab, LabAttemptSummary, LabAttemptDetail } from './types'
 import { saveLabAttemptDetail } from './db'
 import { AI_SETUP_HINT, chatWithAI, isAiAvailable } from './lib/aiGatewayClient'
 import WebSandbox from './components/compiler/WebSandbox.tsx'
 import InteractiveTerminal from './components/compiler/InteractiveTerminal.tsx'
+import ProUpgradeGate from './components/ProUpgradeGate'
 
 interface LabTicketDetailProps {
   lab: EngineeringLab
@@ -13,6 +15,8 @@ interface LabTicketDetailProps {
   backLabel?: string
   onToast?: (message: string) => void
   onSaveAttempt: (summary: LabAttemptSummary, newLabStatus: EngineeringLab['status']) => void
+  isPro?: boolean
+  onUpgrade?: () => void
 }
 
 type TabKey = 'brief' | 'logs' | 'code' | 'tests' | 'hints' | 'writeup'
@@ -22,7 +26,9 @@ export default function LabTicketDetail({
   onBack,
   backLabel = 'Back',
   onToast,
-  onSaveAttempt
+  onSaveAttempt,
+  isPro = true,
+  onUpgrade,
 }: LabTicketDetailProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('brief')
   const [activeFileIndex, setActiveFileIndex] = useState(0)
@@ -266,12 +272,12 @@ Instructions:
           {/* Tab Navigation Buttons */}
           <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 bg-card border border-border/70 rounded-2xl scrollbar-none touch-pan-x scroll-smooth">
             {[
-              { id: 'brief', label: '📋 Incident Brief', count: `${checkedCriteria.length}/${lab.acceptanceCriteria.length}` },
-              { id: 'logs', label: '📜 Telemetry & Logs', count: `${lab.initialLogs?.length || 0}` },
-              { id: 'code', label: '💻 Codebase & Diff', count: `${lab.codeFiles?.length || 1}` },
-              { id: 'tests', label: '🧪 Automated Tests', count: testResults ? `${testResults.length} passed` : undefined },
-              { id: 'hints', label: '💡 Hints & Walkthrough', count: `${revealedHintLevel}/3` },
-              { id: 'writeup', label: '📝 PR & RCA', count: undefined }
+              { id: 'brief', label: 'Incident Brief', count: `${checkedCriteria.length}/${lab.acceptanceCriteria.length}` },
+              { id: 'logs', label: 'Telemetry & Logs', count: `${lab.initialLogs?.length || 0}` },
+              { id: 'code', label: 'Codebase & Diff', count: `${lab.codeFiles?.length || 1}` },
+              { id: 'tests', label: 'Automated Tests', count: testResults ? `${testResults.length} passed` : undefined },
+              { id: 'hints', label: 'Hints & Walkthrough', count: `${revealedHintLevel}/3` },
+              { id: 'writeup', label: 'PR & RCA', count: undefined }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -576,11 +582,18 @@ Instructions:
                 </div>
                 <button
                   type="button"
-                  onClick={runVerificationTests}
+                  onClick={() => {
+                    if (!isPro) {
+                      onUpgrade?.()
+                      return
+                    }
+                    runVerificationTests()
+                  }}
                   disabled={runningTests}
                   className="btn btn-primary text-xs py-2 px-4 shrink-0 flex items-center gap-2"
                 >
-                  {runningTests ? 'Running suites…' : '▶ Execute Test Suites'}
+                  {!isPro && <Lock size={13} />}
+                  {runningTests ? 'Running suites…' : isPro ? '▶ Execute Test Suites' : 'Unlock Automated Tests'}
                 </button>
               </div>
 
@@ -615,8 +628,19 @@ Instructions:
               ) : (
                 <div className="py-12 text-center text-muted-foreground border border-dashed border-border/80 rounded-2xl">
                   <p className="text-xs mb-3">No test suite executed yet.</p>
-                  <button type="button" onClick={runVerificationTests} className="btn btn-secondary text-xs">
-                    Run tests now
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isPro) {
+                        onUpgrade?.()
+                        return
+                      }
+                      runVerificationTests()
+                    }}
+                    className="btn btn-secondary text-xs inline-flex items-center gap-1.5"
+                  >
+                    {!isPro && <Lock size={12} />}
+                    {isPro ? 'Run tests now' : 'Unlock Pro Test Runner'}
                   </button>
                 </div>
               )}
@@ -811,6 +835,22 @@ Instructions:
           </div>
 
           <div className="surface rounded-3xl border border-border/80 flex flex-col flex-1 overflow-hidden shadow-lg">
+            {!isPro ? (
+              <div className="p-4 my-auto">
+                <ProUpgradeGate
+                  title="Senior Staff Mentor & Triage AI"
+                  description="Debug production incidents with a staff engineer AI that inspects your code diff, stack traces, and root-cause hypothesis."
+                  highlights={[
+                    'Guided debugging hints without giving away the answer',
+                    'Full automated test runner & verification harness',
+                    'Post-mortem RCA grading against production rubrics',
+                  ]}
+                  onUpgrade={onUpgrade}
+                  ctaLabel="Unlock AI Mentor & Lab Suites"
+                />
+              </div>
+            ) : (
+              <>
             {/* Quick Prompt Chips */}
             <div className="p-3 bg-muted/30 border-b border-border/60 flex flex-wrap gap-1.5">
               {promptChips.slice(0, 3).map((chip) => (
@@ -819,9 +859,10 @@ Instructions:
                   type="button"
                   onClick={() => askMentor(chip)}
                   disabled={mentorLoading}
-                  className="text-[10px] px-2.5 py-1 rounded-lg bg-card border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-left font-medium leading-tight disabled:opacity-50"
+                  className="text-[10px] px-2.5 py-1 rounded-lg bg-card border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-left font-medium leading-tight disabled:opacity-50 inline-flex items-center gap-1"
                 >
-                  💡 {chip}
+                  <Lightbulb size={11} className="text-primary shrink-0" aria-hidden="true" />
+                  <span>{chip}</span>
                 </button>
               ))}
             </div>
@@ -830,8 +871,8 @@ Instructions:
             <div ref={transcriptRef} className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
               {mentorTranscript.length === 0 ? (
                 <div className="text-xs text-muted-foreground text-center my-auto py-8 px-4">
-                  <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3 text-lg">
-                    🎙️
+                  <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
+                    <Mic size={18} aria-hidden="true" />
                   </div>
                   <strong className="text-foreground block mb-1">Your On-Call Partner</strong>
                   Ask guiding questions about stack traces, concurrency edge cases, or review your RCA before submitting the ticket.
@@ -889,6 +930,8 @@ Instructions:
                 Send
               </button>
             </form>
+              </>
+            )}
           </div>
         </div>
       </div>

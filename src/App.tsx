@@ -13,7 +13,7 @@ const EmailImport = dynamic(() => import('./EmailImport'), { ssr: false, loading
 import BookmarkletModal from './BookmarkletModal.tsx'
 import dynamic from 'next/dynamic'
 import AppFooter from './components/AppFooter'
-import BrandLogo, { BrandMark } from './components/BrandLogo'
+import { BrandMark } from './components/BrandLogo'
 import PrepKit from './PrepKit.tsx'
 import AuthPanel from './AuthPanel.tsx'
 const GmailSyncPanel = dynamic(() => import('./GmailSyncPanel'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Gmail Sync Panel...</div> })
@@ -81,6 +81,7 @@ import { engineeringLabsSeed } from './data/engineeringLabsSeed'
 import { systemDesignSeed } from './data/systemDesignSeed'
 import { CLOUD_MERGED_EVENT, getCurrentUser, loadCloudState, saveCloudState, signOut, syncErrorMessage, type AppUser } from './lib/cloudSync'
 import Paywall from './components/Paywall'
+import AuthGateScreen from './components/AuthGateScreen'
 import GoalCurriculumEditor from './components/GoalCurriculumEditor'
 import { BILLING_CHANGED_EVENT, fetchBillingState, type BillingState } from './lib/billing/client'
 import { BILLING_REQUIRED_EVENT } from './lib/aiGatewayClient'
@@ -89,7 +90,6 @@ import { setPersonalTracks } from './lib/curriculum/registry'
 import { fillRoadmap, scheduleTrackIntoRoadmap } from './lib/roadmapGenerator'
 import { initGlobalHorizontalScroll } from './lib/useHorizontalScroll'
 
-const GUEST_MODE_KEY = 'jobappy-guest-mode'
 const STORAGE_OWNER_KEY = 'jobappy-storage-owner'
 const pendingKey = (id: string) => `jobappy-cloud-pending:${id}`
 
@@ -140,8 +140,8 @@ function sortApplications(
   return sorted
 }
 
-/** Views a signed-in account without a pass may use (job discovery and the application tracker). */
-const FREE_VIEWS: ViewMode[] = ['home', 'jobs', 'jobDetail', 'portals', 'resume', 'dashboard', 'board', 'list', 'referrals', 'settings']
+/** Signed-in free users can explore all modules with smart taste limits; Pro features inside each workspace open the upgrade modal. */
+const FREE_VIEWS: ViewMode[] = ['home', 'today', 'roadmap', 'tracks', 'topicWorkspace', 'dsa', 'systemDesign', 'labs', 'mock', 'prepKit', 'jobs', 'jobDetail', 'resume', 'dashboard', 'board', 'list', 'referrals', 'settings']
 
 const HEADER_COPY: Partial<Record<ViewMode, { title: string; subtitle: string }>> = {
   dashboard: { title: 'Pipeline Analytics', subtitle: 'Overview of your application pipeline, conversion rates, and upcoming interviews.' },
@@ -209,7 +209,6 @@ export default function App() {
   }, [user])
   const [billing, setBilling] = useState<BillingState | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [guestMode, setGuestMode] = useState(() => readLocal(GUEST_MODE_KEY) === '1')
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
   const [authRole, setAuthRole] = useState<'candidate' | 'referrer'>('candidate')
@@ -248,12 +247,25 @@ export default function App() {
       .then((r) => {
         if (!cancelled) setJobInterviews(r.history)
       })
-      .catch(() => {})
+      .catch(() => { })
     return () => {
       cancelled = true
     }
   }, [view, user])
   const [paywallForced, setPaywallForced] = useState(false)
+  const [intendedPlan, setIntendedPlan] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      const p = new URLSearchParams(window.location.search).get('plan')
+      if (p === 'quarter' || p === 'half' || p === 'year') {
+        sessionStorage.setItem('prep-intended-plan', p)
+        return p
+      }
+      return sessionStorage.getItem('prep-intended-plan')
+    } catch {
+      return null
+    }
+  })
   const [platformConfig, setPlatformConfig] = useState<PlatformConfigResponse | null>(null)
   const toastTimer = useRef<number | null>(null)
   const storageWarned = useRef(false)
@@ -278,7 +290,7 @@ export default function App() {
       const next = !prev
       try {
         localStorage.setItem('prep-sidebar-collapsed', String(next))
-      } catch {}
+      } catch { }
       return next
     })
   }, [])
@@ -309,14 +321,13 @@ export default function App() {
       const modeParam = params.get('mode')
       if (modeParam === 'signup' || modeParam === 'signin') {
         setAuthMode(modeParam)
-        setAuthModalOpen(true)
       }
       const roleParam = params.get('role')
       if (roleParam === 'referrer') {
         setAuthRole('referrer')
         try {
           sessionStorage.setItem('prep-next', '/referrer')
-        } catch {}
+        } catch { }
       }
       const nextParam = params.get('next')
       if (nextParam && /^\/[a-z0-9/?=&%._-]*$/i.test(nextParam) && !nextParam.startsWith('//')) {
@@ -464,12 +475,12 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      const current = await getCurrentUser()
-      if (cancelled) return
-      setUser(current)
-      setAuthReady(true)
-    })()
+      ; (async () => {
+        const current = await getCurrentUser()
+        if (cancelled) return
+        setUser(current)
+        setAuthReady(true)
+      })()
     return () => {
       cancelled = true
     }
@@ -509,7 +520,6 @@ export default function App() {
     }
   }, [])
 
-  // Pass state for the signed-in account; refreshed after checkout or a 402 from the API.
   useEffect(() => {
     if (!authReady) return
     if (!user) {
@@ -523,12 +533,16 @@ export default function App() {
       })
     }
     load()
+    const onBillingRequired = () => {
+      load()
+      setPaywallForced(true)
+    }
     window.addEventListener(BILLING_CHANGED_EVENT, load)
-    window.addEventListener(BILLING_REQUIRED_EVENT, load)
+    window.addEventListener(BILLING_REQUIRED_EVENT, onBillingRequired)
     return () => {
       cancelled = true
       window.removeEventListener(BILLING_CHANGED_EVENT, load)
-      window.removeEventListener(BILLING_REQUIRED_EVENT, load)
+      window.removeEventListener(BILLING_REQUIRED_EVENT, onBillingRequired)
     }
   }, [authReady, user?.$id, user])
 
@@ -585,53 +599,53 @@ export default function App() {
     }
 
     let cancelled = false
-    ;(async () => {
-      setSyncing(true)
-      try {
-        const owner = readLocal(STORAGE_OWNER_KEY)
-        const local = loadStorage()
-        const localHasData = Boolean(
-          local.applications.length || (local.prepNotes || []).length || local.goals.length || local.knowledgeWorkspaces.length,
-        )
+      ; (async () => {
+        setSyncing(true)
+        try {
+          const owner = readLocal(STORAGE_OWNER_KEY)
+          const local = loadStorage()
+          const localHasData = Boolean(
+            local.applications.length || (local.prepNotes || []).length || local.goals.length || local.knowledgeWorkspaces.length,
+          )
 
-        if (owner && owner !== user.$id && localHasData) {
-          // Data on this device belongs to another account. Keep a copy, never upload it under this user.
-          writeLocal(`jobappy-previous-user-backup:${owner}`, JSON.stringify(local))
-          writeLocal(pendingKey(user.$id), null)
-        }
+          if (owner && owner !== user.$id && localHasData) {
+            // Data on this device belongs to another account. Keep a copy, never upload it under this user.
+            writeLocal(`jobappy-previous-user-backup:${owner}`, JSON.stringify(local))
+            writeLocal(pendingKey(user.$id), null)
+          }
 
-        const cloud = await loadCloudState(user.$id)
-        if (cancelled) return
+          const cloud = await loadCloudState(user.$id)
+          if (cancelled) return
 
-        if (cloud) {
-          if (localHasData && (!owner || owner === user.$id)) writeLocal('jobappy-before-cloud-recovery', JSON.stringify(local))
-          applyCloud(cloud as Storage)
-          showToast('Loaded from cloud')
-        } else if (owner && owner !== user.$id && localHasData) {
-          // Another account's data lives on this device: start this account fresh.
-          const fresh = { ...emptyStorage(), systemDesignExercises: systemDesignSeed, engineeringLabs: engineeringLabsSeed, dsaProblems: javaDsaSeed }
-          applyCloud(fresh)
-          await saveCloudState(user.$id, fresh)
-        } else {
-          // First sign-in: upload whatever is in memory right now (the user may have kept working while we checked).
-          await saveCloudState(user.$id, snapshotRef.current)
-          if (!cancelled && localHasData) showToast('Uploaded local data to cloud')
+          if (cloud) {
+            if (localHasData && (!owner || owner === user.$id)) writeLocal('jobappy-before-cloud-recovery', JSON.stringify(local))
+            applyCloud(cloud as Storage)
+            showToast('Loaded from cloud')
+          } else if (owner && owner !== user.$id && localHasData) {
+            // Another account's data lives on this device: start this account fresh.
+            const fresh = { ...emptyStorage(), systemDesignExercises: systemDesignSeed, engineeringLabs: engineeringLabsSeed, dsaProblems: javaDsaSeed }
+            applyCloud(fresh)
+            await saveCloudState(user.$id, fresh)
+          } else {
+            // First sign-in: upload whatever is in memory right now (the user may have kept working while we checked).
+            await saveCloudState(user.$id, snapshotRef.current)
+            if (!cancelled && localHasData) showToast('Uploaded local data to cloud')
+          }
+          writeLocal(STORAGE_OWNER_KEY, user.$id)
+          if (!cancelled) {
+            setCloudHydrated(true)
+            setSyncError('')
+          }
+        } catch (err) {
+          const message = syncErrorMessage(err, 'Cloud sync failed')
+          if (!cancelled) {
+            showToast(message)
+            setSyncError(message)
+          }
+        } finally {
+          if (!cancelled) setSyncing(false)
         }
-        writeLocal(STORAGE_OWNER_KEY, user.$id)
-        if (!cancelled) {
-          setCloudHydrated(true)
-          setSyncError('')
-        }
-      } catch (err) {
-        const message = syncErrorMessage(err, 'Cloud sync failed')
-        if (!cancelled) {
-          showToast(message)
-          setSyncError(message)
-        }
-      } finally {
-        if (!cancelled) setSyncing(false)
-      }
-    })()
+      })()
 
     return () => {
       cancelled = true
@@ -675,7 +689,7 @@ export default function App() {
         sessionStorage.removeItem('prep-next')
         window.location.assign(nextPath)
       }
-    } catch {}
+    } catch { }
   }
 
   useEffect(() => {
@@ -696,14 +710,7 @@ export default function App() {
     await signOut()
     setUser(null)
     setCloudHydrated(false)
-    setGuestMode(true)
-    writeLocal(GUEST_MODE_KEY, '1')
-    showToast('Signed out. Your data stays on this device.')
-  }
-
-  const continueOffline = () => {
-    setGuestMode(true)
-    writeLocal(GUEST_MODE_KEY, '1')
+    showToast('Signed out.')
   }
 
   useEffect(() => {
@@ -711,7 +718,6 @@ export default function App() {
     const modeParam = params.get('mode')
     if (modeParam === 'signup' || modeParam === 'signin') {
       setAuthMode(modeParam)
-      setAuthModalOpen(true)
     }
     if (params.get('view') === 'referrals') setView('referrals')
     // Same-origin continuation after sign-in (the referrer portal sends people here with ?next=/referrer).
@@ -1037,7 +1043,7 @@ export default function App() {
   const selectedProblem = selectedProblemId ? dsaProblems.find((p) => p.id === selectedProblemId) : undefined
   const selectedLab = selectedLabId ? engineeringLabs.find((l) => l.id === selectedLabId) : undefined
   const selectedExercise = selectedSystemDesignId ? systemDesignExercises.find((e) => e.id === selectedSystemDesignId) : undefined
-  const showAuthGate = !user && !guestMode
+  const showAuthGate = !user
   const hiddenViews: ViewMode[] = platformConfig && !platformConfig.flags.jobsModule ? ['jobs', 'jobDetail', 'referrals'] : []
   /** Paid access follows the resolved plan (subscription, pass or allowlist); the legacy entitlement is the fallback while config loads. */
   const onFreePlan = platformConfig ? platformConfig.plan.isDefault : Boolean(billing?.entitlement && !billing.entitlement.access)
@@ -1059,6 +1065,8 @@ export default function App() {
         adminHref={platformConfig?.canOpenAdmin ? '/admin' : null}
         collapsed={sidebarCollapsed}
         onToggleCollapse={toggleSidebar}
+        isPro={!onFreePlan}
+        onUpgrade={() => setPaywallForced(true)}
       />
 
       <MobileNav
@@ -1089,9 +1097,8 @@ export default function App() {
       <main
         id="workspace-content"
         tabIndex={-1}
-        className={`flex-1 min-w-0 transition-all duration-300 ease-in-out ${
-          sidebarCollapsed ? 'md:ml-[72px]' : 'md:ml-[260px]'
-        } pt-14 md:pt-0 pb-24 md:pb-0 relative`}
+        className={`flex-1 min-w-0 transition-all duration-300 ease-in-out ${sidebarCollapsed ? 'md:ml-[72px]' : 'md:ml-[260px]'
+          } pt-14 md:pt-0 pb-24 md:pb-0 relative`}
       >
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background -z-10 pointer-events-none"></div>
         <div className="app-shell pt-5 sm:pt-8">
@@ -1105,13 +1112,13 @@ export default function App() {
               </button>
             </div>
           )}
-          {user && billing?.entitlement && onFreePlan && FREE_VIEWS.includes(view) && (
+          {user && billing?.entitlement && onFreePlan && (
             <div className="trial-banner" role="status">
               <span>
-                <strong>Free plan.</strong> Job discovery and the application tracker are included. Learning tracks, AI and personalised job matching are part of Prep Pro.
+                <strong>Free Explorer Mode.</strong> You have preview access to 157 tracks, sample jobs, tracker &amp; starter studios. Unlock unlimited AI mocks, 6-language runner &amp; ATS war rooms.
               </span>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setPaywallForced(true)}>
-                See plans
+              <button type="button" className="btn btn-primary btn-sm shrink-0" onClick={() => setPaywallForced(true)}>
+                Unlock Prep Pro →
               </button>
             </div>
           )}
@@ -1493,7 +1500,7 @@ export default function App() {
                 />
               )
             ) : view === 'home' ? (
-              user && !guestMode && (onboardingOpen || (!preferences.onboarding?.completedAt && !onboardingDismissed)) ? (
+              user && (onboardingOpen || (!preferences.onboarding?.completedAt && !onboardingDismissed)) ? (
                 <OnboardingFlow
                   userName={user.name || null}
                   hasGoal={goals.length > 0}
@@ -1543,7 +1550,13 @@ export default function App() {
                   setSelectedJobId(id)
                   setView('jobDetail')
                 }}
-                onOpenPortals={() => setView('portals')}
+                onOpenPortals={() => {
+                  if (onFreePlan) {
+                    setPaywallForced(true)
+                    return
+                  }
+                  setView('portals')
+                }}
                 onSignIn={() => setAuthModalOpen(true)}
                 onUpgrade={() => setPaywallForced(true)}
                 onToast={showToast}
@@ -1646,6 +1659,8 @@ export default function App() {
                 <ProblemDetail
                   key={selectedProblem.id}
                   problem={selectedProblem}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   backLabel={learningReturn === 'today' || learningReturn === 'roadmap' ? 'Back to plan' : 'Back to problems'}
                   onBack={() => {
                     setSelectedProblemId(null)
@@ -1682,6 +1697,8 @@ export default function App() {
                   leetCodeConfig={leetCodeConfig}
                   setLeetCodeConfig={setLeetCodeConfig}
                   setDsaProblems={setDsaProblems}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   onSelectProblem={(id) => {
                     setLearningReturn('dsa')
                     setSelectedProblemId(id)
@@ -1693,6 +1710,8 @@ export default function App() {
                 <LabTicketDetail
                   key={selectedLab.id}
                   lab={selectedLab}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   backLabel={learningReturn === 'today' || learningReturn === 'roadmap' ? 'Back to plan' : 'Back to labs'}
                   onBack={() => {
                     setSelectedLabId(null)
@@ -1708,6 +1727,8 @@ export default function App() {
                 <LabWorkspace
                   labs={engineeringLabs}
                   attemptSummaries={labAttemptSummaries}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   onSelectLab={(id) => {
                     setLearningReturn('labs')
                     setSelectedLabId(id)
@@ -1736,6 +1757,8 @@ export default function App() {
                 <MockInterviewWorkspace
                   summaries={mockInterviewSummaries}
                   jobInterviews={jobInterviews}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   onOpenJob={(id) => {
                     setSelectedJobId(id)
                     setView('jobDetail')
@@ -1769,6 +1792,8 @@ export default function App() {
                   key={`${selectedTopicId}:${activityTab}`}
                   initialTab={activityTab}
                   initialActivity={learningActivity}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   onSchedule={(activity) => requireGoal({ topicId: selectedTopicId, activity })}
                   topicId={selectedTopicId}
                   workspaces={knowledgeWorkspaces}
@@ -1815,6 +1840,8 @@ export default function App() {
                 <SystemDesignExerciseDetail
                   key={selectedExercise.id}
                   exercise={selectedExercise}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   backLabel={learningReturn === 'today' || learningReturn === 'roadmap' ? 'Back to plan' : 'Back to exercises'}
                   onBack={() => {
                     setSelectedSystemDesignId(null)
@@ -1830,6 +1857,8 @@ export default function App() {
                 <SystemDesignWorkspace
                   exercises={systemDesignExercises}
                   attemptSummaries={systemDesignAttemptSummaries}
+                  isPro={!onFreePlan}
+                  onUpgrade={() => setPaywallForced(true)}
                   onSelectExercise={(id) => {
                     setLearningReturn('systemDesign')
                     setSelectedSystemDesignId(id)
@@ -1939,7 +1968,7 @@ export default function App() {
 
       <BookmarkletModal open={bookmarkletOpen} onClose={() => setBookmarkletOpen(false)} />
 
-      {!user && (
+      {!user && !showAuthGate && (
         <AuthPanel
           user={user}
           syncing={syncing}
@@ -1959,14 +1988,19 @@ export default function App() {
         <Paywall
           billing={billing}
           email={user.email}
+          initialPlanId={intendedPlan}
           onPurchased={(entitlement) => {
             setBilling((b) => (b ? { ...b, entitlement } : b))
             setPaywallForced(false)
+            setIntendedPlan(null)
+            try { sessionStorage.removeItem('prep-intended-plan') } catch { }
             showToast('Welcome to Prep Pro')
           }}
           onSignOut={handleSignOut}
           onContinueFree={() => {
             setPaywallForced(false)
+            setIntendedPlan(null)
+            try { sessionStorage.removeItem('prep-intended-plan') } catch { }
             if (!FREE_VIEWS.includes(view)) setView('jobs')
           }}
         />
@@ -1980,154 +2014,17 @@ export default function App() {
         </div>
       )}
       {authReady && showAuthGate && (
-        <div className="fixed inset-0 z-[100] bg-background flex items-center justify-center p-3 sm:p-6 lg:p-8 overflow-y-auto">
-          {/* Subtle atmospheric ambient glow */}
-          <div className="fixed inset-0 pointer-events-none overflow-hidden">
-            <div className="absolute -top-40 left-1/4 w-96 h-96 bg-primary/15 rounded-full blur-3xl" />
-            <div className="absolute -bottom-40 right-1/4 w-96 h-96 bg-accent/15 rounded-full blur-3xl" />
-          </div>
-
-          <div className="relative w-full max-w-4xl bg-card border border-border/70 rounded-3xl shadow-2xl shadow-primary/5 overflow-hidden my-auto grid grid-cols-1 lg:grid-cols-12">
-            {/* Top decorative gradient line */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-accent to-emerald-500 z-10" />
-
-            {/* Left Column: Brand, Value Props & Social Proof (Hidden on smaller screens) */}
-            <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 xl:p-10 bg-gradient-to-b from-muted/40 via-muted/20 to-background border-r border-border/50 relative overflow-hidden">
-              <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
-
-              <div>
-                <div className="flex items-center gap-3 mb-8">
-                  <BrandLogo size={36} />
-                  <span className="text-[11px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-                    Career Suite
-                  </span>
-                </div>
-
-                <h2 className="text-2xl font-display font-extrabold tracking-tight text-foreground mb-3 leading-tight">
-                  Make your next move with confidence.
-                </h2>
-                <p className="text-sm text-muted-foreground leading-relaxed mb-8">
-                  Your learning plan, interview practice, and job search. Together in one focused workspace.
-                </p>
-
-                {/* Key Pillars */}
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 mt-0.5">
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-semibold text-foreground">157 Interactive Tracks</h4>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">System design, algorithms, concurrency, and real-world microservice labs.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 mt-0.5">
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-semibold text-foreground">Voice AI Mock Rounds</h4>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Live voice evaluation simulating Staff & Principal panel interviews.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-semibold text-foreground">Encrypted Cloud or Local</h4>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Sync across all devices or run 100% offline with zero telemetry.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 pt-5 border-t border-border">
-                <p className="text-sm font-medium text-foreground">A little progress, every day.</p>
-                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">Choose a goal, build a routine, and keep your preparation organized.</p>
-              </div>
-            </div>
-
-            {/* Right Column: Authentication Form */}
-            <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center bg-card">
-              {/* Mobile Brand Header */}
-              <div className="lg:hidden flex items-center justify-between mb-5">
-                <BrandLogo size={30} />
-                <span className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                  Career Suite
-                </span>
-              </div>
-
-              <div className="mb-4 p-3 rounded-2xl bg-primary/10 border border-primary/20 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xl">💼</span>
-                  <div>
-                    <strong className="text-foreground font-semibold block">Are you a tech employee?</strong>
-                    <span className="text-muted-foreground text-[11px]">Screen candidates & earn referral bonuses</span>
-                  </div>
-                </div>
-                <a
-                  href="/referrer"
-                  className="px-3 py-1.5 rounded-xl font-semibold text-xs bg-primary text-primary-foreground hover:opacity-90 transition-opacity shrink-0"
-                >
-                  Referrer Portal →
-                </a>
-              </div>
-
-              <div className="mb-5">
-                <h3 className="text-2xl font-display font-bold tracking-tight text-foreground">
-                  {authMode === 'signup' ? 'Create your account' : 'Welcome back'}
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                  {authMode === 'signup'
-                    ? 'Start tracking 157 curricula, taking voice mock rounds, and syncing progress.'
-                    : 'Sign in to access your interview workspace, syllabus tracks, and notes.'}
-                </p>
-              </div>
-
-              <AuthPanel
-                user={user}
-                syncing={syncing}
-                initialMode={authMode}
-                onModeChange={setAuthMode}
-                initialRole={authRole}
-                onRoleChange={setAuthRole}
-                onSignedIn={handleSignedIn}
-                onSignOut={handleSignOut}
-                onToast={showToast}
-                inline={true}
-              />
-
-              <div className="mt-5 pt-5 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={continueOffline}
-                  className="font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 py-1 px-2 rounded-lg hover:bg-muted/50"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 4.243a9 9 0 01-12.728 0m0 0l2.829-2.829m-2.829 2.829L3 21m2.828-12.536a5 5 0 017.072 0m0 0l2.829 2.829M3 3l18 18" />
-                  </svg>
-                  <span>Continue offline (local only)</span>
-                </button>
-
-                <a
-                  href="/?home=1"
-                  className="font-medium text-muted-foreground hover:text-foreground transition-colors hover:underline"
-                >
-                  Back to homepage
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AuthGateScreen
+          user={user}
+          syncing={syncing}
+          authMode={authMode}
+          onModeChange={setAuthMode}
+          authRole={authRole}
+          onRoleChange={setAuthRole}
+          onSignedIn={handleSignedIn}
+          onSignOut={handleSignOut}
+          onToast={showToast}
+        />
       )}
     </div>
   )

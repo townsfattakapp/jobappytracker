@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Coffee, Sparkles, Target } from "lucide-react";
 import type {
   Goal,
   RoadmapDay,
@@ -225,7 +226,9 @@ export default function LearningDayWorkspace({
   if (!goal)
     return (
       <div className="surface rounded-2xl p-8 sm:p-10 text-center flex flex-col items-center animate-fade">
-        <span className="text-5xl mb-4" aria-hidden="true">🎯</span>
+        <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-4" aria-hidden="true">
+          <Target size={24} />
+        </div>
         <h2 className="text-2xl font-display font-bold text-foreground mb-2">Create a goal to start learning</h2>
         <p className="text-muted-foreground max-w-md mb-6">
           Pick a target role, choose learning tracks, and Prep will lay out a day-by-day study plan you can adjust anytime.
@@ -704,17 +707,23 @@ export default function LearningDayWorkspace({
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary" onClick={() => onPick({ date, goalId: goal.id })}>
-            {isRest ? "☕ Add an optional task" : "+ Add task"}
+          <button className="btn btn-primary inline-flex items-center gap-1.5" onClick={() => onPick({ date, goalId: goal.id })}>
+            {isRest ? (
+              <>
+                <Coffee size={15} aria-hidden="true" /> Add an optional task
+              </>
+            ) : (
+              "+ Add task"
+            )}
           </button>
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost inline-flex items-center gap-1.5"
             onClick={() => {
               setPreview(proposeDay(goal, day, roadmap, workspaces, revisions));
               setMessage("");
             }}
           >
-            ✨ Generate day plan
+            <Sparkles size={15} aria-hidden="true" /> Generate day plan
           </button>
           <button className="btn btn-ghost" onClick={() => setDay({ ...day, isRestDay: !isRest })}>
             {isRest ? "Make it a study day" : "Mark as rest day"}
@@ -847,13 +856,13 @@ export default function LearningDayWorkspace({
             {!isRest && (
               <div className="flex flex-wrap justify-center gap-3">
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-primary inline-flex items-center gap-1.5"
                   onClick={() => {
                     setPreview(proposeDay(goal, day, roadmap, workspaces, revisions));
                     setMessage("");
                   }}
                 >
-                  ✨ Auto-generate plan
+                  <Sparkles size={15} aria-hidden="true" /> Auto-generate plan
                 </button>
                 <button className="btn btn-secondary" onClick={() => onPick({ date: day.date, goalId: goal.id })}>
                   + Add tasks manually

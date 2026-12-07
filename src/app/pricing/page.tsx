@@ -35,18 +35,26 @@ export default function PricingPage() {
     <div className="pricing-page bg-background text-foreground">
       <PricingJsonLd />
       <header className="pricing-header">
-        <Link href="/app" aria-label="Open Prep">
+        <Link href="/" aria-label="Prep by EVOLW home">
           <BrandLogo size={34} />
         </Link>
-        <nav className="flex gap-2">
-          <Link href="/app" className="btn btn-ghost btn-sm">
+        <nav className="flex items-center gap-2">
+          <Link href="/" className="btn btn-link btn-sm">
+            Overview
+          </Link>
+          <Link href="/app" className="btn btn-primary btn-sm">
             Open Prep
           </Link>
         </nav>
       </header>
       <main className="pricing-main">
-        <h1 className="pricing-title">Pick a pass. Pay once.</h1>
-        <p className="pricing-sub">The same three passes everywhere, priced in your currency (INR, USD, AED, GBP or EUR): from ₹299 or $5.99 for 90 days. One payment through Razorpay, nothing renews by itself, and the price shown is the price you pay.</p>
+        <div className="mb-8">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary mb-2">One-Time Passes · Zero Auto-Renew</p>
+          <h1 className="pricing-title">Invest once. Prepare without recurring subscription traps.</h1>
+          <p className="pricing-sub">
+            The same three passes everywhere, priced in your currency (INR, USD, AED, GBP, or EUR) from ₹299 or $5.99 for 90 days. One payment via Razorpay, instant activation, and emailed receipts.
+          </p>
+        </div>
         <PassPricing />
       </main>
       <footer className="mt-16 pt-8 pb-12 border-t border-border/50 text-center text-xs text-muted-foreground">

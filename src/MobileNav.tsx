@@ -1,4 +1,4 @@
-import { LayoutDashboard, Map as MapIcon, Search, Code2, Menu, Settings, Sun, Moon, ShieldCheck, LogOut, Cloud, type LucideIcon } from 'lucide-react'
+import { Briefcase, LayoutDashboard, Map as MapIcon, Search, Code2, Menu, Settings, Sun, Moon, ShieldCheck, LogOut, Cloud, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NAV_SECTIONS, navParent, type ViewMode } from './Sidebar'
 import type { AppUser } from './lib/cloudSync'
@@ -154,8 +154,8 @@ export default function MobileNav({ view, setView, theme, setTheme, user, onSign
                   href="/referrer"
                   className="w-full text-left px-3.5 py-2.5 rounded-xl font-medium text-foreground hover:bg-muted flex items-center gap-3"
                 >
-                  <span className="w-5 text-center text-lg leading-none" aria-hidden="true">
-                    💼
+                  <span className="w-5 flex items-center justify-center" aria-hidden="true">
+                    <Briefcase size={18} strokeWidth={1.7} />
                   </span>
                   <span className="flex-1">Referrer Portal</span>
                   <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">

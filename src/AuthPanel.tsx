@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { Briefcase, Cloud, Info, Lock, MailCheck, ShieldCheck } from 'lucide-react'
 import { EmailNotVerifiedError, resendVerificationEmail, signIn, signInWithGoogle, signUp, type AppUser } from './lib/cloudSync'
 import { MIN_PASSWORD_LENGTH } from './lib/authErrors'
 
@@ -22,6 +23,8 @@ interface AuthPanelProps {
   initialRole?: 'candidate' | 'referrer'
   /** Called when user toggles between candidate and referrer role. */
   onRoleChange?: (role: 'candidate' | 'referrer') => void
+  /** Optional custom submit CTA label for checkout handoff flows. */
+  submitLabel?: string
 }
 
 const LAST_EMAIL_KEY = 'jobappy-last-email'
@@ -39,15 +42,10 @@ interface AuthOptions {
   emailConfirmation: boolean
 }
 
-let optionsCache: Promise<AuthOptions> | null = null
-
 function loadAuthOptions(): Promise<AuthOptions> {
-  if (!optionsCache) {
-    optionsCache = fetch('/api/auth/options', { cache: 'no-store' })
-      .then((res) => (res.ok ? (res.json() as Promise<AuthOptions>) : { google: false, emailConfirmation: false }))
-      .catch(() => ({ google: false, emailConfirmation: false }))
-  }
-  return optionsCache
+  return fetch('/api/auth/options', { cache: 'no-store' })
+    .then((res) => (res.ok ? (res.json() as Promise<AuthOptions>) : { google: false, emailConfirmation: false }))
+    .catch(() => ({ google: false, emailConfirmation: false }))
 }
 
 function GoogleIcon() {
@@ -149,6 +147,7 @@ export default function AuthPanel({
   onModeChange,
   initialRole,
   onRoleChange,
+  submitLabel,
 }: AuthPanelProps) {
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = open ?? internalOpen
@@ -346,8 +345,8 @@ export default function AuthPanel({
 
   const inboxContent = pendingEmail ? (
     <div className="w-full flex flex-col items-center text-center py-2 animate-fade">
-      <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-3xl mb-4 shadow-sm">
-        📬
+      <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-4 shadow-sm">
+        <MailCheck size={26} aria-hidden="true" />
       </div>
       <h2 id="auth-title" className="font-display text-2xl font-bold text-foreground tracking-tight">
         Check your inbox
@@ -358,7 +357,7 @@ export default function AuthPanel({
 
       <div className="my-5 w-full p-4 rounded-2xl bg-muted/40 border border-border/50 text-xs text-muted-foreground text-left space-y-2">
         <p className="font-semibold text-foreground flex items-center gap-1.5">
-          <span>💡</span> Quick tips:
+          <Info size={14} className="text-primary" aria-hidden="true" /> Quick tips
         </p>
         <p>• The activation link remains active for 24 hours.</p>
         <p>• If it does not arrive within a minute, please check your spam folder.</p>
@@ -398,64 +397,32 @@ export default function AuthPanel({
 
   const formContent = inboxContent ?? (
     <div className="w-full flex flex-col items-stretch">
-      {/* Role Switcher: Candidate / Seeker vs Tech Referrer */}
-      <div
-        className="w-full grid grid-cols-2 p-1 rounded-2xl bg-muted/60 border border-border/60 mb-4"
-        role="tablist"
-        aria-label="Account type"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isReferrer}
-          className={`w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 ${
-            !isReferrer
-              ? 'bg-card text-foreground shadow-sm border border-border/60 font-bold'
-              : 'text-muted-foreground hover:text-foreground font-medium'
-          }`}
-          onClick={() => handleRoleChange('candidate')}
-        >
-          <span aria-hidden="true">🎓</span>
-          <span>Job Seeker</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isReferrer}
-          className={`w-full py-2 px-3 rounded-xl transition-all duration-150 flex items-center justify-center gap-1.5 ${
-            isReferrer
-              ? 'bg-card text-primary shadow-sm border border-primary/40 font-bold'
-              : 'text-muted-foreground hover:text-foreground font-medium'
-          }`}
-          onClick={() => handleRoleChange('referrer')}
-        >
-          <span aria-hidden="true">💼</span>
-          <span>Tech Referrer</span>
-          <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-primary/15 text-primary ml-1">
-            Portal
-          </span>
-        </button>
-      </div>
-
       {isReferrer && (
-        <div className="mb-4 p-3 rounded-xl bg-primary/10 border border-primary/20 text-xs text-muted-foreground flex flex-col gap-1.5 animate-fade">
-          <div className="flex items-center justify-between">
+        <div className="mb-4 p-3 rounded-xl bg-primary/10 border border-primary/25 text-xs text-muted-foreground flex flex-col gap-1.5 animate-fade">
+          <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-foreground flex items-center gap-1.5">
-              <span>🔒</span> 100% Confidential Personal Email
+              <Lock size={13} className="text-primary" aria-hidden="true" /> Verified Referrer Portal
             </span>
-            <a href="/referrer" className="text-primary hover:underline font-semibold text-[11px] inline-flex items-center gap-0.5">
-              Portal Details ↗
-            </a>
+            <button
+              type="button"
+              onClick={() => handleRoleChange('candidate')}
+              className="text-primary hover:underline font-semibold text-[11px]"
+            >
+              Switch to candidate
+            </button>
           </div>
           <p className="text-[11px] leading-relaxed">
-            Use your personal email (no work email required). Your identity remains anonymous to learners until you choose to refer them at your company.
+            Use your personal email. Your identity remains anonymous until you choose to refer a candidate.{' '}
+            <a href="/referrer" className="text-primary hover:underline font-semibold">
+              Portal details ↗
+            </a>
           </p>
         </div>
       )}
 
-      {/* Segmented Mode Selector - 100% full width end-to-end */}
+      {/* Segmented Mode Selector */}
       <div
-        className="w-full grid grid-cols-2 p-1 rounded-2xl bg-muted/50 border border-border/50 mb-5"
+        className="w-full grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border mb-5"
         role="tablist"
         aria-label="Sign in or create account"
       >
@@ -463,9 +430,9 @@ export default function AuthPanel({
           type="button"
           role="tab"
           aria-selected={mode === 'signin'}
-          className={`w-full py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 text-center ${
+          className={`w-full py-2 px-3 rounded-lg text-sm font-semibold transition-all duration-150 text-center ${
             mode === 'signin'
-              ? 'bg-card text-foreground shadow-sm border border-border/60'
+              ? 'bg-card text-foreground shadow-sm border border-border/70'
               : 'text-muted-foreground hover:text-foreground'
           }`}
           onClick={() => handleModeChange('signin')}
@@ -476,9 +443,9 @@ export default function AuthPanel({
           type="button"
           role="tab"
           aria-selected={mode === 'signup'}
-          className={`w-full py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 text-center ${
+          className={`w-full py-2 px-3 rounded-lg text-sm font-semibold transition-all duration-150 text-center ${
             mode === 'signup'
-              ? 'bg-card text-foreground shadow-sm border border-border/60'
+              ? 'bg-card text-foreground shadow-sm border border-border/70'
               : 'text-muted-foreground hover:text-foreground'
           }`}
           onClick={() => handleModeChange('signup')}
@@ -526,10 +493,10 @@ export default function AuthPanel({
               </div>
               <input
                 id="auth-name"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-input/80 bg-background text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all shadow-sm placeholder:text-muted-foreground/50"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-input bg-card text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all placeholder:text-muted-foreground/50"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Alex Johnson"
+                placeholder="Your full name"
                 autoComplete="name"
               />
             </div>
@@ -552,9 +519,8 @@ export default function AuthPanel({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-input/80 bg-background text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all shadow-sm placeholder:text-muted-foreground/50"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-input bg-card text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all placeholder:text-muted-foreground/50"
               autoComplete="email"
-              autoFocus={!email}
             />
           </div>
         </div>
@@ -583,9 +549,8 @@ export default function AuthPanel({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === 'signup' ? `At least ${MIN_PASSWORD_LENGTH} characters` : 'Enter your password'}
-              className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-input/80 bg-background text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all shadow-sm placeholder:text-muted-foreground/50"
+              className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-input bg-card text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all placeholder:text-muted-foreground/50"
               autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              autoFocus={Boolean(email)}
             />
             <button
               type="button"
@@ -624,11 +589,11 @@ export default function AuthPanel({
           </div>
         )}
 
-        {/* Submit button - 100% full width end-to-end */}
+        {/* Submit button - crisp Cobalt CTA */}
         <div className="w-full pt-1">
           <button
             type="submit"
-            className="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-foreground text-background hover:bg-foreground/90 transition-all duration-150 shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
+            className="btn btn-primary w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
             disabled={busy || googleBusy}
           >
             {busy ? (
@@ -636,6 +601,8 @@ export default function AuthPanel({
                 <SpinnerIcon className="w-4 h-4 animate-spin" />
                 <span>Please wait…</span>
               </>
+            ) : submitLabel ? (
+              <span>{submitLabel}</span>
             ) : mode === 'signin' ? (
               <span>{isReferrer ? 'Sign in as Referrer →' : 'Sign in to Prep →'}</span>
             ) : isReferrer ? (
@@ -649,17 +616,15 @@ export default function AuthPanel({
       )}
 
       {!isReferrer && (
-        <div className="mt-4 p-3 rounded-xl bg-muted/40 border border-border/50 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-base">💼</span>
-            <span className="text-muted-foreground">Are you a tech employee?</span>
-          </div>
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <Briefcase size={13} aria-hidden="true" />
+          <span>Tech employee?</span>
           <button
             type="button"
             onClick={() => handleRoleChange('referrer')}
-            className="text-primary font-semibold hover:underline text-xs shrink-0"
+            className="text-primary font-semibold hover:underline"
           >
-            Referrer Sign In & Portal →
+            Sign in as Referrer →
           </button>
         </div>
       )}
@@ -724,7 +689,7 @@ export default function AuthPanel({
                 {isReferrer ? (
                   <>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary))', marginBottom: '0.5rem' }}>
-                      🛡️ Verified Referrer Network
+                      <ShieldCheck size={13} aria-hidden="true" /> Verified Referrer Network
                     </div>
                     <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-foreground tracking-tight">
                       {mode === 'signin' ? 'Referrer Sign In' : 'Join as a Verified Referrer'}
@@ -787,9 +752,10 @@ export default function AuthPanel({
         type="button"
         className="theme-toggle-fab bg-primary/10 text-primary border-primary/20 hover:bg-primary hover:text-primary-foreground"
         title="Enable cloud sync"
+        aria-label="Enable cloud sync"
         onClick={() => setOpen(true)}
       >
-        ☁️
+        <Cloud size={16} aria-hidden="true" />
       </button>
       {modal}
     </>

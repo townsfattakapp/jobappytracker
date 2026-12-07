@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { Lock, Search } from 'lucide-react'
 import type { DsaProblem, DsaAttemptSummary, RevisionItem, LeetCodeConfig } from './types'
 import LeetCodeConnect from './components/LeetCodeConnect'
 import { dsaStages, mustDoSlugs, isDsaSolved, leetCodeProblemUrl } from './lib/dsaPractice'
@@ -11,6 +12,8 @@ interface DsaWorkspaceProps {
   setLeetCodeConfig: (c: LeetCodeConfig) => void
   setDsaProblems: (p: DsaProblem[]) => void
   onSelectProblem: (problemId: string) => void
+  isPro?: boolean
+  onUpgrade?: () => void
 }
 
 export default function DsaWorkspace({
@@ -20,7 +23,9 @@ export default function DsaWorkspace({
   leetCodeConfig,
   setLeetCodeConfig,
   setDsaProblems,
-  onSelectProblem
+  onSelectProblem,
+  isPro = true,
+  onUpgrade,
 }: DsaWorkspaceProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedPattern, setSelectedPattern] = useState<string>('All')
@@ -30,6 +35,17 @@ export default function DsaWorkspace({
   const [curatedTrack, setCuratedTrack] = useState<'All' | 'MustDo' | 'NeedReview' | 'LC'>('MustDo')
   const [selectedStage, setSelectedStage] = useState<number | null>(null)
   const mustDoProblems = mustDoSlugs.flatMap(slug => problems.filter(p => p.titleSlug === slug))
+  const freeSampleIds = useMemo(
+    () => new Set([...problems.slice(0, 2).map(p => p.id), ...mustDoProblems.slice(0, 2).map(p => p.id)]),
+    [problems, mustDoProblems],
+  )
+  const openProblem = (id: string) => {
+    if (!isPro && !freeSampleIds.has(id)) {
+      onUpgrade?.()
+      return
+    }
+    onSelectProblem(id)
+  }
   const nextProblem = mustDoProblems.find(p => !isDsaSolved(p))
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [selectedBlueprintPattern, setSelectedBlueprintPattern] = useState<string | null>(null)
@@ -439,7 +455,7 @@ export default function DsaWorkspace({
       {/* Problems Display */}
       {filteredProblems.length === 0 ? (
         <div className="py-20 text-center text-muted-foreground border border-dashed border-border rounded-2xl flex flex-col items-center gap-3">
-          <span className="text-4xl">🔍</span>
+          <Search size={32} className="text-muted-foreground/60" aria-hidden="true" />
           <p className="font-semibold text-foreground">No problems found matching your criteria.</p>
           <p className="text-xs max-w-sm">Try clearing your search query or selecting "All Patterns".</p>
           <button 
@@ -462,12 +478,13 @@ export default function DsaWorkspace({
           {filteredProblems.map(p => {
             const pat = p.pattern || (p.tags && p.tags[0]) || 'General'
             const isDueRevision = revisionProblemIds.has(p.id)
+            const locked = !isPro && !freeSampleIds.has(p.id)
 
             return (
               <div 
                 key={p.id} 
                 className="surface rounded-2xl p-5 flex flex-col gap-4 cursor-pointer hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 transition-all border border-border group relative overflow-hidden"
-                onClick={() => onSelectProblem(p.id)}
+                onClick={() => openProblem(p.id)}
               >
                 {/* Top Badge Row */}
                 <div className="flex justify-between items-start gap-2">
@@ -481,6 +498,17 @@ export default function DsaWorkspace({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {!isPro && (
+                      locked ? (
+                        <span className="text-[10px] font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-md border border-primary/25 inline-flex items-center gap-1">
+                          <Lock size={10} aria-hidden="true" /> Pro
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-500 px-2 py-0.5 rounded-md border border-emerald-500/25">
+                          Free Sample
+                        </span>
+                      )
+                    )}
                     {p.leetCodeStatus === 'Accepted' && (
                       <span className="text-[10px] font-bold bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-md border border-amber-500/30 flex items-center gap-1" title="Verified Accepted on LeetCode">
                         <span>LC</span>
@@ -529,7 +557,7 @@ export default function DsaWorkspace({
                     {isDsaSolved(p) ? 'Solved' : p.status}
                   </span>
                   <span className="text-primary font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
-                    Solve Studio →
+                    {locked ? 'Unlock Pro →' : 'Solve Studio →'}
                   </span>
                 </div>
               </div>
@@ -553,11 +581,12 @@ export default function DsaWorkspace({
             <tbody className="divide-y divide-border">
               {filteredProblems.map(p => {
                 const pat = p.pattern || (p.tags && p.tags[0]) || 'General'
+                const locked = !isPro && !freeSampleIds.has(p.id)
 
                 return (
                   <tr 
                     key={p.id}
-                    onClick={() => onSelectProblem(p.id)}
+                    onClick={() => openProblem(p.id)}
                     className="hover:bg-muted/30 transition-colors cursor-pointer group"
                   >
                     <td className="px-6 py-4 font-medium text-foreground group-hover:text-primary transition-colors">
@@ -606,8 +635,8 @@ export default function DsaWorkspace({
                     </td>
                     <td className="px-6 py-4 text-right">
                       {leetCodeProblemUrl(p) && <a className="block mb-2 text-xs text-amber-500 hover:underline" href={leetCodeProblemUrl(p)} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>LeetCode</a>}
-                      <button onClick={event => { event.stopPropagation(); onSelectProblem(p.id) }} className="text-xs font-semibold text-primary group-hover:underline">
-                        Open Studio →
+                      <button onClick={event => { event.stopPropagation(); openProblem(p.id) }} className="text-xs font-semibold text-primary group-hover:underline">
+                        {locked ? 'Unlock Pro →' : 'Open Studio →'}
                       </button>
                     </td>
                   </tr>
