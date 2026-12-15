@@ -9,11 +9,11 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://prep.evolw.in'
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Prep by EVOLW — 150+ Engineering Tracks, Interview Prep & Career Roadmaps',
+    default: 'Prep by EVOLW: mock interviews for software engineers',
     template: '%s · Prep by EVOLW',
   },
   description:
-    '157 structured engineering tracks across 12 disciplines: Generative AI, Full-Stack, Backend, Mobile, Cloud, DevOps, Cybersecurity, Data Science, Systems & DSA. Explanations from zero in the language you code in, runnable worked examples, interactive system design, AI mock interviews, and your job hunt in one tab.',
+    'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
   applicationName: 'Prep by EVOLW',
   keywords: [
     'software engineering interview prep',
@@ -54,24 +54,24 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'Prep by EVOLW',
-    title: 'Prep by EVOLW — 150+ Engineering Tracks, Interview Prep & Career Roadmaps',
+    title: 'Prep by EVOLW: mock interviews for software engineers',
     description:
-      'Stop collecting resources. Start finishing them. 157 engineering tracks, 20 career path blueprints, 7,000+ topics, and AI mock interviews. Passes from ₹299, no subscription.',
+      'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
     images: [
       {
-        url: '/screens/today.jpg',
-        width: 1440,
-        height: 900,
-        alt: 'Prep by EVOLW: Action plan and daily interview preparation',
+        url: '/screens/og-interview.jpg',
+        width: 1800,
+        height: 945,
+        alt: 'A mock coding interview in Prep: the interviewer’s question beside a Java solution in the editor',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Prep by EVOLW — 150+ Engineering Tracks, Interview Prep & Career Roadmaps',
+    title: 'Prep by EVOLW: mock interviews for software engineers',
     description:
-      'Stop collecting resources. Start finishing them. 157 engineering tracks, 20 career path blueprints, 7,000+ topics, and AI mock interviews.',
-    images: ['/screens/today.jpg'],
+      'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
+    images: ['/screens/og-interview.jpg'],
     creator: '@evolw',
   },
   icons: {

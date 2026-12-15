@@ -53,14 +53,11 @@ export default function AuthGateScreen({
 
             <div className="space-y-8">
               <div>
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/25 text-primary text-[11px] font-bold uppercase tracking-wider mb-4">
-                  Free Workspace Access
-                </span>
                 <h1 className="text-3xl font-display font-extrabold tracking-tight text-foreground leading-tight">
-                  Structured engineering prep. Built to land the offer.
+                  Your first mock interview is on us.
                 </h1>
                 <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
-                  Sign in or create a free account to explore live company openings, test-drive coding and system design studios, and organize your daily study plan.
+                  Create an account and take a 20-minute round today. You get one free round every day, and you never need a card to keep using the free plan.
                 </p>
               </div>
 
@@ -70,9 +67,9 @@ export default function AuthGateScreen({
                     <FileCheck2 size={16} aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-bold text-foreground">ATS Gap Scan &amp; Direct Openings</h2>
+                    <h2 className="text-xs font-bold text-foreground">A scorecard after every round</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Benchmark your resume against official career-page roles.
+                      Scores for each part of the round, what to fix, and a model answer.
                     </p>
                   </div>
                 </div>
@@ -81,9 +78,9 @@ export default function AuthGateScreen({
                     <Code2 size={16} aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-bold text-foreground">157 Tracks &amp; Sample Studios</h2>
+                    <h2 className="text-xs font-bold text-foreground">Coding, design and behavioural rounds</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Preview curated DSA problems, HLD briefs, production labs, and roadmaps.
+                      DSA, system design, low-level design, and language rounds from Java to SQL.
                     </p>
                   </div>
                 </div>
@@ -92,9 +89,9 @@ export default function AuthGateScreen({
                     <Mic size={16} aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-bold text-foreground">Voice AI Mock Rounds</h2>
+                    <h2 className="text-xs font-bold text-foreground">Speak or type your answers</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Start with a guided preview round and upgrade only when you want full access.
+                      The interviewer can talk; you answer out loud or in text, whichever suits you.
                     </p>
                   </div>
                 </div>

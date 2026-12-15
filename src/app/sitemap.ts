@@ -11,9 +11,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'daily',
       priority: 1.0,
       images: [
-        `${siteUrl}/screens/today.jpg`,
-        `${siteUrl}/screens/dashboard.jpg`,
-        `${siteUrl}/screens/hld.jpg`,
+        `${siteUrl}/screens/interview-room.jpg`,
+        `${siteUrl}/screens/interview-setup.jpg`,
+        `${siteUrl}/screens/interview-scorecard.jpg`,
       ],
     },
     {

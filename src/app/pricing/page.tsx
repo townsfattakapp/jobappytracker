@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     description:
       'Simple, one-time passes for Prep by EVOLW. 90-day, 180-day, and 365-day access starting from ₹299. No recurring subscriptions or automatic debit.',
     url: '/pricing',
-    images: [{ url: '/screens/today.jpg', width: 1440, height: 900, alt: 'Prep by EVOLW Passes and Pricing' }],
+    images: [{ url: '/screens/og-interview.jpg', width: 1800, height: 945, alt: 'A mock coding interview in Prep by EVOLW' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Pricing & Passes · Prep by EVOLW',
     description:
       'Simple, one-time passes for Prep by EVOLW. 90-day, 180-day, and 365-day access starting from ₹299. No recurring subscriptions.',
-    images: ['/screens/today.jpg'],
+    images: ['/screens/og-interview.jpg'],
   },
 }
 
@@ -49,10 +49,9 @@ export default function PricingPage() {
       </header>
       <main className="pricing-main">
         <div className="mb-8">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary mb-2">One-Time Passes · Zero Auto-Renew</p>
-          <h1 className="pricing-title">Invest once. Prepare without recurring subscription traps.</h1>
+          <h1 className="pricing-title">Start free. Pay once when you are ready.</h1>
           <p className="pricing-sub">
-            The same three passes everywhere, priced in your currency (INR, USD, AED, GBP, or EUR) from ₹299 or $5.99 for 90 days. One payment via Razorpay, instant activation, and emailed receipts.
+            Every pass unlocks everything; they differ only in length. One payment through Razorpay by UPI, card or net banking, priced in INR, USD, AED, GBP or EUR. Access starts straight away, the receipt comes by email, and nothing renews on its own.
           </p>
         </div>
         <PassPricing />
