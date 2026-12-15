@@ -229,9 +229,9 @@ export default function LearningTracksWorkspace({
   return (
     <div className="animate-rise max-w-6xl mx-auto w-full space-y-5">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-display font-bold text-foreground">Explore</h1>
+        <h1 className="text-3xl font-display font-bold text-foreground">Learning tracks</h1>
         <p className="text-muted-foreground">
-          {curriculum.tracks.length} learning tracks across {families.length} fields. Career paths are templates you can edit; skills are the building blocks of any goal.
+          {curriculum.tracks.length} tracks across {families.length} fields. Pick a career path for a complete plan, or a single skill to learn on its own. Add either to your study plan to get it scheduled.
         </p>
       </div>
 

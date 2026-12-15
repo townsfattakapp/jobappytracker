@@ -69,7 +69,7 @@ export default function ReferrerPortal({ email, inviteToken }: { email: string; 
         </a>
         <div>
           <h1 className="font-display text-xl font-bold">Referrer portal</h1>
-          <p className="job-section-sub">Signed in as {email}. You decide on every request; JobAppy never submits a referral on your behalf.</p>
+          <p className="job-section-sub">Signed in as {email}. You decide on every request; Prep never submits a referral on your behalf.</p>
         </div>
       </header>
       <button type="button" className="btn btn-ghost btn-sm referral-refresh" disabled={busy !== null} onClick={load}>Refresh status</button>
@@ -109,7 +109,7 @@ export default function ReferrerPortal({ email, inviteToken }: { email: string; 
         inviteToken ? (
           <section className="surface referrer-card">
             <h2 className="font-semibold text-lg">Accept your invitation</h2>
-            <p className="job-section-sub">This creates your referrer profile for the company selected in your JobAppy invitation. Use the personal email that received this invitation. Confirming it proves mailbox ownership; an admin separately reviews your employment. No work email is required.</p>
+            <p className="job-section-sub">This creates your referrer profile for the company selected in your Prep invitation. Use the personal email that received this invitation. Confirming it proves mailbox ownership; an admin separately reviews your employment. No work email is required.</p>
             <button type="button" className="btn btn-primary mt-3" disabled={busy !== null} onClick={() => run('accept', async () => { await referrerSelfAction({ action: 'accept_invite', token: inviteToken }); window.history.replaceState(null, '', '/referrer'); setNotice('Invitation accepted. Complete your profile below.'); load() })}>
               {busy === 'accept' ? 'Accepting…' : 'Accept invitation'}
             </button>
@@ -264,7 +264,7 @@ function Verification({ referrer, busy, onSend }: { referrer: ReferrerSelfDto; b
           <h2 className="font-semibold text-lg">Verification: {label[referrer.verificationStatus] ?? referrer.verificationStatus}</h2>
           <p className="job-section-sub">
             {referrer.verificationStatus === 'VERIFIED'
-              ? `Verified${referrer.verificationExpiresAt ? ` until ${formatWhen(referrer.verificationExpiresAt)}` : ''}. Employment reviewed by JobAppy. This does not imply employer endorsement or eligibility to refer every role; you still decide case by case.`
+              ? `Verified${referrer.verificationExpiresAt ? ` until ${formatWhen(referrer.verificationExpiresAt)}` : ''}. Employment reviewed by Prep. This does not imply employer endorsement or eligibility to refer every role; you still decide case by case.`
               : referrer.verificationStatus === 'SUSPENDED' || referrer.verificationStatus === 'REJECTED'
                 ? 'You cannot review requests. Contact hello@evolw.in if you think this is wrong.'
                 : 'Confirm your personal email, then an admin reviews your employment. No corporate mailbox is required. Email confirmation alone does not verify employment.'}
@@ -550,7 +550,7 @@ function AssignmentReview({ assignment: a, referrer, busy, onAction, onClose }: 
               )}
               {a.readiness && (
                 <div className={`referral-readiness is-${a.readiness.status.toLowerCase()}`}>
-                  <div className="referral-readiness-status">JobAppy readiness: {a.readiness.status.replace('_', ' ')}</div>
+                  <div className="referral-readiness-status">Prep readiness: {a.readiness.status.replace('_', ' ')}</div>
                   <p className="text-sm">{a.readiness.summary}</p>
                   {a.readiness.missingEvidence.length > 0 && <p className="text-sm">Important gaps: {a.readiness.missingEvidence.join(', ')}</p>}
                   {a.readiness.curriculumGaps.length > 0 && <p className="text-sm">Curriculum not started: {a.readiness.curriculumGaps.join(', ')}</p>}
@@ -579,7 +579,7 @@ function AssignmentReview({ assignment: a, referrer, busy, onAction, onClose }: 
         <ul className="referral-thread" aria-label="Messages">
           {a.messages.map((m) => (
             <li key={m.id} data-from={m.from === 'you' ? 'you' : m.from === 'candidate' ? 'referrer' : 'jobappy'}>
-              <span className="referral-thread-from">{m.from === 'you' ? 'You' : m.from === 'candidate' ? 'Candidate' : 'JobAppy'}</span>
+              <span className="referral-thread-from">{m.from === 'you' ? 'You' : m.from === 'candidate' ? 'Candidate' : 'Prep'}</span>
               <p>{m.body}</p>
               <span className="job-section-sub">{formatWhen(m.at)}</span>
             </li>
@@ -594,7 +594,7 @@ function AssignmentReview({ assignment: a, referrer, busy, onAction, onClose }: 
             </button>
           </div>
           <div className="referral-reply">
-            <textarea className="input-field" rows={2} maxLength={1500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Ask the candidate for clarification (through JobAppy)" aria-label="Clarification" />
+            <textarea className="input-field" rows={2} maxLength={1500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Ask the candidate for clarification (through Prep)" aria-label="Clarification" />
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy !== null || message.trim().length < 2} onClick={async () => { if (await onAction({ action: 'clarify', message })) setMessage('') }}>
               Request clarification
             </button>
@@ -627,7 +627,7 @@ function AssignmentReview({ assignment: a, referrer, busy, onAction, onClose }: 
             </button>
           </div>
           <div className="referral-reply">
-            <textarea className="input-field" rows={2} maxLength={1500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Message the candidate (through JobAppy)" aria-label="Message" />
+            <textarea className="input-field" rows={2} maxLength={1500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Message the candidate (through Prep)" aria-label="Message" />
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy !== null || message.trim().length < 2} onClick={async () => { if (await onAction({ action: 'message', message })) setMessage('') }}>
               Send
             </button>

@@ -17,9 +17,9 @@ interface LockedFeatureProps {
  */
 export default function LockedFeature({ title, description, onUpgrade, onSignIn, signedIn, compact, children }: LockedFeatureProps) {
   return (
-    <div className={`locked-feature${compact ? ' is-compact' : ''}`} role="region" aria-label={`${title} (Prep Pro)`}>
+    <div className={`locked-feature${compact ? ' is-compact' : ''}`} role="region" aria-label={`${title} (needs a pass)`}>
       <div className="locked-feature-head">
-        <span className="locked-feature-badge">Prep Pro</span>
+        <span className="locked-feature-badge">With a pass</span>
         <span className="locked-feature-title">{title}</span>
       </div>
       <p className="locked-feature-text">{description}</p>
@@ -28,7 +28,7 @@ export default function LockedFeature({ title, description, onUpgrade, onSignIn,
         {signedIn ? (
           onUpgrade && (
             <button type="button" className="btn btn-primary btn-sm" onClick={onUpgrade}>
-              See Prep Pro plans
+              See passes
             </button>
           )
         ) : (

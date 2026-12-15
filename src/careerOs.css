@@ -689,7 +689,7 @@
 .locked-feature-text { font-size: 0.85rem; color: hsl(var(--muted-foreground)); margin-top: 0.35rem; }
 .locked-feature-actions { margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .locked-feature-actions:empty { display: none; }
-.jobs-locked-filter { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.85rem; border-radius: var(--radius); border: 1px dashed hsl(var(--border)); background: hsl(var(--card) / 0.6); color: hsl(var(--muted-foreground)); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; text-align: left; }
+.jobs-locked-filter { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.85rem; border-radius: var(--radius); border: 1px dashed hsl(var(--border)); background: hsl(var(--card) / 0.6); color: hsl(var(--muted-foreground)); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; text-align: left; }
 .jobs-locked-filter:hover { border-color: hsl(var(--primary) / 0.5); color: hsl(var(--foreground)); }
 .jobs-feed { display: flex; flex-direction: column; gap: 1.75rem; }
 .jobs-feed-title { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }

@@ -1,7 +1,7 @@
 import { Sun, Moon, Menu, Settings, ShieldCheck, Cloud } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import BrandLogo from './BrandLogo'
-import { NAV_SECTIONS, navParent, type ViewMode } from '../Sidebar'
+import { NAV_SECTIONS, VIEW_LABELS, navParent, type ViewMode } from '../Sidebar'
 import type { AppUser } from '../lib/cloudSync'
 
 interface MobileHeaderProps {
@@ -17,15 +17,6 @@ interface MobileHeaderProps {
   adminHref?: string | null
 }
 
-const LABELS = new Map<ViewMode, string>(
-  NAV_SECTIONS.flatMap((s) => s.items.map((i) => [i.id, i.label] as [ViewMode, string]))
-)
-LABELS.set('settings', 'Settings')
-LABELS.set('topicWorkspace', 'Topic Workspace')
-LABELS.set('jobDetail', 'Job Details')
-LABELS.set('dashboard', 'Pipeline Stats')
-LABELS.set('list', 'Applications Table')
-
 export default function MobileHeader({
   view,
   setView,
@@ -40,7 +31,7 @@ export default function MobileHeader({
 }: MobileHeaderProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const active = navParent(view)
-  const currentTitle = LABELS.get(view) || 'JobAppy'
+  const currentTitle = VIEW_LABELS.get(view) || 'Prep'
 
   useEffect(() => {
     if (!drawerOpen) return
@@ -61,7 +52,7 @@ export default function MobileHeader({
           type="button"
           onClick={() => setDrawerOpen(true)}
           className="flex items-center gap-2.5 px-2 py-1.5 -ml-1 rounded-xl hover:bg-muted/70 active:scale-95 transition-all text-left min-w-0"
-          aria-label="Open all views menu"
+          aria-label={`${currentTitle}: open the menu`}
           aria-expanded={drawerOpen}
         >
           <BrandLogo size={26} wordmark={false} />
@@ -92,10 +83,10 @@ export default function MobileHeader({
             type="button"
             onClick={() => setDrawerOpen(true)}
             className="flex items-center gap-1.5 min-h-11 px-2.5 py-1.5 rounded-xl border border-border/70 bg-primary/10 text-primary font-semibold text-xs hover:bg-primary/20 active:scale-95 transition-all"
-            aria-label="Open all views drawer"
+            aria-label="Open the menu"
           >
             <span className="text-sm leading-none" aria-hidden="true"><Menu size={18} /></span>
-            <span className="hidden min-[360px]:inline">All Views</span>
+            <span className="hidden min-[360px]:inline">Menu</span>
           </button>
         </div>
       </header>
@@ -110,14 +101,14 @@ export default function MobileHeader({
             className="bg-card border-b border-border/80 shadow-2xl flex flex-col max-h-[92dvh] overflow-y-auto animate-slide-down w-full"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
-            aria-label="All application views"
+            aria-label="Menu"
           >
             {/* Drawer top header */}
             <div className="flex items-center justify-between px-3 py-3.5 gap-2 border-b border-border/60 sticky top-0 bg-card/95 backdrop-blur-md z-10">
               <div className="flex items-center gap-2.5">
                 <BrandLogo size={28} wordmark={false} />
                 <span className="font-display font-bold text-sm tracking-tight text-foreground">
-                  All Views & Tools
+                  Menu
                 </span>
               </div>
               <button
@@ -138,9 +129,11 @@ export default function MobileHeader({
 
                 return (
                   <div key={section.category}>
-                    <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground/70 px-2.5 mb-1.5">
-                      {section.category}
-                    </h4>
+                    {section.category && (
+                      <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground/70 px-2.5 mb-1.5">
+                        {section.category}
+                      </h4>
+                    )}
                     <div className="grid grid-cols-1 gap-1">
                       {availableItems.map((item) => {
                         const isCurrent = active === item.id
@@ -148,6 +141,7 @@ export default function MobileHeader({
                           <button
                             key={item.id}
                             type="button"
+                            aria-current={isCurrent ? 'page' : undefined}
                             onClick={() => {
                               setView(item.id)
                               setDrawerOpen(false)
@@ -161,12 +155,10 @@ export default function MobileHeader({
                             <span className="w-6 text-center text-lg leading-none" aria-hidden="true">
                               <item.icon size={20} strokeWidth={1.7} />
                             </span>
-                            <span className="flex-1">{item.label}</span>
-                            {isCurrent && (
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-primary px-2 py-0.5 rounded-full bg-primary/10">
-                                Current
-                              </span>
-                            )}
+                            <span className="flex flex-col flex-1 min-w-0">
+                              <span>{item.label}</span>
+                              <span className="text-xs font-normal text-muted-foreground leading-snug">{item.hint}</span>
+                            </span>
                           </button>
                         )
                       })}
@@ -178,7 +170,7 @@ export default function MobileHeader({
               {/* Preferences & Admin */}
               <div className="pt-2 border-t border-border/60">
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground/70 px-2.5 mb-1.5">
-                  Preferences & Tools
+                  Account
                 </h4>
                 <div className="grid grid-cols-1 gap-1">
                   <button

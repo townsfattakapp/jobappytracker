@@ -114,7 +114,7 @@ await page.reload({ waitUntil: 'networkidle' })
 await waitForSession(page)
 
 // Goal wizard → track picker → generate a real plan
-await page.getByRole('button', { name: 'Today', exact: true }).first().click()
+await page.getByRole('button', { name: "Today's plan", exact: true }).first().click()
 await page.getByText('Create a goal to start learning', { exact: true }).waitFor()
 await page.getByRole('button', { name: 'Create your goal', exact: true }).click()
 // Step 1: Outcome
@@ -132,17 +132,18 @@ await page.getByRole('button', { name: 'Looks good', exact: true }).click()
 // Step 5: Create
 await page.getByRole('button', { name: 'Generate personalized roadmap' }).click()
 await page.waitForTimeout(800)
-await page.getByRole('button', { name: 'Today', exact: true }).first().click()
+await page.getByRole('button', { name: "Today's plan", exact: true }).first().click()
 await page.waitForTimeout(600)
 await shot('today')
 
 // Dashboard
-await page.getByRole('button', { name: 'Dashboard', exact: true }).first().click()
+await page.getByRole('button', { name: 'My applications', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Stats', exact: true }).click()
 await page.waitForTimeout(600)
 await shot('dashboard')
 
 // Topic workspace: Input/output (seeded examples, flashcards)
-await page.getByRole('button', { name: 'Goals & Roadmap', exact: true }).first().click()
+await page.getByRole('button', { name: 'My study plan', exact: true }).first().click()
 await page.getByLabel('Select date').fill(today)
 await page.getByRole('button', { name: '+ Add task', exact: true }).click()
 let modal = page.getByRole('dialog')
@@ -180,7 +181,7 @@ await shot('tutor')
 await page.getByRole('button', { name: 'Close tutor' }).click()
 
 // HLD workspace with diagrams
-await page.getByRole('button', { name: 'Goals & Roadmap', exact: true }).first().click()
+await page.getByRole('button', { name: 'My study plan', exact: true }).first().click()
 await page.getByLabel('Select date').fill(today)
 await page.getByRole('button', { name: '+ Add task', exact: true }).click()
 modal = page.getByRole('dialog')
@@ -197,7 +198,7 @@ await page.waitForTimeout(1800)
 await shot('hld')
 
 // Mock interview setup
-await page.getByRole('button', { name: 'Mock Interviews', exact: true }).first().click()
+await page.getByRole('button', { name: 'Mock interviews', exact: true }).first().click()
 await page.getByRole('heading', { name: 'Set up your round' }).waitFor()
 await page.getByRole('button', { name: /System design \(HLD\)/ }).click()
 await page.getByRole('button', { name: /Meera/ }).click()
@@ -206,7 +207,7 @@ await page.waitForTimeout(500)
 await shot('mock')
 
 // Code runner
-await page.getByRole('button', { name: 'DSA Practice', exact: true }).first().click()
+await page.getByRole('button', { name: 'Coding problems', exact: true }).first().click()
 await page.getByText('Two Sum', { exact: true }).first().click()
 await page.locator('.monaco-editor .view-lines').waitFor({ timeout: 60000 })
 await page.evaluate(() => window.monaco.editor.getModels()[0].setValue('import java.util.*;\n\nclass Main {\n    static int[] twoSum(int[] nums, int target) {\n        Map<Integer, Integer> seen = new HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            int need = target - nums[i];\n            if (seen.containsKey(need)) return new int[]{seen.get(need), i};\n            seen.put(nums[i], i);\n        }\n        return new int[0];\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Arrays.toString(twoSum(new int[]{2, 7, 11, 15}, 9)));\n        System.out.println(Arrays.toString(twoSum(new int[]{3, 2, 4}, 6)));\n    }\n}'))

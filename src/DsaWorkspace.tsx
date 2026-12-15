@@ -178,12 +178,12 @@ export default function DsaWorkspace({
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-              Pattern-Mastery Curriculum
+              Grouped by pattern
             </span>
             <span className="text-xs text-muted-foreground">• {problems.length} Practice Problems</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-display font-bold text-foreground tracking-tight">
-            DSA Practice Hub
+            Coding problems
           </h1>
           <p className="text-muted-foreground text-sm sm:text-base max-w-2xl">
             Build strong DSA foundations for product-company interviews. Follow the must-do roadmap, practice on LeetCode, and revisit what you learn.

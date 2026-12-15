@@ -303,16 +303,16 @@ export default function EnterprisePortalsWorkspace({
               className="hover:text-primary transition-colors flex items-center gap-1"
             >
               <Briefcase size={13} />
-              <span>Job Discovery</span>
+              <span>Find jobs</span>
             </button>
             <span>/</span>
             <span className="text-primary font-bold flex items-center gap-1">
               <Building2 size={13} />
-              <span>Direct Enterprise Portals</span>
+              <span>Career pages</span>
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-foreground tracking-tight flex flex-wrap items-center gap-2 sm:gap-2.5">
-            <span>Direct Enterprise Career Portals</span>
+            <span>Company career pages</span>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
               Verified Directory
             </span>

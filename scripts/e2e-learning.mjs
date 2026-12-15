@@ -38,7 +38,7 @@ await page
   .getByRole("button", { name: "Continue offline (local only)" })
   .click();
 await page
-  .getByRole("button", { name: "Goals & Roadmap", exact: true })
+  .getByRole("button", { name: "My study plan", exact: true })
   .click();
 await page.getByLabel("Select date").fill("2026-09-22");
 await page
@@ -68,7 +68,7 @@ const offline = page.getByRole("button", {
 });
 if (await offline.isVisible().catch(() => false)) await offline.click();
 await page
-  .getByRole("button", { name: "Goals & Roadmap", exact: true })
+  .getByRole("button", { name: "My study plan", exact: true })
   .click();
 await page.getByLabel("Select date").fill("2026-09-22");
 await page

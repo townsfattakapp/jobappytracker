@@ -144,7 +144,7 @@ export default function NetworkingTab({ job, signedIn, can, profile, onSignIn, o
         <h3 id="net-who" className="job-section-title">
           Who should I contact?
         </h3>
-        <p className="job-section-sub">Categories of people worth reaching, and why. JobAppy never identifies or contacts individuals; you find them, decide, and send.</p>
+        <p className="job-section-sub">Categories of people worth reaching, and why. Prep never identifies or contacts individuals; you find them, decide, and send.</p>
         <div className="net-cats">
           {categories.map((c) => (
             <div key={c.type} className="net-cat">
@@ -197,7 +197,7 @@ export default function NetworkingTab({ job, signedIn, can, profile, onSignIn, o
                 const lockedType = !m.free && !can('jobs.referrals')
                 const on = selectedTypes.includes(m.id)
                 return (
-                  <button key={m.id} type="button" className="pref-chip" aria-pressed={on} disabled={lockedType} title={lockedType ? 'Part of Prep Pro' : undefined} onClick={() => setSelectedTypes((t) => (on ? t.filter((x) => x !== m.id) : [...t, m.id]))}>
+                  <button key={m.id} type="button" className="pref-chip" aria-pressed={on} disabled={lockedType} title={lockedType ? 'Comes with a pass' : undefined} onClick={() => setSelectedTypes((t) => (on ? t.filter((x) => x !== m.id) : [...t, m.id]))}>
                     {m.label}
                     {lockedType ? ' · Pro' : ''}
                   </button>
@@ -268,7 +268,7 @@ export default function NetworkingTab({ job, signedIn, can, profile, onSignIn, o
           <LockedFeature title="Outreach tracker" description="Log the people you contacted, statuses, notes and follow-up dates for this job." onUpgrade={onUpgrade} signedIn compact />
         ) : (
           <>
-            <p className="job-section-sub">Only what you type is stored. Names and profile links come from you, never from JobAppy.</p>
+            <p className="job-section-sub">Only what you type is stored. Names and profile links come from you, never from Prep.</p>
             {contactError && (
               <p className="text-sm text-destructive mt-2" role="alert">
                 {contactError}

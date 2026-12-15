@@ -1,4 +1,4 @@
-import { Briefcase, LayoutDashboard, Map as MapIcon, Search, Code2, Menu, Settings, Sun, Moon, ShieldCheck, LogOut, Cloud, type LucideIcon } from 'lucide-react'
+import { BookOpen, Briefcase, LayoutDashboard, Mic, Search, Menu, Settings, Sun, Moon, ShieldCheck, LogOut, Cloud, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NAV_SECTIONS, navParent, type ViewMode } from './Sidebar'
 import type { AppUser } from './lib/cloudSync'
@@ -15,25 +15,18 @@ interface MobileNavProps {
   adminHref?: string | null
 }
 
-const GROUPS: { label: string; icon: LucideIcon; matches: ViewMode[]; defaultView: ViewMode }[] = [
-  { label: 'Home', icon: LayoutDashboard, matches: ['home', 'today'], defaultView: 'home' },
-  { label: 'Career', icon: MapIcon, matches: ['roadmap', 'tracks', 'topicWorkspace'], defaultView: 'roadmap' },
-  { label: 'Jobs', icon: Search, matches: ['jobs', 'jobDetail', 'portals', 'resume', 'dashboard', 'board', 'list', 'referrals'], defaultView: 'jobs' },
-  { label: 'Engineer', icon: Code2, matches: ['dsa', 'systemDesign', 'labs', 'mock'], defaultView: 'dsa' },
-  { label: 'More', icon: Menu, matches: ['prepKit', 'settings'], defaultView: 'prepKit' },
+/** Bottom bar groups mirror the sidebar sections, so both menus teach the same map. */
+const GROUPS: { label: string; icon: LucideIcon; matches: ViewMode[]; items: ViewMode[] }[] = [
+  { label: 'Home', icon: LayoutDashboard, matches: ['home'], items: ['home'] },
+  { label: 'Practise', icon: Mic, matches: ['mock', 'dsa', 'systemDesign', 'labs'], items: ['mock', 'dsa', 'systemDesign', 'labs'] },
+  { label: 'Learn', icon: BookOpen, matches: ['today', 'roadmap', 'tracks', 'topicWorkspace', 'prepKit'], items: ['today', 'roadmap', 'tracks', 'prepKit'] },
+  { label: 'Get hired', icon: Search, matches: ['jobs', 'jobDetail', 'portals', 'resume', 'board', 'dashboard', 'list', 'referrals'], items: ['jobs', 'portals', 'resume', 'board', 'referrals'] },
+  { label: 'More', icon: Menu, matches: ['settings'], items: ['settings'] },
 ]
 
-const LABELS = new Map<ViewMode, string>(NAV_SECTIONS.flatMap((s) => s.items.map((i) => [i.id, i.label] as [ViewMode, string])))
-LABELS.set('settings', 'Settings')
-LABELS.set('dashboard', 'Pipeline Stats')
-LABELS.set('list', 'Applications Table')
-
-const ICONS = new Map<ViewMode, LucideIcon>(NAV_SECTIONS.flatMap((s) => s.items.map((i) => [i.id, i.icon] as [ViewMode, LucideIcon])))
-ICONS.set('settings', Settings)
-
-function ViewIcon({ view }: { view: ViewMode }) {
-  const Icon = ICONS.get(view) ?? Menu
-  return <Icon size={20} strokeWidth={1.7} />
+const NAV_ITEMS = new Map(NAV_SECTIONS.flatMap((s) => s.items.map((i) => [i.id, i] as const)))
+const EXTRA: Partial<Record<ViewMode, { label: string; hint: string; icon: LucideIcon }>> = {
+  settings: { label: 'Settings', hint: 'Your account, pass, AI and preferences', icon: Settings },
 }
 
 export default function MobileNav({ view, setView, theme, setTheme, user, onSignIn, onSignOut, hiddenViews = [], adminHref = null }: MobileNavProps) {
@@ -50,11 +43,7 @@ export default function MobileNav({ view, setView, theme, setTheme, user, onSign
   }, [sheet])
 
   const openGroup = GROUPS.find((g) => g.label === sheet)
-  const sheetItems: ViewMode[] = openGroup
-    ? openGroup.label === 'More'
-      ? ['prepKit', 'settings']
-      : openGroup.matches.filter((m) => m !== 'topicWorkspace' && m !== 'jobDetail' && !hiddenViews.includes(m))
-    : []
+  const sheetItems = (openGroup?.items ?? []).filter((m) => !hiddenViews.includes(m)).map((id) => ({ id, ...(NAV_ITEMS.get(id) ?? EXTRA[id]!) }))
 
   return (
     <>
@@ -65,44 +54,28 @@ export default function MobileNav({ view, setView, theme, setTheme, user, onSign
         <div className="grid grid-cols-5 px-1 py-1.5">
           {GROUPS.map((group) => {
             const isActive = group.matches.includes(active)
-            const single = group.matches.length === 1
+            const single = group.items.length === 1 && group.label !== 'More'
             return (
               <button
                 key={group.label}
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
+                aria-haspopup={single ? undefined : 'dialog'}
+                aria-expanded={single ? undefined : sheet === group.label}
                 onClick={() => {
                   if (single) {
-                    setView(hiddenViews.includes(group.defaultView) ? group.matches.find((m) => !hiddenViews.includes(m) && m !== 'jobDetail' && m !== 'topicWorkspace') || group.defaultView : group.defaultView)
+                    setView(group.items[0])
                     setSheet(null)
-                  } else if (isActive || group.label === 'More') {
-                    setSheet(sheet === group.label ? null : group.label)
                   } else {
-                    setView(hiddenViews.includes(group.defaultView) ? group.matches.find((m) => !hiddenViews.includes(m) && m !== 'jobDetail' && m !== 'topicWorkspace') || group.defaultView : group.defaultView)
-                    setSheet(null)
+                    setSheet(sheet === group.label ? null : group.label)
                   }
                 }}
-                className={`flex flex-col items-center justify-center min-w-0 w-full h-14 rounded-xl transition-all relative ${
-                  isActive ? 'text-primary' : 'text-muted-foreground'
+                className={`flex flex-col items-center justify-center gap-1 min-w-0 w-full h-14 rounded-xl transition-all relative ${
+                  isActive || sheet === group.label ? 'text-primary' : 'text-muted-foreground'
                 }`}
               >
-                <div className="relative">
-                  <span className="text-xl leading-none mb-1 inline-block" aria-hidden="true">
-                    <group.icon size={21} strokeWidth={1.7} />
-                  </span>
-                  {!single && (
-                    <span
-                      className={`absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full ${
-                        isActive ? 'bg-primary' : 'bg-muted-foreground/40'
-                      }`}
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-                <div className="flex items-center gap-0.5">
-                  <span className="text-[10px] font-semibold">{group.label}</span>
-                  {!single && <span className="text-[8px] opacity-60 leading-none">▾</span>}
-                </div>
+                <group.icon size={21} strokeWidth={1.7} aria-hidden="true" />
+                <span className="text-[10.5px] font-semibold leading-none whitespace-nowrap">{group.label}</span>
               </button>
             )
           })}
@@ -121,31 +94,27 @@ export default function MobileNav({ view, setView, theme, setTheme, user, onSign
             role="dialog"
             aria-label={`${openGroup.label} menu`}
           >
-            <div className="flex items-center justify-between px-2 py-1 mb-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{openGroup.label} Views</h3>
-              <span className="text-[10px] font-medium text-muted-foreground/70">Tap any view to jump</span>
-            </div>
+            <h3 className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{openGroup.label}</h3>
             {sheetItems.map((item) => (
               <button
-                key={item}
+                key={item.id}
                 type="button"
+                aria-current={active === item.id ? 'page' : undefined}
                 onClick={() => {
-                  setView(item)
+                  setView(item.id)
                   setSheet(null)
                 }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl font-medium transition-colors flex items-center gap-3 ${
-                  active === item ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-foreground'
+                className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors flex items-center gap-3 ${
+                  active === item.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-foreground'
                 }`}
               >
-                <span className="w-5 text-center text-lg leading-none" aria-hidden="true">
-                  <ViewIcon view={item} />
+                <span className="w-9 h-9 shrink-0 rounded-lg bg-muted/70 flex items-center justify-center" aria-hidden="true">
+                  <item.icon size={18} strokeWidth={1.7} />
                 </span>
-                <span className="flex-1">{LABELS.get(item) || item}</span>
-                {active === item && (
-                  <span className="text-[10px] uppercase font-bold text-primary px-1.5 py-0.5 bg-primary/10 rounded">
-                    Active
-                  </span>
-                )}
+                <span className="flex flex-col min-w-0">
+                  <span className="text-sm font-semibold">{item.label}</span>
+                  <span className="text-xs text-muted-foreground leading-snug">{item.hint}</span>
+                </span>
               </button>
             ))}
             {openGroup.label === 'More' && (
@@ -157,7 +126,10 @@ export default function MobileNav({ view, setView, theme, setTheme, user, onSign
                   <span className="w-5 flex items-center justify-center" aria-hidden="true">
                     <Briefcase size={18} strokeWidth={1.7} />
                   </span>
-                  <span className="flex-1">Referrer Portal</span>
+                  <span className="flex flex-col flex-1 min-w-0">
+                    <span>Refer candidates</span>
+                    <span className="text-xs font-normal text-muted-foreground">For employees: refer and earn a bonus</span>
+                  </span>
                   <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     Earn
                   </span>

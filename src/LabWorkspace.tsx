@@ -135,15 +135,15 @@ export default function LabWorkspace({ labs, onSelectLab, isPro = true, onUpgrad
         <div className="flex flex-col gap-2 relative z-10">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-xs font-bold tracking-wider uppercase px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-              Interactive Production Sim
+              Real-world bugs
             </span>
             <span className="text-xs text-muted-foreground">• 20 Production Labs</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-foreground tracking-tight">
-            Engineering Labs
+            Debugging labs
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-            Triage real P0/P1 incidents, inspect production logs, debug deadlocks, fix cache stampedes, and submit production-ready pull requests.
+            Practise the work you would do on the job: read the logs of a broken system, find the bug, and submit a fix. Good preparation for debugging and on-call rounds.
           </p>
         </div>
 

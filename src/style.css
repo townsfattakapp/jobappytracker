@@ -4452,3 +4452,42 @@ button:not(:disabled), summary { cursor: pointer; }
 .cc-launch-title { font-weight: 650; font-size: 0.92rem; color: hsl(var(--foreground)); }
 .cc-launch-body { font-size: 0.8rem; line-height: 1.5; color: hsl(var(--muted-foreground)); }
 .cc-launch-cta { margin-top: auto; padding-top: 0.5rem; font-size: 0.78rem; font-weight: 650; color: hsl(var(--primary)); }
+
+/* --- Home: greeting and "Getting started" steps --- */
+.cc-hello { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.1rem; }
+.cc-hello-title { font-family: var(--font-display, inherit); font-size: 1.45rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; color: hsl(var(--foreground)); }
+.cc-hello-sub { margin-top: 0.3rem; max-width: 40rem; font-size: 0.9rem; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+.cc-progress { display: flex; align-items: center; gap: 0.6rem; min-width: 9rem; }
+.cc-progress-n { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; color: hsl(var(--foreground)); }
+.cc-progress-bar { position: relative; flex: 1; height: 0.4rem; border-radius: 999px; background: hsl(var(--muted)); overflow: hidden; }
+.cc-progress-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: hsl(var(--primary)); transition: width 0.3s ease; }
+.cc-steps { display: flex; flex-direction: column; border: 1px solid hsl(var(--border)); border-radius: 0.85rem; overflow: hidden; }
+.cc-step { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem; padding: 0.95rem 1rem; background: hsl(var(--card)); }
+.cc-step + .cc-step { border-top: 1px solid hsl(var(--border)); }
+.cc-step.is-next { background: hsl(var(--primary) / 0.06); }
+.cc-step-mark {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  border: 1.5px solid hsl(var(--border));
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: hsl(var(--muted-foreground));
+}
+.cc-step.is-next .cc-step-mark { border-color: hsl(var(--primary)); color: hsl(var(--primary)); }
+.cc-step.is-done .cc-step-mark { border-color: transparent; background: hsl(142 71% 40%); color: #fff; }
+.cc-step-title { font-size: 0.95rem; font-weight: 650; color: hsl(var(--foreground)); }
+.cc-step.is-done .cc-step-title { color: hsl(var(--muted-foreground)); }
+.cc-step-body { margin-top: 0.15rem; font-size: 0.84rem; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+.cc-step.is-done .cc-step-body { display: none; }
+.cc-step-cta { white-space: nowrap; }
+.cc-start-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 0.75rem; }
+.cc-start-foot .btn-link { color: hsl(var(--muted-foreground)); padding-inline: 0; }
+.cc-start-foot .btn-link:hover { color: hsl(var(--foreground)); }
+@media (max-width: 560px) {
+  .cc-step { grid-template-columns: auto 1fr; align-items: start; }
+  .cc-step-cta { grid-column: 2; justify-self: start; }
+  .cc-hello-title { font-size: 1.3rem; }
+}

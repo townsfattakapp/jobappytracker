@@ -97,7 +97,7 @@ export default function PrepKit({
         {/* Desktop sidebar */}
         <aside className="prep-kit-sidebar">
           <div className="prep-kit-sidebar-head">
-            <h2 className="font-display text-lg font-semibold text-foreground">Prep Notes</h2>
+            <h2 className="font-display text-lg font-semibold text-foreground">Your notes</h2>
             <button type="button" onClick={createNote} className="btn btn-ghost btn-sm">
               + New
             </button>
@@ -105,7 +105,7 @@ export default function PrepKit({
           <div className="prep-kit-sidebar-scroll">
             {prepNotes.length === 0 ? (
               <p className="p-4 text-center text-sm text-muted-foreground">
-                Create a note, then generate interview prep with Groq AI.
+                Create a note, then let AI turn it into interview prep.
               </p>
             ) : (
               prepNotes.map((note) => (

@@ -156,7 +156,7 @@ export default function PassPricing() {
       )}
       <div className="pass-pricing-grid">
         <section className="pass-pricing-card" aria-labelledby="included-title" id="included">
-          <h2 id="included-title">Every Prep Pro pass includes</h2>
+          <h2 id="included-title">Every pass includes</h2>
           <ul className="space-y-2.5 text-sm">
             {PLAN_FEATURES.map((f) => (
               <li key={f} className="flex items-start gap-2.5">

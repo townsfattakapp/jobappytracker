@@ -5,7 +5,7 @@ import { dateKey, dayDate, makeDay, allTopics } from './lib/learningPlan'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 const JobForm = dynamic(() => import('./JobForm'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Job Form...</div> })
-const KanbanBoard = dynamic(() => import('./KanbanBoard'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Kanban Board...</div> })
+const KanbanBoard = dynamic(() => import('./KanbanBoard'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading your applications…</div> })
 const TableView = dynamic(() => import('./TableView'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Table View...</div> })
 const Dashboard = dynamic(() => import('./Dashboard'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Dashboard...</div> })
 const SearchFilter = dynamic(() => import('./SearchFilter'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Search Filter...</div> })
@@ -33,7 +33,7 @@ const KnowledgeWorkspaceDetail = dynamic(() => import('./KnowledgeWorkspaceDetai
 const InterviewQuestionWorkspace = dynamic(() => import('./InterviewQuestionWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Interview Question Workspace...</div> })
 const SettingsWorkspace = dynamic(() => import('./SettingsWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Settings Workspace...</div> })
 const JobsWorkspace = dynamic(() => import('./JobsWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Jobs...</div> })
-const EnterprisePortalsWorkspace = dynamic(() => import('./EnterprisePortalsWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Enterprise Portals...</div> })
+const EnterprisePortalsWorkspace = dynamic(() => import('./EnterprisePortalsWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading company career pages…</div> })
 const ReferralsWorkspace = dynamic(() => import('./ReferralsWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading…</div> })
 const JobDetail = dynamic(() => import('./JobDetail'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading job...</div> })
 const CommandCenter = dynamic(() => import('./CommandCenter'), { ssr: false, loading: () => <div className="cc-grid" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="cc-card cc-skeleton" />)}</div> })
@@ -151,18 +151,20 @@ function deepLinkView(): ViewMode | null {
 
 const FREE_VIEWS: ViewMode[] = ['home', 'today', 'roadmap', 'tracks', 'topicWorkspace', 'dsa', 'systemDesign', 'labs', 'mock', 'prepKit', 'jobs', 'jobDetail', 'resume', 'dashboard', 'board', 'list', 'referrals', 'settings']
 
+/**
+ * Page titles match the menu labels exactly, so the learner always knows where
+ * they are; each subtitle says what the page is for in one sentence. Home has
+ * no header: its greeting and "Getting started" list do that job.
+ */
 const HEADER_COPY: Partial<Record<ViewMode, { title: string; subtitle: string }>> = {
-  dashboard: { title: 'Pipeline Analytics', subtitle: 'Overview of your application pipeline, conversion rates, and upcoming interviews.' },
-  board: { title: 'Application Tracker', subtitle: 'Manage your active job pipeline across every stage with drag-and-drop ease.' },
-  list: { title: 'Applications Table', subtitle: 'Search, filter, and organize your job applications in a structured table.' },
-  home: { title: 'Career Command Center', subtitle: 'Your personalized home for daily actions, interview prep, applications, and roadmaps.' },
-  today: { title: "Today's Priorities", subtitle: 'Stay focused on today’s scheduled tasks, flashcards, and spaced revision.' },
-  roadmap: { title: 'Career Roadmap', subtitle: 'Your step-by-step master plan to hit your professional engineering goals.' },
-  prepKit: { title: 'Preparation Notes', subtitle: 'Company briefs, STAR stories, and cheat sheets with AI help.' },
-  jobs: { title: 'Explore Jobs', subtitle: 'Openings matching tech and product engineering tracks, ranked by your preferences with verified direct links.' },
-  resume: { title: 'Resume & ATS Scanner', subtitle: 'Analyze resume versions, identify missing ATS keywords, and tailor bullets to any job.' },
-  referrals: { title: 'Vetted Referral Network', subtitle: 'Connect with verified employees who test and screen your qualifications end-to-end before submitting an internal endorsement.' },
-  tracks: { title: 'Engineering Curriculum', subtitle: 'Explore 157 structured engineering tracks across 12 disciplines from zero.' },
+  board: { title: 'My applications', subtitle: 'Every job you’ve applied to, by stage. Add one, then drag it along as you hear back.' },
+  list: { title: 'My applications', subtitle: 'The same applications as a table you can search, filter and sort.' },
+  dashboard: { title: 'My applications', subtitle: 'How your search is going: replies, interviews, offers and anything overdue.' },
+  today: { title: "Today's plan", subtitle: 'What to study today and what is due for revision. Tick tasks off as you finish them.' },
+  roadmap: { title: 'My study plan', subtitle: 'Your goal, broken into days. Change the pace or the topics at any time.' },
+  prepKit: { title: 'Notes', subtitle: 'Company research, STAR stories for behavioural rounds and cheat sheets, in one place.' },
+  resume: { title: 'Resume check', subtitle: 'Upload your resume, pick a job, and see what it is missing, with suggested rewrites.' },
+  referrals: { title: 'Referrals', subtitle: 'Pick a job, check you are ready, then ask a verified employee at that company to refer you.' },
 }
 
 export default function App() {
@@ -847,7 +849,7 @@ export default function App() {
     if (existing) {
       if (opts?.source && existing.source !== opts.source) {
         // A referral was submitted for an opening already tracked: record the source and move it to Applied without duplicating it.
-        setApplications((prev) => prev.map((a) => (a.id === existing.id ? { ...a, source: opts.source ?? a.source, status: existing.status === 'Wishlist' ? (opts.status ?? a.status) : a.status, appliedDate: a.appliedDate ?? new Date().toISOString().slice(0, 10), notes: `${a.notes}\nReferral submitted by a verified referrer through JobAppy.`, updatedAt: new Date().toISOString() } : a)))
+        setApplications((prev) => prev.map((a) => (a.id === existing.id ? { ...a, source: opts.source ?? a.source, status: existing.status === 'Wishlist' ? (opts.status ?? a.status) : a.status, appliedDate: a.appliedDate ?? new Date().toISOString().slice(0, 10), notes: `${a.notes}\nReferral submitted by a verified referrer through Prep.`, updatedAt: new Date().toISOString() } : a)))
         showToast(`${job.company.name} updated in your tracker (source: ${opts.source})`)
         return existing.id
       }
@@ -864,8 +866,8 @@ export default function App() {
       location,
       salary: salary || null,
       appliedDate: opts?.status === 'Applied' ? new Date().toISOString().slice(0, 10) : null,
-      source: opts?.source ?? (job.source ? job.source.name : 'JobAppy job discovery'),
-      notes: opts?.source === 'Referral' ? `Referral submitted by a verified referrer through JobAppy.\nOriginal listing: ${job.sourceUrl || job.applyUrl}` : `Added from JobAppy job discovery.\nOriginal listing: ${job.sourceUrl || job.applyUrl}`,
+      source: opts?.source ?? (job.source ? job.source.name : 'Prep job search'),
+      notes: opts?.source === 'Referral' ? `Referral submitted by a verified referrer through Prep.\nOriginal listing: ${job.sourceUrl || job.applyUrl}` : `Added from Prep job search.\nOriginal listing: ${job.sourceUrl || job.applyUrl}`,
       status: opts?.status ?? 'Wishlist',
       followUpDate: null,
       createdAt: new Date().toISOString(),
@@ -1055,7 +1057,7 @@ export default function App() {
   const isTrackerView = view === 'dashboard' || view === 'board' || view === 'list'
   const isSettingUpGoal = (view === 'today' || view === 'roadmap') && (creatingGoal || (view === 'roadmap' && !goals.length))
   const header = isSettingUpGoal
-    ? { title: 'Build your learning plan', subtitle: 'Choose what to learn and set a pace that works for you.' }
+    ? { title: 'Build your study plan', subtitle: 'Choose what to learn and how much time you have. We turn it into a day-by-day plan.' }
     : HEADER_COPY[view]
   const selectedProblem = selectedProblemId ? dsaProblems.find((p) => p.id === selectedProblemId) : undefined
   const selectedLab = selectedLabId ? engineeringLabs.find((l) => l.id === selectedLabId) : undefined
@@ -1129,7 +1131,7 @@ export default function App() {
               </button>
             </div>
           )}
-          {user && billing?.entitlement && onFreePlan && !freeStripHidden && (
+          {user && billing?.entitlement && onFreePlan && !freeStripHidden && view !== 'mock' && (
             <div className="free-strip" role="status">
               <span>
                 <strong>Free plan.</strong> One 20-minute mock interview a day, the job tracker and a sample of live openings.
@@ -1167,27 +1169,27 @@ export default function App() {
 
               {isTrackerView && (
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full sm:w-auto">
-                  <div className="flex items-center gap-1 p-1 bg-muted/60 border border-border/50 rounded-xl">
+                  <div className="flex items-center gap-1 p-1 bg-muted/60 border border-border/50 rounded-xl" role="group" aria-label="Show applications as">
                     <button
                       type="button"
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${view === 'board' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                       onClick={() => setView('board')}
                     >
-                      🗂️ Board
+                      Board
                     </button>
                     <button
                       type="button"
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${view === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                       onClick={() => setView('list')}
                     >
-                      📋 Table
+                      Table
                     </button>
                     <button
                       type="button"
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${view === 'dashboard' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                       onClick={() => setView('dashboard')}
                     >
-                      📊 Analytics
+                      Stats
                     </button>
                   </div>
 
@@ -1205,8 +1207,8 @@ export default function App() {
                     <button type="button" className="btn btn-ghost h-10 text-xs font-medium" onClick={() => setGmailOpen(true)}>
                       Gmail sync
                     </button>
-                    <button type="button" className="btn btn-ghost h-10 text-xs font-medium" onClick={() => setBookmarkletOpen(true)}>
-                      Bookmarklet
+                    <button type="button" className="btn btn-ghost col-span-2 sm:col-span-1 h-10 text-xs font-medium" onClick={() => setBookmarkletOpen(true)}>
+                      Save from job sites
                     </button>
                   </div>
                 </div>
@@ -1214,8 +1216,8 @@ export default function App() {
             </header>
           )}
 
-          {isTrackerView && (
-            <section className="stats-grid animate-rise mb-6 w-full min-w-0 sm:mb-8" aria-label="Pipeline summary">
+          {isTrackerView && applications.length > 0 && (
+            <section className="stats-grid animate-rise mb-6 w-full min-w-0 sm:mb-8" aria-label="Applications summary">
               {[
                 { label: 'Tracked', value: stats.total, icon: ChartNoAxesCombined },
                 { label: 'Open', value: stats.open, icon: Mail },
@@ -1569,6 +1571,7 @@ export default function App() {
                   }}
                   onStartOnboarding={() => setOnboardingOpen(true)}
                   onSignIn={() => setAuthModalOpen(true)}
+                  hiddenViews={hiddenViews}
                 />
               )
             ) : view === 'jobs' ? (
@@ -2030,7 +2033,7 @@ export default function App() {
             setPaywallForced(false)
             setIntendedPlan(null)
             try { sessionStorage.removeItem('prep-intended-plan') } catch { }
-            showToast('Welcome to Prep Pro')
+            showToast('Your pass is active')
           }}
           onSignOut={handleSignOut}
           onContinueFree={() => {

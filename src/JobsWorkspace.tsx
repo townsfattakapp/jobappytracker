@@ -464,7 +464,7 @@ export default function JobsWorkspace({
     if (!userSubscribed) {
       if (user) onUpgrade()
       else onSignIn()
-      onToast('Expand All and full 300+ company directory access requires Prep Pro.')
+      onToast('Expand All and full 300+ company directory access needs a pass.')
       return
     }
 
@@ -488,17 +488,17 @@ export default function JobsWorkspace({
     <div className="jobs-layout">
       <div className="min-w-0">
         {/* Hero Header with Discovery Stats and Global Expand/Collapse */}
-        <header className="jobs-hero-header" aria-label="Job discovery overview">
+        <header className="jobs-hero-header" aria-label="Find jobs overview">
           <div className="jobs-hero-title-group">
             <div className="jobs-hero-title-row">
-              <h1 className="jobs-hero-title">Job Discovery</h1>
+              <h1 className="jobs-hero-title">Find jobs</h1>
               <span className="jobs-hero-badge">
                 <Sparkles size={12} />
-                <span>300+ Enterprise Hubs & Portals</span>
+                <span>300+ companies</span>
               </span>
             </div>
             <p className="jobs-hero-subtitle">
-              Explore verified openings across top IT services, global product giants, GCCs, and direct corporate career portals.
+              Live openings from product companies, IT services firms and global capability centres, ranked by how well they fit you. Every link goes to the company’s own posting.
             </p>
           </div>
           <div className="jobs-hero-actions">
@@ -507,7 +507,7 @@ export default function JobsWorkspace({
               <span>{totalCatalogCompanies > 0 ? totalCatalogCompanies : 304} Companies</span>
             </span>
             {companies && (
-              <span className="jobs-pill-stat" title="Companies with live openings in JobAppy">
+              <span className="jobs-pill-stat" title="Companies with live openings right now">
                 <Briefcase size={13} className="text-emerald-500" />
                 <span>{totalHiringCompanies} Hiring Now</span>
               </span>
@@ -544,8 +544,8 @@ export default function JobsWorkspace({
                 type="button"
                 className="jobs-hero-toggle-all jobs-hero-toggle-locked"
                 onClick={toggleAll}
-                title="Expand All and full directory access requires Prep Pro"
-                aria-label="Expand All requires Prep Pro"
+                title="Expand All and full directory access needs a pass"
+                aria-label="Expand All needs a pass"
               >
                 <Lock size={13} className="text-primary" />
                 <span>Expand All</span>
@@ -597,7 +597,7 @@ export default function JobsWorkspace({
             if (!userSubscribed) {
               if (user) onUpgrade()
               else onSignIn()
-              onToast('Full 300+ enterprise company directory is unlocked with Prep Pro.')
+              onToast('Full 300+ enterprise company directory comes with a pass.')
               return
             }
             setIsCompaniesExpanded((v) => !v)
@@ -606,7 +606,7 @@ export default function JobsWorkspace({
           onUpgrade={() => {
             if (user) onUpgrade()
             else onSignIn()
-            onToast('Full 300+ enterprise company directory is unlocked with Prep Pro.')
+            onToast('Full 300+ enterprise company directory comes with a pass.')
           }}
         />
 
@@ -745,7 +745,7 @@ export default function JobsWorkspace({
                   type="button"
                   className="jobs-locked-filter"
                   onClick={user ? onUpgrade : onSignIn}
-                  aria-label="Level and employment type filters are part of Prep Pro"
+                  aria-label="Level and employment type filters come with a pass"
                 >
                   <span className="locked-feature-badge">Pro</span> Level and type filters
                 </button>
@@ -822,7 +822,7 @@ export default function JobsWorkspace({
           <div className="jobs-empty">
             <div className="jobs-empty-title">{anyFilter ? 'No openings match these filters' : 'No openings published yet'}</div>
             <p className="jobs-empty-text">
-              {anyFilter ? 'Try widening the role, region or work mode.' : 'JobAppy only lists openings that fit its career paths. New listings appear here as they are verified.'}
+              {anyFilter ? 'Try widening the role, region or work mode.' : 'Prep only lists openings that fit its career paths. New listings appear here as they are verified.'}
             </p>
           </div>
         ) : sections.length > 0 ? (
@@ -944,7 +944,7 @@ export default function JobsWorkspace({
         {result?.capped && !loading && (
           <LockedFeature
             title="Full personalised feed"
-            description={`You are seeing the ${result.total} newest relevant openings on the free plan. ${result.beyondCap} more ${result.beyondCap === 1 ? 'opening is' : 'openings are'} available, ranked by your preferences with the reasons shown, on Prep Pro.`}
+            description={`You are seeing the ${result.total} newest relevant openings on the free plan. ${result.beyondCap} more ${result.beyondCap === 1 ? 'opening is' : 'openings are'} available, ranked by your preferences with the reasons shown, with a pass.`}
             onUpgrade={onUpgrade}
             onSignIn={onSignIn}
             signedIn={Boolean(user)}
@@ -1024,12 +1024,12 @@ export default function JobsWorkspace({
               ) : hasPreferences(prefs) ? (
                 <>
                   <PreferencesSummary prefs={prefs!} />
-                  {!personalFeed && <p className="job-source-note">Saved. Ranking and reasons switch on with Prep Pro.</p>}
+                  {!personalFeed && <p className="job-source-note">Saved. Ranking and reasons switch on with a pass.</p>}
                 </>
               ) : (
                 <>
                   <p className="jobs-panel-sub">
-                    {personalFeed ? 'Tell JobAppy what you are looking for and openings are ranked by fit, with the reasons shown on each card.' : 'Save what you are looking for now; Prep Pro ranks openings by fit and explains why.'}
+                    {personalFeed ? 'Tell us what you are looking for and openings are ranked by fit, with the reasons shown on each card.' : 'Save what you are looking for now; a pass ranks openings by fit and explains why.'}
                   </p>
                   <button type="button" className="btn btn-primary btn-sm mt-3" onClick={() => setPrefsOpen(true)}>
                     Set preferences
@@ -1042,7 +1042,7 @@ export default function JobsWorkspace({
 
         {!features.includes('jobs.personalizedFeed') && user && (
           <LockedFeature
-            title="What Prep Pro adds here"
+            title="What a pass adds here"
             description="The full ranked feed with feed sections and reasons, level and type filters, compatibility analysis, curriculum gap analysis and adding gaps to your plan."
             onUpgrade={onUpgrade}
             signedIn
@@ -1101,7 +1101,7 @@ function CompanyStrip({
   onToggleExpand: () => void
   onPick: (id: string | null) => void
   onUpgrade: () => void
-  /** Catalog companies with no opening in JobAppy right now; shown as direct links to their official careers pages. */
+  /** Catalog companies with no opening in Prep right now; shown as direct links to their official careers pages. */
   others: CompanyWithoutOpeningsDto[]
 }) {
   const [searchQuery, setSearchQuery] = useState('')
@@ -1206,7 +1206,7 @@ function CompanyStrip({
         <div className="jobs-directory-hub-title-wrap">
           <div className="flex items-center gap-2">
             <Building2 size={18} className="text-primary" />
-            <span className="jobs-directory-hub-title">Company Hub & Career Portals</span>
+            <span className="jobs-directory-hub-title">Companies hiring</span>
           </div>
           {companies ? (
             <div className="jobs-companies-stat-pills">
@@ -1237,7 +1237,7 @@ function CompanyStrip({
               aria-expanded={isExpanded}
               title={isExpanded ? 'Collapse company hub' : 'Expand full 300+ company hub'}
             >
-              <span>{isExpanded ? 'Collapse Hub' : `Expand Hub (${totalCatalog})`}</span>
+              <span>{isExpanded ? 'Show fewer' : `Show all ${totalCatalog} companies`}</span>
               {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
           ) : (
@@ -1245,10 +1245,10 @@ function CompanyStrip({
               type="button"
               className="company-toggle-btn company-toggle-locked"
               onClick={onUpgrade}
-              title="Unlock full 300+ company directory with Prep Pro"
+              title="Unlock full 300+ company directory with a pass"
             >
               <Lock size={12} className="text-primary" />
-              <span>Expand Hub ({totalCatalog})</span>
+              <span>Show all {totalCatalog} companies</span>
               <span className="company-badge-pro">Pro</span>
             </button>
           )}
@@ -1306,7 +1306,7 @@ function CompanyStrip({
               type="button"
               className="company-chip company-chip-locked"
               onClick={onUpgrade}
-              title="Unlock full 300+ company directory with Prep Pro"
+              title="Unlock full 300+ company directory with a pass"
             >
               <Lock size={13} className="text-primary" />
               <span className="company-chip-name">+{totalCatalog - compactVisibleCompanies.length} more portals & companies</span>
@@ -1402,7 +1402,7 @@ function CompanyStrip({
               >
                 <div className="jobs-dir-section-title">
                   <Briefcase size={15} className="text-emerald-500" />
-                  <span>Actively Hiring on JobAppy ({filteredHiring.length})</span>
+                  <span>Actively hiring on Prep ({filteredHiring.length})</span>
                   {activeId && <span className="jobs-active-pill text-xs">Filtered to 1 company</span>}
                 </div>
                 <div className="flex items-center gap-2">
@@ -1450,7 +1450,7 @@ function CompanyStrip({
                       type="button"
                       className="company-chip company-chip-locked"
                       onClick={onUpgrade}
-                      title="Unlock all companies hiring with Prep Pro"
+                      title="Unlock all companies hiring with a pass"
                     >
                       <Lock size={13} className="text-primary" />
                       <span className="company-chip-name">+{totalHiringCompanies - 8} more companies</span>

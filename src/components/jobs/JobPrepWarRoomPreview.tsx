@@ -110,7 +110,7 @@ export default function JobPrepWarRoomPreview({
             <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-primary/5 border border-primary/20">
               <Lightbulb size={14} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <strong className="text-foreground">Prep Pro Solution:</strong>
+                <strong className="text-foreground">With a pass:</strong>
                 <p className="text-muted-foreground mt-0.5">
                   Runs line-by-line ATS verification against your actual resume and cites exact missing evidence.
                 </p>
@@ -142,7 +142,7 @@ export default function JobPrepWarRoomPreview({
             </div>
 
             <p className="text-[11px] text-muted-foreground">
-              Prep Pro provides 1-click tailored rewrites grounded in your real past projects.
+              A pass gives one-click rewrites, grounded in your real past projects.
             </p>
           </div>
         </div>

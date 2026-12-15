@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Provenance, Suggestion } from '../../lib/jobs/resumeAnalysis'
 import type { StoredAnalysisDto } from '../../lib/resume/client'
 
-const PROV_LABEL: Record<Provenance, string> = { job: 'From job description', resume: 'From your resume', curriculum: 'From your curriculum', recommendation: 'JobAppy recommendation' }
+const PROV_LABEL: Record<Provenance, string> = { job: 'From job description', resume: 'From your resume', curriculum: 'From your curriculum', recommendation: 'Prep recommendation' }
 
 /** Provenance chip: where a statement comes from (job listing, resume, curriculum, recommendation). */
 export function Prov({ p }: { p: Provenance }) {
@@ -61,7 +61,7 @@ export default function ResumeAnalysisView({ analysis, onOpenTrack, onUpdate, on
                   {m.trackIds.length > 0 && (
                     <span className="evidence-quote">
                       <Prov p="curriculum" />
-                      JobAppy covers it:{' '}
+                      Prep covers it:{' '}
                       {m.trackIds.map((id) => (
                         <button key={id} type="button" className="btn btn-link btn-sm" onClick={() => onOpenTrack(id)}>
                           {r.curriculumGaps.find((g) => g.trackId === id)?.title || id}

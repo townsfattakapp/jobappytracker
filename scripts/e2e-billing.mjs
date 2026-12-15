@@ -100,7 +100,7 @@ try {
   console.log('PASS: settings show the pass, extension plans and the AI key panel')
 
   // Mock interview setup renders the round catalogue
-  await page.getByRole('button', { name: 'Mock Interviews', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Mock interviews', exact: true }).first().click()
   await page.getByRole('heading', { name: 'Set up your round' }).waitFor()
   await page.getByRole('button', { name: /System design \(HLD\)/ }).click()
   await page.getByText('Whiteboard', { exact: true }).waitFor()

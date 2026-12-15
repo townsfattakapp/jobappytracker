@@ -23,7 +23,8 @@ async function main() {
   await page.getByRole('heading', { name: /Create a goal to start learning/i }).waitFor()
   console.log('✓ Empty first run loads and offline mode works')
 
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  await page.getByRole('button', { name: 'My applications', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Stats', exact: true }).click()
   await page.getByRole('heading', { name: /Your job search, organized/i }).waitFor()
   await page.getByRole('button', { name: 'Add your first application' }).click()
   await page.getByPlaceholder('Acme Inc.').fill('Stripe')
@@ -36,7 +37,8 @@ async function main() {
   await page.getByText(/Added Stripe/i).waitFor()
   console.log('✓ Add application works (URL normalised without scheme)')
 
-  await page.getByRole('button', { name: 'Applications', exact: true }).click()
+  await page.getByRole('button', { name: 'My applications', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
   await page.getByRole('heading', { name: /^Applications$/ }).waitFor()
 
   const stripeRow = page.locator('.app-row').filter({ hasText: 'Stripe' }).first()
@@ -105,7 +107,8 @@ async function main() {
 
   // Reload keeps guest mode and data.
   await page.reload({ waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Applications', exact: true }).click()
+  await page.getByRole('button', { name: 'My applications', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
   await page.locator('.app-row').filter({ hasText: 'Stripe' }).first().waitFor()
   console.log('✓ Guest mode and data survive reload')
 
