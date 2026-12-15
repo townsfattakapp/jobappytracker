@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, Moon, Sun } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Check, ClipboardList, MessagesSquare, Mic, Moon, Search, Sun } from 'lucide-react'
 import BrandLogo from '../BrandLogo'
 import { PLAN_FEATURES, PLANS } from '../../lib/billing/plan'
 import { usePricing } from '../../lib/billing/usePricing'
 import PlanCards from '../PlanCards'
 import { FREE_INCLUDES } from '../billing/PassPricing'
 import CompanyLogo from '../jobs/CompanyLogo'
-import { fetchHiringCompanies, type HiringCompanyDto } from '../../lib/jobs/client'
+import { fetchSpotlight, openingPlace, type SpotlightResponse } from '../../lib/jobs/client'
 import { MARKETING_STATS } from '../../data/marketingCurriculum'
 import './landing.css'
 
@@ -64,6 +64,10 @@ const FAQ = [
     a: 'One mock interview a day at Easy level, 20 minutes long, with the full scorecard. You also get the application tracker and a sample of live openings, and you can browse every learning track. No card needed.',
   },
   {
+    q: 'How do referrals work?',
+    a: 'Open a job and run the free readiness check: it shows what your resume is missing for that role. With a pass you can then send a request. A verified employee at that company reviews your profile, can message you with questions and tips on what to strengthen, and if they agree you are a fit, refers you through their company’s own system. A referral is not an offer: the company still runs its own interviews.',
+  },
+  {
     q: 'Will I be charged again automatically?',
     a: 'No. A pass is one payment for 90 days, 180 days or a year. When it ends, your account goes back to the free plan and keeps everything you made. Buying another pass adds its days to the end of the one you have.',
   },
@@ -88,13 +92,24 @@ const FAQ = [
 interface LiveStats {
   openings: number | null
   companies: number | null
+  learners: number | null
+  mockRounds: number | null
+  offersRecorded: number | null
+  referralsSubmitted: number | null
 }
 
-/** Live numbers from the job catalogue; renders nothing until there is something real to show. */
-function LiveHiringLine() {
-  const [stats, setStats] = useState<LiveStats | null>(null)
-  const [companies, setCompanies] = useState<HiringCompanyDto[]>([])
+/**
+ * A live figure is shown only once it is large enough to mean something; it is never rounded up or padded.
+ * Every number comes from /api/platform/stats, which counts real rows.
+ */
+const PROOF_MIN = { learners: 500, mockRounds: 100, offersRecorded: 25, referralsSubmitted: 25 } as const
 
+const fmt = (n: number) => n.toLocaleString('en-IN')
+
+/** Stats and the company spotlight, fetched once for the whole page. */
+function useLiveData() {
+  const [stats, setStats] = useState<LiveStats | null>(null)
+  const [spotlight, setSpotlight] = useState<SpotlightResponse | null>(null)
   useEffect(() => {
     let cancelled = false
     fetch('/api/platform/stats', { cache: 'no-store' })
@@ -103,27 +118,50 @@ function LiveHiringLine() {
         if (!cancelled && d) setStats(d)
       })
       .catch(() => undefined)
-    fetchHiringCompanies({}, 10)
-      .then((list) => {
-        if (!cancelled) setCompanies(list)
+    fetchSpotlight()
+      .then((d) => {
+        if (!cancelled) setSpotlight(d)
       })
       .catch(() => undefined)
     return () => {
       cancelled = true
     }
   }, [])
+  return { stats, spotlight }
+}
 
-  if (!stats?.openings && companies.length === 0) return null
-
+/** Live proof under the hero: real counts only, each shown once it passes its minimum. Renders nothing until there is something real. */
+function ProofLine({ stats, spotlight }: { stats: LiveStats | null; spotlight: SpotlightResponse | null }) {
+  const figures: { value: number; label: string }[] = []
+  const openings = stats?.openings || spotlight?.openings || 0
+  const companies = stats?.companies || spotlight?.hiringCompanies || 0
+  if (openings > 0) figures.push({ value: openings, label: companies > 0 ? `open roles at ${fmt(companies)} companies` : 'open roles right now' })
+  if ((stats?.mockRounds ?? 0) >= PROOF_MIN.mockRounds) figures.push({ value: stats!.mockRounds!, label: 'mock interviews practised' })
+  if ((stats?.offersRecorded ?? 0) >= PROOF_MIN.offersRecorded) figures.push({ value: stats!.offersRecorded!, label: 'offers recorded by learners' })
+  if ((stats?.referralsSubmitted ?? 0) >= PROOF_MIN.referralsSubmitted) figures.push({ value: stats!.referralsSubmitted!, label: 'referrals sent by verified employees' })
+  if ((stats?.learners ?? 0) >= PROOF_MIN.learners) figures.push({ value: stats!.learners!, label: 'engineers preparing on Prep' })
+  const logos = spotlight?.companies ?? []
+  if (!figures.length && !logos.length) return null
   return (
     <div className="lp-hiring-line">
-      <p className="lp-hiring-caption">
-        {stats?.openings ? `${stats.openings.toLocaleString('en-IN')} open roles right now` : 'Roles from company career pages'}
-        {stats?.companies ? ` at ${stats.companies.toLocaleString('en-IN')} companies` : ''}
-      </p>
-      {companies.length > 0 && (
-        <ul className="lp-logo-row" aria-label="Companies with open roles">
-          {companies.map((c) => (
+      {figures.length > 0 && (
+        <div className="lp-proof-row">
+          <dl className="lp-proof-figures">
+            {figures.map((f) => (
+              <div key={f.label}>
+                <dt>{f.label}</dt>
+                <dd>{fmt(f.value)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="lp-proof-live">
+            <span aria-hidden="true" /> Live, and counting
+          </p>
+        </div>
+      )}
+      {logos.length > 0 && (
+        <ul className="lp-logo-row" aria-label="Companies with open roles right now">
+          {logos.map((c) => (
             <li key={c.id}>
               <CompanyLogo company={c} size={18} />
               <span>{c.name}</span>
@@ -132,6 +170,122 @@ function LiveHiringLine() {
         </ul>
       )}
     </div>
+  )
+}
+
+/** Live openings at well-known companies. Every card links to sign-up and then straight to that job. */
+function DreamJobs({ spotlight }: { spotlight: SpotlightResponse | null }) {
+  const list = (spotlight?.companies ?? []).filter((c) => c.openings.length > 0)
+  if (!list.length) return null
+  return (
+    <section id="openings" className="lp-section">
+      <div className="lp-container">
+        <div className="lp-head">
+          <h2>Your next job could be at one of these</h2>
+          <p>
+            Live openings at companies engineers aim for, read from each company’s own careers page
+            {spotlight!.openings > 0 ? `: ${fmt(spotlight!.openings)} roles right now` : ''}. Pick the one you want, and Prep gets you ready for exactly that role.
+          </p>
+        </div>
+        <ul className="lp-dream-grid">
+          {list.map((c) => (
+            <li key={c.id} className="lp-dream-card">
+              <div className="lp-dream-head">
+                <CompanyLogo company={c} size={36} />
+                <div>
+                  <h3>{c.name}</h3>
+                  <p>
+                    {c.jobCount} open {c.jobCount === 1 ? 'role' : 'roles'}
+                  </p>
+                </div>
+              </div>
+              <ul className="lp-dream-roles">
+                {c.openings.map((o) => (
+                  <li key={o.id}>
+                    <a href={`/app?mode=signup&job=${encodeURIComponent(o.id)}`}>
+                      <span className="lp-dream-title">{o.title}</span>
+                      {openingPlace(o) && <span className="lp-dream-place">{openingPlace(o)}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <div className="lp-dream-foot">
+          <a href="/app?mode=signup&view=jobs" className="btn btn-primary">
+            See every opening <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          <p>Each role links to the company’s own posting, and the list changes daily. Prep is not affiliated with these companies.</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const PATH = [
+  { icon: Search, title: 'Pick the job you want', body: 'Every opening comes from the company’s own careers page, with the skills it asks for spelled out.' },
+  { icon: ClipboardList, title: 'Get a plan for that job', body: 'Prep compares the role with your resume and what you have studied, then lays out what to work on, day by day.' },
+  { icon: Mic, title: 'Rehearse that interview', body: 'A mock interview built from the job description: your projects, the fundamentals and the technical round it is likely to have.' },
+  { icon: MessagesSquare, title: 'Get referred by someone inside', body: 'A verified employee at the company reviews your profile, can tell you what to strengthen, and refers you through their company’s own system.' },
+] as const
+
+/** From a job you want to a referral, and what the referrer actually does. */
+function ReferralPath() {
+  return (
+    <section id="referrals" className="lp-section">
+      <div className="lp-container">
+        <div className="lp-head">
+          <h2>From the job you want to a referral from inside</h2>
+          <p>A referral puts your resume in front of a person instead of a pile. Prep gets you ready for the role first, so the person who refers you can stand behind it.</p>
+        </div>
+        <ol className="lp-path">
+          {PATH.map(({ icon: Icon, title, body }, i) => (
+            <li key={title}>
+              <span className="lp-path-icon" aria-hidden="true">
+                <Icon size={18} />
+              </span>
+              <span className="lp-path-step">Step {i + 1}</span>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="lp-referrer">
+          <div>
+            <h3>A referrer who guides you, not just a link</h3>
+            <p>Your referrer works at the company you are applying to. They decide on every request themselves and talk to you before they put your name forward.</p>
+          </div>
+          <ul>
+            <li>
+              <BadgeCheck size={16} aria-hidden="true" />
+              <span>
+                <strong>Checked before you ask.</strong> A free readiness check shows what your resume is missing for that role and what to fix first.
+              </span>
+            </li>
+            <li>
+              <BadgeCheck size={16} aria-hidden="true" />
+              <span>
+                <strong>Verified employees only.</strong> Every referrer’s employment is confirmed before they can take a request.
+              </span>
+            </li>
+            <li>
+              <BadgeCheck size={16} aria-hidden="true" />
+              <span>
+                <strong>Guidance by message.</strong> They can ask about your work and tell you what their team looks for, inside Prep.
+              </span>
+            </li>
+            <li>
+              <BadgeCheck size={16} aria-hidden="true" />
+              <span>
+                <strong>Fair on credits.</strong> If no referrer can take your request, the credit comes back to you.
+              </span>
+            </li>
+          </ul>
+          <p className="lp-referrer-note">Referral requests come with a pass. A referral is not a job offer: the company still runs its own interviews.</p>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -155,6 +309,7 @@ export default function Landing() {
   const fromPrice = pricing.plans[0]?.priceLabel ?? `₹${PLANS[0].priceInr}`
   const [scrolled, setScrolled] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const { stats, spotlight } = useLiveData()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -174,7 +329,9 @@ export default function Landing() {
             <BrandLogo size={26} />
           </a>
           <nav className="lp-nav-links" aria-label="Site">
+            {(spotlight?.companies ?? []).some((c) => c.openings.length > 0) && <a href="#openings">Openings</a>}
             <a href="#how">How it works</a>
+            <a href="#referrals">Referrals</a>
             <a href="#pricing">Pricing</a>
             <a href="#faq">Questions</a>
             <a href="/referrer">For referrers</a>
@@ -252,11 +409,13 @@ export default function Landing() {
 
         <section className="lp-proof">
           <div className="lp-container">
-            <LiveHiringLine />
+            <ProofLine stats={stats} spotlight={spotlight} />
           </div>
         </section>
 
-        <section id="how" className="lp-section">
+        <DreamJobs spotlight={spotlight} />
+
+        <section id="how" className="lp-section lp-section-alt">
           <div className="lp-container">
             <div className="lp-head">
               <h2>How a round works</h2>
@@ -283,6 +442,8 @@ export default function Landing() {
             </ol>
           </div>
         </section>
+
+        <ReferralPath />
 
         <section className="lp-section lp-section-alt">
           <div className="lp-container">

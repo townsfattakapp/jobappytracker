@@ -6,6 +6,7 @@ import type { CompanyDto, JobDto, JobInput, JobListFilters, JobSourceDto, Learne
 import { recordAudit } from './audit'
 import { cityGroup } from '../jobs/cities'
 import { COMPANY_CATALOG } from '../../data/companyCatalog'
+import { featuredRank } from '../jobs/featured'
 
 /**
  * Data access for the Jobs module. Route handlers stay thin and every write
@@ -124,6 +125,68 @@ export async function hiringCompanies(limit = 60, f: JobListFilters = {}): Promi
     .orderBy(desc(sql`count(${jobs.id})`), asc(companies.name))
     .limit(limit)
   return rows.map((r) => ({ ...r, jobCount: Number(r.jobCount) }))
+}
+
+export interface SpotlightOpening {
+  id: string
+  title: string
+  locationCity: string | null
+  workMode: string
+  region: string
+  postedAt: string | null
+}
+
+export interface SpotlightCompany extends HiringCompany {
+  openings: SpotlightOpening[]
+}
+
+/**
+ * Well-known companies with live openings, for the public home page and the learner's Home: companies from
+ * FEATURED_COMPANY_SLUGS first (in that order), then the rest by number of openings, each with its newest
+ * few openings. Only published, unexpired openings at active companies; nothing here is invented or padded.
+ */
+export async function spotlightCompanies(limit = 8, perCompany = 2): Promise<{ companies: SpotlightCompany[]; openings: number; hiringCompanies: number }> {
+  const all = await db
+    .select({
+      id: companies.id,
+      name: companies.name,
+      slug: companies.slug,
+      catalogSlug: companies.catalogSlug,
+      website: companies.website,
+      careersUrl: companies.careersUrl,
+      logoUrl: companies.logoUrl,
+      headquarters: companies.headquarters,
+      industry: companies.industry,
+      indiaRelevance: companies.indiaRelevance,
+      jobCount: sql<number>`count(${jobs.id})::int`,
+    })
+    .from(companies)
+    .innerJoin(jobs, eq(jobs.companyId, companies.id))
+    .where(jobConditions({}, true))
+    .groupBy(companies.id)
+  const ranked = all
+    .map((r) => ({ ...r, jobCount: Number(r.jobCount) }))
+    .sort((a, b) => featuredRank(a) - featuredRank(b) || b.jobCount - a.jobCount || a.name.localeCompare(b.name))
+    .slice(0, limit)
+  const openings = all.reduce((n, r) => n + Number(r.jobCount), 0)
+  if (!ranked.length) return { companies: [], openings, hiringCompanies: all.length }
+  const rows = await db
+    .select({ id: jobs.id, companyId: jobs.companyId, title: jobs.title, locationCity: jobs.locationCity, workMode: jobs.workMode, region: jobs.region, postedAt: jobs.postedAt, firstSeenAt: jobs.firstSeenAt })
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(jobConditions({}, true), sql`${jobs.companyId} in ${ranked.map((c) => c.id)}`))
+    .orderBy(desc(sql`coalesce(${jobs.postedAt}, ${jobs.firstSeenAt}, ${jobs.createdAt})`))
+  const byCompany = new Map<string, SpotlightOpening[]>()
+  for (const r of rows) {
+    const list = byCompany.get(r.companyId) ?? []
+    if (list.length < perCompany) list.push({ id: r.id, title: r.title, locationCity: r.locationCity, workMode: r.workMode, region: r.region, postedAt: (r.postedAt ?? r.firstSeenAt)?.toISOString() ?? null })
+    byCompany.set(r.companyId, list)
+  }
+  return {
+    companies: ranked.map(({ catalogSlug: _catalogSlug, ...c }) => ({ ...c, openings: byCompany.get(c.id) ?? [] })),
+    openings,
+    hiringCompanies: all.length,
+  }
 }
 
 export interface CompanyWithoutOpenings {

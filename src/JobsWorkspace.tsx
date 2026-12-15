@@ -549,7 +549,7 @@ export default function JobsWorkspace({
               >
                 <Lock size={13} className="text-primary" />
                 <span>Expand All</span>
-                <span className="company-badge-pro">Pro</span>
+                <span className="company-badge-pro">Pass</span>
               </button>
             )}
           </div>
@@ -747,7 +747,7 @@ export default function JobsWorkspace({
                   onClick={user ? onUpgrade : onSignIn}
                   aria-label="Level and employment type filters come with a pass"
                 >
-                  <span className="locked-feature-badge">Pro</span> Level and type filters
+                  <span className="locked-feature-badge">Pass</span> Level and type filters
                 </button>
               )}
             </div>
@@ -1249,7 +1249,7 @@ function CompanyStrip({
             >
               <Lock size={12} className="text-primary" />
               <span>Show all {totalCatalog} companies</span>
-              <span className="company-badge-pro">Pro</span>
+              <span className="company-badge-pro">Pass</span>
             </button>
           )}
         </div>
@@ -1310,7 +1310,7 @@ function CompanyStrip({
             >
               <Lock size={13} className="text-primary" />
               <span className="company-chip-name">+{totalCatalog - compactVisibleCompanies.length} more portals & companies</span>
-              <span className="company-chip-pro-pill">Pro</span>
+              <span className="company-chip-pro-pill">Pass</span>
             </button>
           )}
         </div>
@@ -1454,7 +1454,7 @@ function CompanyStrip({
                     >
                       <Lock size={13} className="text-primary" />
                       <span className="company-chip-name">+{totalHiringCompanies - 8} more companies</span>
-                      <span className="company-chip-pro-pill">Pro</span>
+                      <span className="company-chip-pro-pill">Pass</span>
                     </button>
                   )}
                 </div>

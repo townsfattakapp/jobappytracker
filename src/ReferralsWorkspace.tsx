@@ -133,7 +133,7 @@ export default function ReferralsWorkspace({ signedIn, applications, onSignIn, o
         <ReferralSteps steps={[
           { title: '1. Check you are ready', detail: 'Pick an open job. A quick check shows whether your resume covers what the role needs.' },
           { title: '2. Get matched', detail: 'We pair your request with a verified engineer or manager who works at that company.' },
-          { title: '3. A short screening', detail: 'They review your work and may ask you a few questions to check you are a fit.' },
+          { title: '3. Guidance and a short screening', detail: 'They review your work, may ask you a few questions, and can tell you what to strengthen before they refer you.' },
           { title: '4. Get referred', detail: 'If you are a fit, they refer you through their company’s own referral system.' },
         ]} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginTop: '1.25rem', padding: '1rem', borderRadius: '0.75rem', background: 'hsl(var(--muted) / 0.4)', border: '1px solid hsl(var(--border) / 0.7)' }}>

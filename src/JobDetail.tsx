@@ -338,7 +338,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
             {TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="job-tab" onClick={() => setTab(t.id)}>
                 {t.label}
-                {t.feature && user && !can(t.feature) && <span className="job-tab-badge">Pro</span>}
+                {t.feature && user && !can(t.feature) && <span className="job-tab-badge"><span aria-hidden="true">Pass</span><span className="sr-only"> (needs a pass)</span></span>}
               </button>
             ))}
           </div>

@@ -141,12 +141,18 @@ function sortApplications(
 }
 
 /** Signed-in free users can explore all modules with smart taste limits; Pro features inside each workspace open the upgrade modal. */
-/** Views a link may open directly with ?view= (the home page's "Try a free mock interview" uses mock). */
-const DEEP_LINK_VIEWS: ViewMode[] = ['referrals', 'mock']
+/** Views a link may open directly with ?view= (the home page's "Try a free mock interview" uses mock, "See every opening" uses jobs). */
+const DEEP_LINK_VIEWS: ViewMode[] = ['referrals', 'mock', 'jobs']
 function deepLinkView(): ViewMode | null {
   if (typeof window === 'undefined') return null
   const v = new URLSearchParams(window.location.search).get('view') as ViewMode | null
   return v && DEEP_LINK_VIEWS.includes(v) ? v : null
+}
+/** ?job=<id>: a role picked on the home page opens straight on that job after sign-up. */
+function deepLinkJob(): string | null {
+  if (typeof window === 'undefined') return null
+  const id = new URLSearchParams(window.location.search).get('job')
+  return id && /^[\w-]{1,100}$/.test(id) ? id : null
 }
 
 const FREE_VIEWS: ViewMode[] = ['home', 'today', 'roadmap', 'tracks', 'topicWorkspace', 'dsa', 'systemDesign', 'labs', 'mock', 'prepKit', 'jobs', 'jobDetail', 'resume', 'dashboard', 'board', 'list', 'referrals', 'settings']
@@ -728,8 +734,10 @@ export default function App() {
   useEffect(() => {
     if (!user || homeLanded.current) return
     homeLanded.current = true
-    // A deep link (email → /app?view=referrals, home page → /app?view=mock) wins over the once-per-session landing on Home.
-    setViewState(deepLinkView() ?? 'home')
+    // A deep link (email → /app?view=referrals, home page → /app?view=mock or ?job=<id>) wins over the once-per-session landing on Home.
+    const linkedJob = deepLinkJob()
+    if (linkedJob) setSelectedJobId(linkedJob)
+    setViewState(linkedJob ? 'jobDetail' : deepLinkView() ?? 'home')
     // A mock interview in progress survives a refresh: restore the room instead of landing on Home.
     void readActiveMock()?.then((saved) => {
       if (!saved) return
@@ -752,8 +760,12 @@ export default function App() {
     if (modeParam === 'signup' || modeParam === 'signin') {
       setAuthMode(modeParam)
     }
+    const linkedJob = deepLinkJob()
     const linked = deepLinkView()
-    if (linked) setView(linked)
+    if (linkedJob) {
+      setSelectedJobId(linkedJob)
+      setView('jobDetail')
+    } else if (linked) setView(linked)
     // Same-origin continuation after sign-in (the referrer portal sends people here with ?next=/referrer).
     const next = params.get('next')
     if (next && /^\/[a-z0-9/?=&%._-]*$/i.test(next) && !next.startsWith('//')) {

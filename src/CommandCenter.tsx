@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, FileText, Map as MapIcon, Mic, Sun, Target } from 'lucide-react'
 import { api, ApiError } from './lib/adminClient'
+import CompanyLogo from './components/jobs/CompanyLogo'
+import { fetchSpotlight, openingPlace, type SpotlightResponse } from './lib/jobs/client'
 import { dateKey } from './lib/learningPlan'
 import type { DashboardData } from './lib/server/dashboard'
 import type { ViewMode } from './Sidebar'
@@ -74,6 +76,7 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
   const [loading, setLoading] = useState(Boolean(user))
   const [error, setError] = useState<string | null>(null)
   const [startHidden, setStartHidden] = useState(readStartHidden)
+  const [spotlight, setSpotlight] = useState<SpotlightResponse | null>(null)
   const today = dateKey()
 
   useEffect(() => {
@@ -96,6 +99,20 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
     return () => {
       cancelled = true
     }
+  }, [user])
+
+  useEffect(() => {
+    if (!user || hiddenViews.includes('jobs')) return
+    let cancelled = false
+    fetchSpotlight()
+      .then((d) => {
+        if (!cancelled) setSpotlight(d)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+    // Runs once per account: hiddenViews is a fresh array each render and only matters on load.
   }, [user])
 
   const goal = goals.find((g) => g.status === 'Active') ?? goals[0] ?? null
@@ -278,6 +295,43 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
           </div>
         )}
       </section>
+      {(() => {
+        const hiring = (spotlight?.companies ?? []).filter((c) => c.openings.length > 0).slice(0, 6)
+        if (!hiring.length) return null
+        return (
+          <section className="cc-card cc-card-wide cc-hiring" aria-labelledby="cc-hiring">
+            <div className="cc-card-head">
+              <h2 id="cc-hiring" className="cc-card-title">
+                Hiring now at companies you know
+              </h2>
+              <button type="button" className="btn btn-link btn-sm" onClick={() => onNavigate('jobs')}>
+                See all {spotlight!.openings.toLocaleString('en-IN')} openings
+              </button>
+            </div>
+            <ul className="cc-hiring-grid">
+              {hiring.map((c) => {
+                const role = c.openings[0]
+                return (
+                  <li key={c.id}>
+                    <button type="button" className="cc-hiring-item" onClick={() => onOpenJob(role.id)} aria-label={`Open ${role.title} at ${c.name}`}>
+                      <CompanyLogo company={c} size={32} />
+                      <span className="cc-hiring-copy">
+                        <span className="cc-hiring-company">
+                          {c.name} <span>· {c.jobCount} open</span>
+                        </span>
+                        <span className="cc-hiring-role">{role.title}</span>
+                        {openingPlace(role) && <span className="cc-hiring-place">{openingPlace(role)}</span>}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="cc-hiring-foot">Found one you want? Open it to get a prep plan for that exact role, rehearse its interview, and ask an employee there for a referral.</p>
+          </section>
+        )
+      })()}
+
       {error && (
         <p className="admin-alert admin-alert-error cc-card-wide" role="alert">
           {error}
