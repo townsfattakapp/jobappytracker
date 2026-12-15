@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, Mail, MessagesSquare, Trophy, TriangleAlert } from 'lucide-react'
+import { ChartNoAxesCombined, Mail, MessagesSquare, Trophy, TriangleAlert, X } from 'lucide-react'
 const LearningDayWorkspace = dynamic(() => import('./LearningDayWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Learning Day Workspace...</div> })
 import LearningTaskPicker, { type PickerContext } from './components/LearningTaskPicker'
 import { dateKey, dayDate, makeDay, allTopics } from './lib/learningPlan'
@@ -253,6 +253,13 @@ export default function App() {
     }
   }, [view, user])
   const [paywallForced, setPaywallForced] = useState(false)
+  const [freeStripHidden, setFreeStripHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem('prep-free-strip-hidden') === '1'
+    } catch {
+      return false
+    }
+  })
   const [intendedPlan, setIntendedPlan] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null
     try {
@@ -1112,14 +1119,31 @@ export default function App() {
               </button>
             </div>
           )}
-          {user && billing?.entitlement && onFreePlan && (
-            <div className="trial-banner" role="status">
+          {user && billing?.entitlement && onFreePlan && !freeStripHidden && (
+            <div className="free-strip" role="status">
               <span>
-                <strong>Free Explorer Mode.</strong> You have preview access to 157 tracks, sample jobs, tracker &amp; starter studios. Unlock unlimited AI mocks, 6-language runner &amp; ATS war rooms.
+                <strong>Free plan.</strong> One 20-minute mock interview a day, the job tracker and a sample of live openings.
               </span>
-              <button type="button" className="btn btn-primary btn-sm shrink-0" onClick={() => setPaywallForced(true)}>
-                Unlock Prep Pro →
-              </button>
+              <span className="free-strip-actions">
+                <button type="button" className="free-strip-cta" onClick={() => setPaywallForced(true)}>
+                  See passes
+                </button>
+                <button
+                  type="button"
+                  className="free-strip-close"
+                  aria-label="Hide for now"
+                  onClick={() => {
+                    setFreeStripHidden(true)
+                    try {
+                      sessionStorage.setItem('prep-free-strip-hidden', '1')
+                    } catch {
+                      /* Storage unavailable. */
+                    }
+                  }}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </span>
             </div>
           )}
           {header && (
@@ -1752,6 +1776,7 @@ export default function App() {
                     setResumeInterview(null)
                   }}
                   onOpenSettings={() => setView('settings')}
+                  onUpgrade={() => setPaywallForced(true)}
                 />
               ) : (
                 <MockInterviewWorkspace

@@ -114,6 +114,12 @@ export interface TierLimits {
   interviewsPerMonth: number
   /** Longest interview a learner on this plan can configure, in minutes. */
   interviewMaxMinutes: number
+  /**
+   * AI requests per day for an account without paid access (0 = none): enough
+   * for one short practice interview with its scorecard. Paid access is capped
+   * by the AI policy's daily limit instead.
+   */
+  previewAiCallsPerDay: number
   /** Referral requests per calendar month; also the monthly credit allowance granted by the plan. */
   referralRequestsMonthly: number
   /** Referral requests that may be open at the same time. */
@@ -131,14 +137,15 @@ export const LIMIT_KEYS: { key: keyof TierLimits; label: string }[] = [
   { key: 'interviewsPerDay', label: 'Job mock interviews per day' },
   { key: 'interviewsPerMonth', label: 'Job mock interviews per month' },
   { key: 'interviewMaxMinutes', label: 'Longest job mock interview (minutes)' },
+  { key: 'previewAiCallsPerDay', label: 'Free AI requests per day without a pass (one short interview needs ~20)' },
   { key: 'referralRequestsMonthly', label: 'Referral requests per month (credit allowance)' },
   { key: 'referralActiveRequests', label: 'Referral requests open at once' },
   { key: 'referralReassignmentAttempts', label: 'Referral reassignment attempts after a decline' },
 ]
 
 export const DEFAULT_TIER_LIMITS: Record<'free' | 'pro', TierLimits> = {
-  free: { jobFeed: 12, analysesPerDay: 0, resumeAnalysesPerDay: 0, messageDraftsPerDay: 3, preparationPlansPerDay: 0, interviewsPerDay: 1, interviewsPerMonth: 3, interviewMaxMinutes: 15, referralRequestsMonthly: 0, referralActiveRequests: 0, referralReassignmentAttempts: 0 },
-  pro: { jobFeed: 0, analysesPerDay: 100, resumeAnalysesPerDay: 50, messageDraftsPerDay: 60, preparationPlansPerDay: 20, interviewsPerDay: 10, interviewsPerMonth: 120, interviewMaxMinutes: 60, referralRequestsMonthly: 3, referralActiveRequests: 2, referralReassignmentAttempts: 2 },
+  free: { jobFeed: 12, analysesPerDay: 0, resumeAnalysesPerDay: 0, messageDraftsPerDay: 3, preparationPlansPerDay: 0, interviewsPerDay: 1, interviewsPerMonth: 3, interviewMaxMinutes: 15, previewAiCallsPerDay: 30, referralRequestsMonthly: 0, referralActiveRequests: 0, referralReassignmentAttempts: 0 },
+  pro: { jobFeed: 0, analysesPerDay: 100, resumeAnalysesPerDay: 50, messageDraftsPerDay: 60, preparationPlansPerDay: 20, interviewsPerDay: 10, interviewsPerMonth: 120, interviewMaxMinutes: 60, previewAiCallsPerDay: 0, referralRequestsMonthly: 3, referralActiveRequests: 2, referralReassignmentAttempts: 2 },
 }
 
 export function normalizeTierLimits(value: unknown): Record<'free' | 'pro', TierLimits> {

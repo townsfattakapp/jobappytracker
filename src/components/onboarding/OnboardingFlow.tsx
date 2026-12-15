@@ -123,8 +123,11 @@ export default function OnboardingFlow({ userName, hasGoal, canUploadResume, onC
         <div className="onb-progress-bar" style={{ width: `${Math.round(((index + 1) / STEPS.length) * 100)}%` }} />
       </div>
       <p className="onb-step">
-        Step {index + 1} of {STEPS.length} · {step.title}
-        {step.optional ? ' (optional)' : ''}
+        {step.id === 'welcome'
+          ? 'About 3 minutes'
+          : step.id === 'done'
+            ? 'All set'
+            : `Question ${index} of ${STEPS.length - 2} · ${step.title}${step.optional ? ' (optional)' : ''}`}
       </p>
       {error && (
         <p className="admin-alert admin-alert-error" role="alert">

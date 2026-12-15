@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import type { InterviewTurn, MockInterviewSummary } from './types'
 import { getInterviewSessionTranscript, saveInterviewSessionTranscript } from './db'
-import { aiUnavailableReason, chatWithAI, extractJsonObject } from './lib/aiGatewayClient'
+import { AI_SETUP_HINT, chatWithAI, extractJsonObject, getAiStatus } from './lib/aiGatewayClient'
 import { buildInterviewerMessages, buildScorecardMessages, interviewerTitle, normalizeScorecard, personaById, type InterviewSetup, type InterviewerTurn } from './lib/interview/config'
 import { useRoundById } from './lib/interview/hooks'
 import { useInterviewVoice } from './lib/interview/useInterviewVoice'
@@ -21,6 +21,8 @@ interface InterviewSessionProps {
   onEndSession: (summary: MockInterviewSummary) => void
   onCancel: () => void
   onOpenSettings?: () => void
+  /** Opens the pass picker; offered when the account has no pass and its free practice is used. */
+  onUpgrade?: () => void
 }
 
 const DEFAULT_DIAGRAM = `flowchart LR
@@ -82,7 +84,7 @@ const RE_REPEAT = /\b(repeat|say that again|didn'?t catch)\b/i
  * gateway) runs the conversation; this component speaks it, listens, keeps
  * the transcript, manages time and produces the scorecard at the end.
  */
-export default function InterviewSession({ setup, resume, onEndSession, onCancel, onOpenSettings }: InterviewSessionProps) {
+export default function InterviewSession({ setup, resume, onEndSession, onCancel, onOpenSettings, onUpgrade }: InterviewSessionProps) {
   const round = useRoundById(setup.roundId)
   const persona = useMemo(() => personaById(setup.personaId), [setup.personaId])
   const runnerLanguage = round.coding && round.defaultLanguage && round.defaultLanguage !== 'sql'
@@ -97,6 +99,7 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
   const [finishing, setFinishing] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [unavailable, setUnavailable] = useState<string | null>(null)
+  const [needsPass, setNeedsPass] = useState(false)
   const [ended, setEnded] = useState(false)
   const [remaining, setRemaining] = useState(plannedMs)
   const [banner, setBanner] = useState<string | null>(null)
@@ -216,8 +219,10 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
     if (started.current) return
     started.current = true
     ;(async () => {
-      const reason = await aiUnavailableReason()
+      const status = await getAiStatus(true)
+      const reason = status.available ? null : status.reason || AI_SETUP_HINT
       if (reason) {
+        setNeedsPass(!status.access)
         setUnavailable(reason)
         setRestoring(false)
         return
@@ -381,11 +386,16 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
   if (unavailable) {
     return (
       <div className="animate-rise max-w-xl mx-auto w-full surface rounded-2xl border border-border p-6 sm:p-8 text-center">
-        <h1 className="mt-2 text-2xl font-display font-bold">The interviewer needs AI</h1>
+        <h1 className="mt-2 text-2xl font-display font-bold">{needsPass ? "That's today's free practice" : 'The interviewer needs AI'}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{unavailable}</p>
         <p className="mt-2 text-xs text-muted-foreground">Job-specific mock interviews (from a job workspace) run on a deterministic interviewer and do not need AI.</p>
         <div className="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
-          {onOpenSettings && (
+          {needsPass && onUpgrade && (
+            <button type="button" className="btn btn-primary" onClick={onUpgrade}>
+              See passes
+            </button>
+          )}
+          {!needsPass && onOpenSettings && (
             <button type="button" className="btn btn-primary" onClick={onOpenSettings}>
               Open Settings
             </button>
