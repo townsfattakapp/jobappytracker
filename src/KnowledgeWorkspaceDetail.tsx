@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Bot, Lock, Sparkles } from "lucide-react";
+import { Bookmark, Bot, CalendarPlus, Clock, Lock, RotateCcw, Sparkles } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import ProUpgradeGate from "./components/ProUpgradeGate.tsx";
 import {
@@ -14,7 +14,6 @@ import {
 } from "./types";
 import { useCurriculum } from "./lib/curriculum/useCurriculum";
 import { ensureTrackForTopic } from "./lib/curriculum/registry";
-import RichTextEditor from "./components/RichTextEditor.tsx";
 import MermaidEditor from "./components/MermaidEditor.tsx";
 import AITutor from "./components/AITutor.tsx";
 import CodeEditor from "./components/CodeEditor.tsx";
@@ -29,6 +28,14 @@ import FlashcardDeck from "./components/FlashcardDeck.tsx";
 import UMLVisualEditor from "./components/diagrams/UMLVisualEditor.tsx";
 import UmlLearningMode from "./components/diagrams/UmlLearningMode.tsx";
 import { getUmlTemplates } from "./data/umlTemplates.ts";
+import type { RoadmapDay } from "./types";
+import { CheckYourself, LessonPager, NoteCard, WhereItFits } from "./components/learning/TopicLessonParts";
+import { formatMinutes, topicStates } from "./lib/learningProgress";
+
+/** A full lesson written by the AI, as opposed to the learner's own note. Older lessons are recognised by their title. */
+function isLessonNote(note: TopicNote): boolean {
+  return note.kind === "lesson" || /^AI (explanation|design walkthrough|object design):/i.test(note.title);
+}
 
 /** Static, syntax-coloured code for read-only views (no editor instance needed). */
 function CodeView({ code, language }: { code: string; language?: string }) {
@@ -585,6 +592,10 @@ interface KnowledgeWorkspaceDetailProps {
   onBack: () => void;
   isPro?: boolean;
   onUpgrade?: () => void;
+  /** The learner's study plan, used to show which neighbouring topics are done. */
+  roadmap?: RoadmapDay[];
+  /** Opens another topic or one of this topic's parts. */
+  onOpenTopic?: (id: string) => void;
 }
 
 export default function KnowledgeWorkspaceDetail({
@@ -596,6 +607,8 @@ export default function KnowledgeWorkspaceDetail({
   onBack,
   isPro = true,
   onUpgrade,
+  roadmap = [],
+  onOpenTopic,
 }: KnowledgeWorkspaceDetailProps) {
   const [activeTab, setActiveTab] = useState<
     "Concepts" | "Examples" | "Diagrams" | "Practice" | "Mistakes" | "Revision"
@@ -632,6 +645,8 @@ export default function KnowledgeWorkspaceDetail({
       title: ref?.subtopic?.title || ref?.topic.title || topicId,
     };
   }, [topicId, curriculum]);
+
+  const topicSection = curriculum.byId.get(topicId)?.category?.title || "";
 
   useEffect(() => {
     if (topicId) {
@@ -680,15 +695,17 @@ export default function KnowledgeWorkspaceDetail({
           { role: "user", content: prompt.user },
         ],
       });
-      const { markdown, diagrams } = extractMermaidBlocks(text, explainMode);
+      // Diagrams stay in the lesson, drawn where they belong; editable copies also go to the Diagrams tab.
+      const { diagrams } = extractMermaidBlocks(text, explainMode);
       const now = new Date().toISOString();
       const note: TopicNote = {
         id: uuidv4(),
         title: prompt.noteTitle,
-        content: renderMarkdown(markdown),
+        content: renderMarkdown(text),
         attachments: [],
         createdAt: now,
         updatedAt: now,
+        kind: "lesson",
       };
       const newDiagrams: TopicDiagram[] = diagrams.map((d) => ({
         id: uuidv4(),
@@ -704,7 +721,7 @@ export default function KnowledgeWorkspaceDetail({
         diagrams: newDiagrams.length ? [...workspace.diagrams, ...newDiagrams] : workspace.diagrams,
         learningStatus: workspace.learningStatus === "Not Started" ? "Learning" : workspace.learningStatus,
       });
-      if (newDiagrams.length) setExplainNotice(`Added ${newDiagrams.length} diagram${newDiagrams.length === 1 ? "" : "s"} to the Diagrams tab.`);
+      if (newDiagrams.length) setExplainNotice(`The lesson's ${newDiagrams.length === 1 ? "diagram is" : `${newDiagrams.length} diagrams are`} drawn in place. Editable copies are in the Diagrams tab.`);
     } catch (err) {
       setExplainError(err instanceof Error ? err.message : "AI request failed");
     } finally {
@@ -809,196 +826,242 @@ export default function KnowledgeWorkspaceDetail({
     Revision: flashcardsDue + (revisionDue ? 1 : 0),
   };
 
-  // NOTE: Simple render implementations for now to complete the structure
-  const renderConcepts = () => (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-center mb-2">
-        <h3 className="font-semibold text-lg text-muted-foreground uppercase tracking-wider">Concept Explanations & Notes</h3>
-        <button className="btn btn-primary btn-sm" onClick={() => onSchedule?.()}>
-          + Add Task / Schedule
-        </button>
-      </div>
+  const states = useMemo(
+    () =>
+      topicStates(workspaces, roadmap, (id) => {
+        const ref = curriculum.byId.get(id);
+        return ref?.subtopic ? ref.topic.id : id;
+      }),
+    [workspaces, roadmap, curriculum],
+  );
+  const lessonNotes = workspace.notes.filter(isLessonNote);
+  const ownNotes = workspace.notes.filter((n) => !isLessonNote(n));
+  const lessonTopic = curriculumInfo.topic;
+  const lessonConcept = curriculumInfo.subtopic;
+  const lessonParts = (lessonTopic?.subtopics || []).filter((s) => !(lessonTopic?.subtopics.length === 1 && s.title === "Fundamentals"));
+  const lessonMinutes = (lessonConcept ? [lessonConcept] : lessonTopic?.subtopics || []).reduce(
+    (n, s) => n + s.tasks.reduce((m, t) => m + (t.estDurationMinutes || 30), 0),
+    0,
+  );
+  const lessonQuiz = lessonConcept ? [] : lessonTopic?.quiz || [];
+  const lessonLinks = Array.from(
+    new Map(
+      (lessonTopic?.subtopics || []).flatMap((s) => s.tasks.flatMap((t) => t.links || [])).map((l) => [l.url, l] as const),
+    ).values(),
+  );
+  const saveNote = (id: string, title: string, content: string, attachments: TopicNote["attachments"]) =>
+    handleUpdate({ notes: workspace.notes.map((n) => (n.id === id ? { ...n, title, content, attachments, updatedAt: new Date().toISOString() } : n)) });
+  const deleteNote = (id: string) => {
+    if (confirm("Delete this? It cannot be undone.")) handleUpdate({ notes: workspace.notes.filter((n) => n.id !== id) });
+  };
+  const lessonIncludes =
+    explainMode === "hld"
+      ? ["Requirements and estimates, in tables", "Architecture and request-flow diagrams", "Data model and APIs", "Trade-offs, and how to present it in 45 minutes"]
+      : explainMode === "lld"
+        ? ["Class and sequence diagrams", `A code skeleton in ${codeLabel}`, "The design patterns that fit", "Edge cases and trade-offs"]
+        : ["An explanation from zero, with an everyday analogy", "A diagram of how it works", "A short comparison table", `Code in ${codeLabel}, walked through`, "Common mistakes and interview questions"];
 
-      {curriculumInfo.topic?.description && (
-        <div className="surface p-6 rounded-xl border border-border shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-2">Overview</p>
-          <p className="whitespace-pre-line text-lg leading-relaxed">{curriculumInfo.topic.description}</p>
-        </div>
+  const renderConcepts = () => (
+    <div className="lesson-layout">
+      <section className="lesson-card lesson-intro" aria-label="In short">
+        <p className="lesson-kicker">{lessonConcept && lessonTopic ? `A part of ${lessonTopic.title}` : "In short"}</p>
+        <p className="lesson-lede">
+          {lessonConcept?.description ||
+            lessonTopic?.description ||
+            "There is no written summary for this topic yet. Get the full lesson below, or write down what you learn in a note."}
+        </p>
+        <ul className="lesson-facts">
+          {lessonMinutes > 0 && (
+            <li>
+              <Clock size={14} aria-hidden="true" /> About {formatMinutes(lessonMinutes)} to study
+            </li>
+          )}
+          {!lessonConcept && lessonParts.length > 0 && (
+            <li>
+              {lessonParts.length} part{lessonParts.length === 1 ? "" : "s"}
+            </li>
+          )}
+          {lessonQuiz.length > 0 && (
+            <li>
+              {lessonQuiz.length} question{lessonQuiz.length === 1 ? "" : "s"} to check yourself
+            </li>
+          )}
+        </ul>
+      </section>
+
+      <WhereItFits track={curriculumInfo.track} topic={lessonTopic} states={states} onOpen={onOpenTopic} />
+
+      {!lessonConcept && lessonParts.length > 0 && (
+        <section className="lesson-card" aria-labelledby="learn-title">
+          <div className="lesson-card-head">
+            <h2 id="learn-title" className="lesson-h">What you will learn</h2>
+            <span className="lesson-muted">In this order</span>
+          </div>
+          <ol className="learn-list">
+            {lessonParts.map((sub, i) => (
+              <li key={sub.id}>
+                <span className="learn-num" aria-hidden="true">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="learn-title">{sub.title}</p>
+                  {sub.description && <p className="lesson-muted">{sub.description}</p>}
+                </div>
+                {onOpenTopic && (
+                  <button type="button" className="btn btn-ghost btn-sm shrink-0" onClick={() => onOpenTopic(sub.id)} aria-label={`Study ${sub.title} on its own page`}>
+                    Study this part
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
-      <div className={`rounded-xl border p-5 text-sm ${curriculumInfo.topic?.description ? "border-primary/25 bg-primary/5" : "border-dashed border-border"}`}>
-        <p className="font-semibold text-foreground">
-          {explainMode === "hld"
-            ? "Get the full system design walkthrough"
-            : explainMode === "lld"
-              ? "Get the object design"
-              : curriculumInfo.topic?.description
-                ? "Go deeper with an AI lesson"
-                : "No authored lesson for this topic yet."}
-        </p>
-        <p className="text-muted-foreground mt-1">
-          {explainMode === "hld"
-            ? "Requirements, back-of-envelope estimates, architecture and sequence diagrams, data model, APIs, a deep dive, scaling trade-offs and how to present it in 45 minutes. Diagrams land in the Diagrams tab; the write-up is saved as an editable note."
-            : explainMode === "lld"
-              ? `Requirements, core classes, a class diagram and sequence diagram, the design patterns that fit, a code skeleton in ${codeLabel}, edge cases and trade-offs. Saved as a note you can edit.`
-              : curriculumInfo.topic?.description
-                ? `Get a full explanation from zero: definition, why it matters, a real-world example, step-by-step walkthrough and code in ${codeLabel}. It is saved as a note you can edit.`
-                : "Learn it from the resources below or ask the AI to explain it from zero, then capture what you understood as a note."}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
-            disabled={explaining}
-            onClick={() => {
-              if (!isPro) {
-                onUpgrade?.();
-                return;
-              }
-              void explainWithAi();
-            }}
-          >
-            {explaining ? (
-              explainMode === "concept" ? "Writing explanation…" : "Designing…"
-            ) : (
-              <>
-                <Sparkles size={14} aria-hidden="true" />
-                <span>
-                  {explainMode === "hld"
-                    ? "Design this system with AI"
-                    : explainMode === "lld"
-                      ? `Design the classes with AI in ${codeLabel}`
-                      : `Explain this topic with AI in ${codeLabel}`}
-                </span>
-              </>
-            )}
-          </button>
-          {!codeProfile.fixed && (
-          <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-            Code language
-            <select
-              aria-label="Preferred code language"
-              className="input-field !w-auto !py-1 !px-2 text-xs"
-              value={codeLanguage}
-              onChange={(e) => setCodeLanguage(e.target.value as (typeof CODE_LANGUAGES)[number])}
-            >
-              {CODE_LANGUAGES.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          )}
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!isPro) {
-                onUpgrade?.();
-                return;
-              }
-              setShowTutor(true);
-            }}
-          >
-            Ask the tutor a question
-          </button>
-        </div>
-        {explainError && <p className="mt-2 text-sm text-destructive" role="alert">{explainError}</p>}
-        {explainNotice && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {explainNotice}{" "}
-            <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setActiveTab("Diagrams")}>
-              Open Diagrams
-            </button>
-          </p>
-        )}
-      </div>
+      {lessonNotes.map((note) => (
+        <NoteCard
+          key={note.id}
+          note={note}
+          diagrams={workspace.diagrams}
+          variant="lesson"
+          onSave={(title, content, attachments) => saveNote(note.id, title, content, attachments)}
+          onDelete={() => deleteNote(note.id)}
+        />
+      ))}
 
-      {curriculumInfo.topic && curriculumInfo.topic.subtopics.length > 0 && (
-        <details className="surface rounded-xl border border-border p-4">
-          <summary className="cursor-pointer font-semibold">What this topic covers ({curriculumInfo.topic.subtopics.length} parts)</summary>
-          <ul className="mt-3 space-y-3">
-            {curriculumInfo.topic.subtopics.map((sub) => (
-              <li key={sub.id} className="text-sm">
-                <p className="font-medium text-foreground">{sub.title}</p>
-                {sub.description && <p className="text-muted-foreground">{sub.description}</p>}
-                <ul className="mt-1 flex flex-wrap gap-1.5">
-                  {sub.tasks.map((t) => (
-                    <li key={t.id} className="text-[11px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                      {t.title} · {t.estDurationMinutes} min
-                    </li>
+      {explaining ? (
+        <section className="lesson-card lesson-writing" role="status">
+          <span className="lesson-writing-dot" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Writing your lesson…</p>
+            <p className="lesson-muted">This takes about 20 seconds. Diagrams, tables and code appear in place when it is done.</p>
+          </div>
+        </section>
+      ) : (
+        <section className={`lesson-card ${lessonNotes.length ? "lesson-more" : "lesson-cta"}`} aria-labelledby="cta-title">
+          {lessonNotes.length ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p id="cta-title" className="lesson-muted">
+                Still unclear? Ask the tutor about the part that does not make sense, or write a fresh version of the lesson.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => (isPro ? setShowTutor(true) : onUpgrade?.())}>
+                  Ask the tutor
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => (isPro ? void explainWithAi() : onUpgrade?.())}>
+                  Write a fresh version
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="lesson-cta-copy">
+                <p className="lesson-kicker">{isPro ? "Full lesson" : "Full lesson · comes with a pass"}</p>
+                <h2 id="cta-title" className="lesson-h">
+                  {explainMode === "hld" ? "Get the full system design walkthrough" : explainMode === "lld" ? "Get the full object design" : "Get the full lesson for this topic"}
+                </h2>
+                <ul className="lesson-includes">
+                  {lessonIncludes.map((x) => (
+                    <li key={x}>{x}</li>
                   ))}
                 </ul>
+              </div>
+              <div className="lesson-cta-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary inline-flex items-center gap-1.5"
+                  onClick={() => {
+                    if (!isPro) {
+                      onUpgrade?.();
+                      return;
+                    }
+                    void explainWithAi();
+                  }}
+                >
+                  {isPro ? <Sparkles size={15} aria-hidden="true" /> : <Lock size={15} aria-hidden="true" />}
+                  {isPro ? (explainMode === "hld" ? "Write the walkthrough" : explainMode === "lld" ? "Write the design" : "Write the lesson") : "See passes"}
+                </button>
+                {!codeProfile.fixed && (
+                  <label className="lesson-lang">
+                    Code in
+                    <select
+                      aria-label="Language for code in the lesson"
+                      className="input-field !w-auto !py-1 !px-2 text-xs"
+                      value={codeLanguage}
+                      onChange={(e) => setCodeLanguage(e.target.value as (typeof CODE_LANGUAGES)[number])}
+                    >
+                      {CODE_LANGUAGES.map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <p className="lesson-muted text-xs">It is saved on this page and you can edit it.</p>
+              </div>
+            </>
+          )}
+          {explainError && (
+            <p className="mt-2 text-sm text-destructive" role="alert">
+              {explainError}
+            </p>
+          )}
+          {explainNotice && (
+            <p className="mt-2 text-sm lesson-muted">
+              {explainNotice}{" "}
+              <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setActiveTab("Diagrams")}>
+                Open Diagrams
+              </button>
+            </p>
+          )}
+        </section>
+      )}
+
+      <CheckYourself items={lessonQuiz} />
+
+      {lessonLinks.length > 0 && (
+        <section className="lesson-card" aria-labelledby="read-title">
+          <h2 id="read-title" className="lesson-h">Read more</h2>
+          <ul className="lesson-links">
+            {lessonLinks.map((link) => (
+              <li key={link.url}>
+                <a href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.title}
+                </a>
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       )}
 
-      {curriculumInfo.topic?.subtopics
-        .flatMap((s) => s.tasks.flatMap((t) => t.links || []))
-        .map((link) => (
-          <a
-            key={link.url}
-            href={link.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary underline flex items-center gap-2"
-          >
-            <span className="text-xl">🔗</span> {link.title}
-          </a>
-        ))}
-
-      <div className="flex flex-col gap-4">
-        {workspace.notes.map((note) => (
-          <div
+      <section className="lesson-notes" aria-labelledby="notes-title">
+        <div className="lesson-card-head">
+          <h2 id="notes-title" className="lesson-h">Your notes</h2>
+          <span className="lesson-muted">{ownNotes.length ? "Only you can see these." : "Write what you understood in your own words. It sticks better."}</span>
+        </div>
+        {ownNotes.map((note) => (
+          <NoteCard
             key={note.id}
-            className="surface p-6 rounded-xl border border-border shadow-sm focus-within:ring-2 focus-within:ring-primary/20 transition-shadow"
-          >
-            <RichTextEditor
-              initialTitle={note.title}
-              initialContent={note.content}
-              attachments={note.attachments || []}
-              onUpdate={(title, content, attachments) => {
-                const updatedNotes = workspace.notes.map((n) =>
-                  n.id === note.id
-                    ? {
-                        ...n,
-                        title,
-                        content,
-                        attachments,
-                        updatedAt: new Date().toISOString(),
-                      }
-                    : n,
-                );
-                handleUpdate({ notes: updatedNotes });
-              }}
-              onDelete={() => {
-                if (confirm("Delete this note?")) {
-                  handleUpdate({
-                    notes: workspace.notes.filter((n) => n.id !== note.id),
-                  });
-                }
-              }}
-            />
-          </div>
+            note={note}
+            diagrams={workspace.diagrams}
+            variant="note"
+            onSave={(title, content, attachments) => saveNote(note.id, title, content, attachments)}
+            onDelete={() => deleteNote(note.id)}
+          />
         ))}
-      </div>
-      <button
-        className="btn btn-ghost border border-dashed border-border w-full py-4 text-primary"
-        onClick={() => {
-          const newNote: TopicNote = {
-            id: uuidv4(),
-            title: "New Concept Note",
-            content: "",
-            attachments: [],
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          };
-          handleUpdate({ notes: [...workspace.notes, newNote] });
-        }}
-      >
-        + Add Personal Note
-      </button>
+        <button
+          type="button"
+          className="btn btn-ghost border border-dashed border-border w-full py-4 text-primary"
+          onClick={() => {
+            const now = new Date().toISOString();
+            const newNote: TopicNote = { id: uuidv4(), title: "My note", content: "", attachments: [], createdAt: now, updatedAt: now, kind: "note" };
+            handleUpdate({ notes: [...workspace.notes, newNote] });
+          }}
+        >
+          + Add a note
+        </button>
+      </section>
+
+      <LessonPager track={curriculumInfo.track} topicId={lessonTopic?.id} onOpen={onOpenTopic} />
     </div>
   );
 
@@ -1152,59 +1215,67 @@ export default function KnowledgeWorkspaceDetail({
 
         {/* Breadcrumb & Title */}
         <div className="flex flex-col gap-1 min-w-0">
-          <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wider flex items-center gap-1.5 flex-wrap">
+          <nav aria-label="Where this topic sits" className="topic-crumbs">
             {curriculumInfo.track?.title && (
-              <button
-                type="button"
-                onClick={onBack}
-                className="hover:text-primary transition-colors cursor-pointer text-left font-semibold truncate max-w-full"
-                title={`Back to ${curriculumInfo.track.title}`}
-              >
+              <button type="button" onClick={onBack} title={`Back to ${curriculumInfo.track.title}`}>
                 {curriculumInfo.track.title}
               </button>
             )}
-            {curriculumInfo.topic && (
+            {topicSection && (
               <>
-                <span aria-hidden="true">&rsaquo;</span>
-                <span className="truncate max-w-full">{curriculumInfo.topic.title}</span>
+                <span aria-hidden="true">›</span>
+                <span>{topicSection}</span>
               </>
             )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-display font-bold text-foreground tracking-tight leading-snug">
-              {curriculumInfo.title}
-            </h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-semibold whitespace-nowrap shrink-0">
-              Knowledge Workspace
-            </span>
-          </div>
+            {curriculumInfo.subtopic && curriculumInfo.topic && (
+              <>
+                <span aria-hidden="true">›</span>
+                {onOpenTopic ? (
+                  <button type="button" onClick={() => onOpenTopic(curriculumInfo.topic!.id)}>
+                    {curriculumInfo.topic.title}
+                  </button>
+                ) : (
+                  <span>{curriculumInfo.topic.title}</span>
+                )}
+              </>
+            )}
+          </nav>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-display font-bold text-foreground tracking-tight leading-snug">{curriculumInfo.title}</h1>
         </div>
       </div>
 
-      {/* Learning Status Bar */}
-      <div className="surface rounded-2xl p-3.5 sm:p-4 border border-border flex flex-col lg:flex-row gap-3.5 sm:gap-4 lg:items-center justify-between shadow-xs">
-        <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-          <label className="flex items-center gap-2 text-xs sm:text-sm font-medium">
-            <span className="text-muted-foreground whitespace-nowrap">Status:</span>
+      {/* Progress on this topic */}
+      <div className="topic-progress">
+        <div className="topic-progress-status">
+          <span className="topic-progress-label" id="topic-status-label">
+            Your progress
+          </span>
+          <div className="seg-control" role="radiogroup" aria-labelledby="topic-status-label">
+            {(
+              [
+                ["Not Started", "Not started"],
+                ["Learning", "Learning"],
+                ["Practicing", "Practising"],
+                ["Needs Revision", "Needs revision"],
+                ["Mastered", "Mastered"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={workspace.learningStatus === value}
+                className={workspace.learningStatus === value ? `is-on is-${value.replace(/\s/g, "-").toLowerCase()}` : ""}
+                onClick={() => handleUpdate({ learningStatus: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="topic-confidence">
+            <span>How sure are you?</span>
             <select
-              className="input-field py-1.5 px-2.5 text-xs sm:text-sm min-w-[130px]"
-              value={workspace.learningStatus}
-              onChange={(e) =>
-                handleUpdate({ learningStatus: e.target.value as any })
-              }
-            >
-              <option value="Not Started">Not Started</option>
-              <option value="Learning">Learning</option>
-              <option value="Practicing">Practicing</option>
-              <option value="Needs Revision">Needs Revision</option>
-              <option value="Mastered">Mastered</option>
-            </select>
-          </label>
-
-          <label className="flex items-center gap-2 text-xs sm:text-sm font-medium">
-            <span className="text-muted-foreground whitespace-nowrap">Confidence:</span>
-            <select
-              className="input-field py-1.5 px-2.5 text-xs sm:text-sm min-w-[110px]"
+              className="input-field !w-auto !py-1.5 !px-2.5 text-sm"
               value={workspace.confidenceRating?.toString() || ""}
               onChange={(e) =>
                 handleUpdate({
@@ -1212,34 +1283,29 @@ export default function KnowledgeWorkspaceDetail({
                 })
               }
             >
-              <option value="">--</option>
-              <option value="1">1 (Low)</option>
+              <option value="">Not rated</option>
+              <option value="1">1 · shaky</option>
               <option value="2">2</option>
-              <option value="3">3</option>
+              <option value="3">3 · okay</option>
               <option value="4">4</option>
-              <option value="5">5 (High)</option>
+              <option value="5">5 · confident</option>
             </select>
           </label>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          <button
-            className="btn btn-primary btn-sm text-xs font-bold whitespace-nowrap justify-center shadow-xs py-2 px-3 flex-1 sm:flex-initial"
-            onClick={() => onSchedule?.()}
-          >
-            Add to Today
+        <div className="topic-progress-actions">
+          <button type="button" className="btn btn-primary btn-sm inline-flex items-center gap-1.5" onClick={() => onSchedule?.()}>
+            <CalendarPlus size={15} aria-hidden="true" /> Add to my plan
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm inline-flex items-center gap-1.5" onClick={() => onSchedule?.("Revise Topic")}>
+            <RotateCcw size={15} aria-hidden="true" /> Revise later
           </button>
           <button
-            className="btn btn-ghost btn-sm border border-border/80 text-xs font-semibold whitespace-nowrap justify-center px-2.5 sm:px-3 py-2 flex-1 sm:flex-initial"
-            onClick={() => onSchedule?.("Revise Topic")}
-          >
-            Schedule Revision
-          </button>
-          <button
-            className="btn btn-ghost btn-sm border border-border/80 text-xs font-semibold whitespace-nowrap justify-center px-2.5 sm:px-3 py-2 flex-1 sm:flex-initial"
+            type="button"
+            className={`btn btn-ghost btn-sm inline-flex items-center gap-1.5 ${workspace.bookmarked ? "text-primary" : ""}`}
+            aria-pressed={Boolean(workspace.bookmarked)}
             onClick={() => handleUpdate({ bookmarked: !workspace.bookmarked })}
           >
-            {workspace.bookmarked ? "Bookmarked ★" : "Bookmark"}
+            <Bookmark size={15} aria-hidden="true" fill={workspace.bookmarked ? "currentColor" : "none"} /> {workspace.bookmarked ? "Saved" : "Save"}
           </button>
         </div>
       </div>
@@ -1265,7 +1331,7 @@ export default function KnowledgeWorkspaceDetail({
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span>{tab}</span>
+            <span>{tab === "Concepts" ? "Lesson" : tab}</span>
             {!isPro && tab !== "Concepts" && (
               <Lock size={11} className="opacity-70" aria-hidden="true" />
             )}

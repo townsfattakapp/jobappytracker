@@ -1862,6 +1862,14 @@ export default function App() {
                   onSchedule={(activity) => requireGoal({ topicId: selectedTopicId, activity })}
                   topicId={selectedTopicId}
                   workspaces={knowledgeWorkspaces}
+                  roadmap={roadmap}
+                  onOpenTopic={(id) => {
+                    if (typeof window !== 'undefined') window.history.pushState({ view: 'topicWorkspace', topicId: id, returnView: learningReturn }, '', window.location.href)
+                    setSelectedTopicId(id)
+                    setActivityTab('Concepts')
+                    setLearningActivity('')
+                    window.scrollTo({ top: 0 })
+                  }}
                   onSaveWorkspace={saveWorkspace}
                   onBack={() => {
                     if (typeof window !== 'undefined' && window.history.state?.view === 'topicWorkspace') {
@@ -1890,6 +1898,8 @@ export default function App() {
                   setView('roadmap')
                 }}
                 onEditCurriculum={(goalId) => setEditingCurriculumGoalId(goalId)}
+                workspaces={knowledgeWorkspaces}
+                roadmap={roadmap}
                 onTrackAdded={(goalId, trackId) => {
                   const goal = goals.find((g) => g.id === goalId)
                   if (!goal) return

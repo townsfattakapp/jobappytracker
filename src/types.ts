@@ -157,6 +157,8 @@ export interface TopicNote {
   createdAt: string;
   updatedAt: string;
   versionHistory?: { updatedAt: string; content: string }[];
+  /** 'lesson' for a full lesson written by the AI; personal notes leave it unset. */
+  kind?: 'lesson' | 'note';
 }
 
 export interface TopicExample {

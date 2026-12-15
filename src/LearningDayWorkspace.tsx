@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Coffee, Sparkles, Target } from "lucide-react";
+import { ChevronLeft, ChevronRight, Coffee, Settings2, Sparkles, Target } from "lucide-react";
 import type {
   Goal,
   RoadmapDay,
@@ -20,6 +20,8 @@ import {
 import { buildTopicTasks, topicStepDefs } from "./lib/roadmapGenerator";
 import { useCurriculum } from "./lib/curriculum/useCurriculum";
 import type { PickerContext } from "./components/LearningTaskPicker";
+import { PlanCalendar, PlanOverview, PlanTable, PlanTimeline, type DayState } from "./components/learning/PlanParts";
+import { planStats, planTimeline } from "./lib/learningProgress";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -87,7 +89,7 @@ function StepRow({
   const done = task.status === "Completed";
   return (
     <li data-task className={`flex flex-col gap-2 py-3 ${done ? "opacity-70" : ""}`}>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-2">
         <button
           type="button"
           aria-label={done ? "Mark as not completed" : "Mark as completed"}
@@ -115,13 +117,13 @@ function StepRow({
           </div>
           {task.completionCriteria && !done && <p className="text-xs text-muted-foreground mt-1">{task.completionCriteria}</p>}
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0 basis-full sm:basis-auto pl-9 sm:pl-0">
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStart(task)}>
             Open
           </button>
           <details className="relative">
             <summary className="btn btn-ghost btn-sm">More</summary>
-            <div className="absolute right-0 z-20 mt-2 w-72 surface rounded-xl p-3 space-y-2 shadow-lg">
+            <div className="absolute left-0 sm:left-auto sm:right-0 z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] surface rounded-xl p-3 space-y-2 shadow-lg">
               <button className="btn btn-ghost btn-sm w-full justify-start" onClick={() => onPick({ date, goalId, task })}>
                 Edit / reschedule
               </button>
@@ -205,8 +207,11 @@ export default function LearningDayWorkspace({
     goals.find((g) => g.id === goalId) ||
     goals.find((g) => g.status === "Active") ||
     goals[0];
-  const { tracks: allCurriculums, topics } = useCurriculum();
-  const [view, setView] = useState("Week"),
+  const curriculumSnapshot = useCurriculum();
+  const { tracks: allCurriculums, topics } = curriculumSnapshot;
+  const [section, setSection] = useState<"calendar" | "timeline" | "table">("calendar"),
+    [calMode, setCalMode] = useState<"week" | "month">("week"),
+    [tableFilter, setTableFilter] = useState<"upcoming" | "missed" | "done" | "all">("upcoming"),
     [preview, setPreview] = useState<StudyTask[] | null>(null),
     [message, setMessage] = useState("");
   // Quick picker: choose a track → category → topic → steps for the selected day.
@@ -270,28 +275,34 @@ export default function LearningDayWorkspace({
       { ...target, tasks: [...target.tasks, ...tasks.map((t) => ({ ...t, dayId: target.id }))] },
     ]);
   };
-  const days = Array.from({ length: goal.durationDays }, (_, i) => {
-    const d = addDays(goal.startDate, i);
-    return (
-      roadmap.find((r) => r.goalId === goal.id && dayDate(r.date) === d) ||
-      makeDay(goal, d)
-    );
-  });
-  for (const d of roadmap.filter((d) => d.goalId === goal.id))
-    if (!days.some((x) => dayDate(x.date) === dayDate(d.date))) days.push(d);
-  days.sort((a, b) => dayDate(a.date).localeCompare(dayDate(b.date)));
-  const visible = days.filter(
-    (d) =>
-      view === "Full Roadmap" ||
-      (view === "Today"
-        ? dayDate(d.date) === dateKey()
-        : view === "Month"
-          ? dayDate(d.date).slice(0, 7) === date.slice(0, 7)
-          : dayDate(d.date) >=
-              addDays(date, -new Date(`${date}T12:00:00`).getDay()) &&
-            dayDate(d.date) <=
-              addDays(date, 6 - new Date(`${date}T12:00:00`).getDay())),
-  );
+  const goalDays = roadmap.filter((d) => d.goalId === goal.id).sort((a, b) => dayDate(a.date).localeCompare(dayDate(b.date)));
+  const byDate = new Map(goalDays.map((d) => [dayDate(d.date), d]));
+  const dayFor = (key: string) => byDate.get(key) || makeDay(goal, key);
+  const goalEnd = addDays(goal.startDate, Math.max(0, goal.durationDays - 1));
+  const inPlan = (key: string) => key >= dayDate(goal.startDate) && key <= goalEnd;
+  const stateOf = (d: RoadmapDay) => dayStatus(goal, d) as DayState;
+  const stats = planStats(goal, roadmap);
+  const timelineRows = mode === "roadmap" && section === "timeline" ? planTimeline(goal, roadmap, (id) => curriculumSnapshot.trackById.get(id)) : [];
+  const topicTitle = (task: StudyTask) => curriculumSnapshot.byId.get(task.topicId || "")?.topic.title || task.title.replace(/^[^:]+:\s*/, "");
+  /** Updates a task wherever it is scheduled, not only on the selected day. */
+  const updateOn = (key: string, id: string, updates: Partial<StudyTask>) => {
+    const target = dayFor(key);
+    const next = { ...target, tasks: target.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)) };
+    onChange(roadmap.some((d) => d === target) ? roadmap.map((d) => (d === target ? next : d)) : [...roadmap, next]);
+  };
+  const missed = goalDays.filter((d) => dayDate(d.date) < dateKey()).flatMap((d) => d.tasks.filter((t) => t.status !== "Completed" && t.status !== "Skipped").map((t) => ({ task: t, day: d })));
+  const moveMissedToToday = () => {
+    if (!missed.length) return;
+    if (missed.length > 6 && !confirm(`Move ${missed.length} unfinished tasks from past days onto today? Today will have more than usual; you can move some on again.`)) return;
+    const today = dateKey();
+    const ids = new Set(missed.map((m) => m.task.id));
+    const target = dayFor(today);
+    const moved = missed.map((m) => ({ ...m.task, dayId: target.id }));
+    const rest = roadmap.filter((d) => d !== target).map((d) => (d.goalId === goal.id && dayDate(d.date) < today ? { ...d, tasks: d.tasks.filter((t) => !ids.has(t.id)) } : d));
+    onChange([...rest, { ...target, tasks: [...target.tasks, ...moved] }]);
+    onDate(today);
+    setMessage(`Moved ${moved.length} task${moved.length === 1 ? "" : "s"} to today.`);
+  };
   const completed = day.tasks.filter((t) => t.status === "Completed").length;
   const plannedMinutes = day.tasks.reduce((s, t) => s + t.estDurationMinutes, 0);
   const studiedMinutes = day.tasks.reduce((s, t) => s + t.actualDurationMinutes, 0);
@@ -299,14 +310,6 @@ export default function LearningDayWorkspace({
   const isRest = restDay(goal, day);
   const isPast = date < dateKey();
   const groups = groupByTopic(day.tasks);
-  const colors: Record<string, string> = {
-    Empty: "border-border",
-    Rest: "border-purple-500/70 bg-purple-500/10",
-    Planned: "border-blue-500/70 bg-blue-500/10",
-    Completed: "border-emerald-500/70 bg-emerald-500/10",
-    Partial: "border-amber-500/70 bg-amber-500/10",
-    Overdue: "border-red-500/70 bg-red-500/10",
-  };
   const orphanDays = roadmap.some((d) => !goals.some((g) => g.id === d.goalId));
   const todayStr = dateKey();
   const dueDecks = workspaces
@@ -342,35 +345,42 @@ export default function LearningDayWorkspace({
 
   return (
     <div className="space-y-5 plan-surface">
-      <div className="flex flex-wrap gap-3 items-end">
-        <label className="min-w-[14rem] flex-1 sm:flex-none">
-          Goal
-          <select
-            aria-label="Goal"
-            className="input-field"
-            value={goal.id}
-            onChange={(e) => {
-              onGoal(e.target.value);
-              setPreview(null);
-            }}
-          >
-            {goals.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.targetRole}
-                {g.status !== "Active" ? ` · ${g.status}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="btn btn-ghost" onClick={onCreate}>
-          New goal
-        </button>
-        <button className="btn btn-ghost" onClick={onTracks}>
-          Learning tracks
-        </button>
-      </div>
-      <details className="surface rounded-xl p-4">
-        <summary>Goal schedule and priorities</summary>
+      <PlanOverview
+        goal={goal}
+        goals={goals}
+        stats={stats}
+        nextTitle={stats.next ? topicTitle(stats.next.task) : undefined}
+        compact={mode === "today"}
+        onGoal={(id) => {
+          onGoal(id);
+          setPreview(null);
+        }}
+        onCreate={onCreate}
+        onContinue={
+          stats.next
+            ? () => {
+                const n = stats.next!;
+                if (n.task.status !== "InProgress") updateOn(n.date, n.task.id, { status: "InProgress" });
+                onStart(n.task);
+              }
+            : undefined
+        }
+        onShowMissed={
+          missed.length
+            ? mode === "roadmap"
+              ? () => {
+                  setSection("table");
+                  setTableFilter("missed");
+                }
+              : moveMissedToToday
+            : undefined
+        }
+        missedLabel={mode === "roadmap" ? "See what you missed" : `Move ${missed.length} to today`}
+      />
+      <details className="surface rounded-xl p-4 plan-settings">
+        <summary>
+          <Settings2 size={16} aria-hidden="true" /> Plan settings <span>pace, days off, tracks and priorities</span>
+        </summary>
         <div className="space-y-4 mt-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block">
@@ -609,99 +619,101 @@ export default function LearningDayWorkspace({
         </section>
       )}
       {mode === "roadmap" && (
-        <section className="surface rounded-xl p-4 sm:p-5 space-y-4">
+        <section className="surface rounded-xl p-4 sm:p-5 space-y-4" aria-labelledby="schedule-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2>{goal.durationDays}-day calendar</h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="view-toggle">
-                {["Today", "Week", "Month", "Full Roadmap"].map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={view === v}
-                    onClick={() => {
-                      setView(v);
-                      if (v === "Today") onDate(dateKey());
-                    }}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-              <label className="sr-only" htmlFor="plan-date">
-                Select date
-              </label>
-              <input
-                id="plan-date"
-                aria-label="Select date"
-                className="input-field w-auto"
-                type="date"
-                value={date}
-                onChange={(e) => {
-                  if (e.target.value) onDate(e.target.value);
-                  setPreview(null);
-                }}
-              />
+            <h2 id="schedule-title">Your schedule</h2>
+            <div className="view-toggle" role="group" aria-label="Show the schedule as">
+              {(
+                [
+                  ["calendar", "Calendar"],
+                  ["timeline", "Timeline"],
+                  ["table", "Table"],
+                ] as const
+              ).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-            {visible.map((d) => {
-              const status = dayStatus(goal, d);
-              const topicCount = groupByTopic(d.tasks).length;
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  aria-label={`Day ${d.dayNumber} ${dayDate(d.date)}`}
-                  aria-pressed={dayDate(d.date) === date}
-                  onClick={() => {
-                    onDate(dayDate(d.date));
-                    setPreview(null);
-                  }}
-                  className={`day-cell ${colors[status]} ${dayDate(d.date) === date ? "ring-2 ring-primary" : ""}`}
-                >
-                  <strong className="text-foreground">Day {d.dayNumber}</strong>
-                  <span className="text-muted-foreground">{dayDate(d.date).slice(5)}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {dayDate(d.date) === dateKey() ? "Today · " : ""}
-                    {status}
-                    {topicCount ? ` · ${topicCount} topic${topicCount > 1 ? "s" : ""}` : ""}
-                  </span>
-                </button>
-              );
-            })}
-            {!visible.length && (
-              <p className="col-span-full text-sm text-muted-foreground">No days in this range.</p>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Empty · Planned · Partial · Completed · Overdue · Rest. The ring marks the selected day.
-          </p>
+          {section === "calendar" && (
+            <PlanCalendar
+              mode={calMode}
+              onMode={setCalMode}
+              selected={date}
+              onSelect={(d) => {
+                onDate(d);
+                setPreview(null);
+              }}
+              dayFor={dayFor}
+              stateOf={stateOf}
+              inPlan={inPlan}
+            />
+          )}
+          {section === "timeline" && (
+            <PlanTimeline
+              rows={timelineRows}
+              start={[dayDate(goal.startDate), ...timelineRows.map((r) => r.start)].sort()[0]}
+              end={[goalEnd, stats.endDate, ...timelineRows.map((r) => r.end)].sort().slice(-1)[0]}
+              onPick={(d) => {
+                onDate(d);
+                setSection("calendar");
+                window.setTimeout(() => document.getElementById("plan-day")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              }}
+            />
+          )}
+          {section === "table" && (
+            <PlanTable
+              key={tableFilter}
+              days={goalDays}
+              stateOf={stateOf}
+              topicTitle={topicTitle}
+              initialFilter={tableFilter}
+              onPick={(d) => {
+                onDate(d);
+                setSection("calendar");
+                window.setTimeout(() => document.getElementById("plan-day")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              }}
+            />
+          )}
         </section>
       )}
-      <section className="surface rounded-xl p-5 sm:p-6 space-y-4">
+      <section id="plan-day" className="surface rounded-xl p-5 sm:p-6 space-y-4 scroll-mt-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="!text-2xl">
-              Day {day.dayNumber} ·{" "}
-              {new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
-            </h2>
+            <div className="flex items-center gap-1.5">
+              {mode === "roadmap" && (
+                <button type="button" className="plan-icon-btn" onClick={() => onDate(addDays(date, -1))} aria-label="Previous day">
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+              )}
+              <h2 className="!text-2xl">
+                {date === dateKey() ? "Today" : `Day ${day.dayNumber}`} ·{" "}
+                {new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })}
+              </h2>
+              {mode === "roadmap" && (
+                <button type="button" className="plan-icon-btn" onClick={() => onDate(addDays(date, 1))} aria-label="Next day">
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <p className="text-sm text-muted-foreground mt-1" aria-live="polite">
-              {groups.length} topic{groups.length === 1 ? "" : "s"} · {completed} / {day.tasks.length} tasks done · {plannedMinutes} min planned · {studiedMinutes} min logged
-              {day.tasks.length ? ` · ${Math.round((completed / day.tasks.length) * 100)}%` : ""}
+              {groups.length} topic{groups.length === 1 ? "" : "s"} · {completed} / {day.tasks.length} tasks done · {plannedMinutes} min planned
+              {studiedMinutes ? ` · ${studiedMinutes} min logged` : ""}
             </p>
           </div>
           {day.tasks.length > 0 && (
-            <div className="w-full sm:w-48">
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full ig-gradient-soft transition-all"
-                  style={{ width: `${day.tasks.length ? Math.round((completed / day.tasks.length) * 100) : 0}%` }}
-                />
+            <div className="w-full sm:w-48" aria-hidden="true">
+              <div className="flex justify-between text-xs font-semibold text-muted-foreground mb-1">
+                <span>This day</span>
+                <span>{Math.round((completed / day.tasks.length) * 100)}%</span>
+              </div>
+              <div className="plan-bar">
+                <span style={{ width: `${Math.round((completed / day.tasks.length) * 100)}%` }} />
               </div>
             </div>
           )}
@@ -723,7 +735,7 @@ export default function LearningDayWorkspace({
               setMessage("");
             }}
           >
-            <Sparkles size={15} aria-hidden="true" /> Generate day plan
+            <Sparkles size={15} aria-hidden="true" /> Suggest a plan for this day
           </button>
           <button className="btn btn-ghost" onClick={() => setDay({ ...day, isRestDay: !isRest })}>
             {isRest ? "Make it a study day" : "Mark as rest day"}
@@ -862,7 +874,7 @@ export default function LearningDayWorkspace({
                     setMessage("");
                   }}
                 >
-                  <Sparkles size={15} aria-hidden="true" /> Auto-generate plan
+                  <Sparkles size={15} aria-hidden="true" /> Suggest a plan for this day
                 </button>
                 <button className="btn btn-secondary" onClick={() => onPick({ date: day.date, goalId: goal.id })}>
                   + Add tasks manually

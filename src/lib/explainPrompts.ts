@@ -70,6 +70,10 @@ const COMMON = [
   'Finish every section you start; if the budget is tight, shorten the code and the recap rather than stopping mid-sentence.',
 ]
 
+/** One small table where it helps the learner compare; most lessons had none and read as walls of text. */
+const ONE_TABLE = 'At most one small Markdown table (3–6 rows), only to compare options or list properties side by side.'
+const GLANCE = { after: '## Common mistakes', sections: ['## At a glance', '(One small Markdown table that compares this with the closest alternative, or lists its key properties: 3–6 rows, 2–3 columns, with a header row.)'] }
+
 const INTERVIEW_QUESTIONS_TITLE = /^(.+?)\s+interview questions$/i
 const QUESTION_TITLE = /^(what|why|where|when|how|which)\b.*\?$/i
 
@@ -202,8 +206,11 @@ export function buildExplainPrompt(input: ExplainInput): { system: string; user:
     concept: {
       persona: 'You are a patient senior engineer teaching a junior developer who is preparing for interviews.',
       code: [`## Example in ${input.language.split(',')[0].trim()}`, '(One fenced code block with the language tag and comments, then a 3–4 line walkthrough.)'],
-      extras: [],
-      rules: ['No tables.'],
+      extras: [
+        { after: '## How it works', sections: ['## Picture it', '(One ```mermaid diagram that shows the idea or the steps above: flowchart LR, flowchart TD, sequenceDiagram or stateDiagram-v2, whichever fits. Then one sentence on how to read it.)'] },
+        GLANCE,
+      ],
+      rules: [...MERMAID_RULES, 'Tables: only the one in "At a glance".'],
       suffix: input.language,
     },
     react: {
@@ -213,7 +220,7 @@ export function buildExplainPrompt(input: ExplainInput): { system: string; user:
         { after: '## How it works', sections: ['## How React handles it under the hood', '(Rendering, reconciliation, or the Next.js server/client boundary as it applies. 3–5 bullets.)'] },
         { after: '## Example component', sections: ['## Performance and pitfalls', '(Re-renders, stale closures, hook rules, hydration or caching issues relevant here, each with the fix.)'] },
       ],
-      rules: ['All code is TypeScript with React (TSX). Use function components and hooks; App Router conventions for Next.js. No class components.', 'No tables.'],
+      rules: ['All code is TypeScript with React (TSX). Use function components and hooks; App Router conventions for Next.js. No class components.', ONE_TABLE],
       suffix: 'TSX',
     },
     node: {
@@ -223,7 +230,7 @@ export function buildExplainPrompt(input: ExplainInput): { system: string; user:
         { after: '## How it works', sections: ['## Request flow', '(One ```mermaid sequenceDiagram showing the path of a request through the pieces involved, then 2–3 bullets.)'] },
         { after: '## Example in TypeScript', sections: ['## Production concerns', '(Error handling, validation, security, observability and scaling notes specific to this topic. Bullets.)'] },
       ],
-      rules: [...MERMAID_RULES, 'All code is TypeScript running on Node.js. No tables.'],
+      rules: [...MERMAID_RULES, 'All code is TypeScript running on Node.js.', ONE_TABLE],
       suffix: 'TypeScript',
     },
     sql: {
@@ -240,7 +247,7 @@ export function buildExplainPrompt(input: ExplainInput): { system: string; user:
         { after: '## How it works', sections: ['## Workflow diagram', '(One ```mermaid flowchart LR of the pipeline, deployment or request path involved, then 2 bullets.)'] },
         { after: '## Hands-on', sections: ['## Troubleshooting and failure modes', '(What breaks in practice, how to diagnose it, and the fix. Bullets.)', '## Security considerations', '(Least privilege, secrets, image hygiene or network exposure as relevant. Bullets.)'] },
       ],
-      rules: [...MERMAID_RULES, 'Use real tool names and flags. No tables.'],
+      rules: [...MERMAID_RULES, 'Use real tool names and flags.', ONE_TABLE],
       suffix: 'shell and YAML',
     },
     cs: {
@@ -250,7 +257,7 @@ export function buildExplainPrompt(input: ExplainInput): { system: string; user:
         { after: '## How it works', sections: ['## Mental model diagram', '(One ```mermaid diagram: flowchart or sequenceDiagram or stateDiagram-v2, whichever fits, then 2 bullets.)'] },
         { after: '## Worked trace', sections: ['## Numbers to remember', '(Bullets: the latencies, sizes, limits or defaults an interviewer expects you to know, with units.)'] },
       ],
-      rules: [...MERMAID_RULES, 'Prefer diagrams and traces over code. No tables.'],
+      rules: [...MERMAID_RULES, 'Prefer diagrams and traces over code.', ONE_TABLE],
       suffix: 'CS',
     },
     data: {
@@ -282,7 +289,7 @@ export function buildExplainPrompt(input: ExplainInput): { system: string; user:
         { after: '## How it works', sections: ['## Notation and definitions', '(Each symbol on its own bullet in plain text, e.g. w · x means the dot product.)'] },
         { after: '## Worked example', sections: ['## Where it shows up in ML', '(2–3 bullets naming the algorithm or layer that uses this and how.)'] },
       ],
-      rules: ['Write formulas in plain text or simple ASCII (no LaTeX). Keep numbers small. No tables.'],
+      rules: ['Write formulas in plain text or simple ASCII (no LaTeX). Keep numbers small.', ONE_TABLE],
       suffix: 'maths',
     },
     security: {
@@ -292,7 +299,7 @@ export function buildExplainPrompt(input: ExplainInput): { system: string; user:
         { after: '## How it works', sections: ['## Attack surface and threat model', '(Who attacks it, how, and what they gain. One ```mermaid flowchart of the attack path or the defence layers.)'] },
         { after: '## Hands-on', sections: ['## Controls and monitoring', '(Preventive, detective and corrective controls, and the log or alert that catches it. Bullets.)'] },
       ],
-      rules: [...MERMAID_RULES, 'Stay defensive: no operational exploit payloads against third parties; use safe lab targets (OWASP Juice Shop, DVWA, local containers). No tables.'],
+      rules: [...MERMAID_RULES, 'Stay defensive: no operational exploit payloads against third parties; use safe lab targets (OWASP Juice Shop, DVWA, local containers).', ONE_TABLE],
       suffix: 'security',
     },
   }
@@ -329,8 +336,9 @@ function diagramType(code: string, mode: ExplainMode): ExtractedDiagram['type'] 
 }
 
 /**
- * Pulls ```mermaid fences out of the markdown so they can live in the Diagrams
- * tab (which renders them), leaving a pointer in the note where each one was.
+ * Finds the ```mermaid fences in a lesson so editable copies can go to the Diagrams tab.
+ * The returned markdown has each diagram replaced by a pointer; lessons now keep the
+ * diagrams in place and only use the list.
  */
 export function extractMermaidBlocks(markdown: string, mode: ExplainMode): { markdown: string; diagrams: ExtractedDiagram[] } {
   const diagrams: ExtractedDiagram[] = []
