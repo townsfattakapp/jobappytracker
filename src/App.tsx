@@ -84,7 +84,7 @@ import Paywall from './components/Paywall'
 import AuthGateScreen from './components/AuthGateScreen'
 import GoalCurriculumEditor from './components/GoalCurriculumEditor'
 import { BILLING_CHANGED_EVENT, fetchBillingState, type BillingState } from './lib/billing/client'
-import { BILLING_REQUIRED_EVENT } from './lib/aiGatewayClient'
+import { BILLING_REQUIRED_EVENT, invalidateAiStatus } from './lib/aiGatewayClient'
 import { CODE_LANGUAGES, CODE_LANGUAGE_EVENT, getCodeLanguage, setCodeLanguage } from './lib/preferences'
 import { setPersonalTracks } from './lib/curriculum/registry'
 import { fillRoadmap, scheduleTrackIntoRoadmap } from './lib/roadmapGenerator'
@@ -141,6 +141,14 @@ function sortApplications(
 }
 
 /** Signed-in free users can explore all modules with smart taste limits; Pro features inside each workspace open the upgrade modal. */
+/** Views a link may open directly with ?view= (the home page's "Try a free mock interview" uses mock). */
+const DEEP_LINK_VIEWS: ViewMode[] = ['referrals', 'mock']
+function deepLinkView(): ViewMode | null {
+  if (typeof window === 'undefined') return null
+  const v = new URLSearchParams(window.location.search).get('view') as ViewMode | null
+  return v && DEEP_LINK_VIEWS.includes(v) ? v : null
+}
+
 const FREE_VIEWS: ViewMode[] = ['home', 'today', 'roadmap', 'tracks', 'topicWorkspace', 'dsa', 'systemDesign', 'labs', 'mock', 'prepKit', 'jobs', 'jobDetail', 'resume', 'dashboard', 'board', 'list', 'referrals', 'settings']
 
 const HEADER_COPY: Partial<Record<ViewMode, { title: string; subtitle: string }>> = {
@@ -154,7 +162,6 @@ const HEADER_COPY: Partial<Record<ViewMode, { title: string; subtitle: string }>
   jobs: { title: 'Explore Jobs', subtitle: 'Openings matching tech and product engineering tracks, ranked by your preferences with verified direct links.' },
   resume: { title: 'Resume & ATS Scanner', subtitle: 'Analyze resume versions, identify missing ATS keywords, and tailor bullets to any job.' },
   referrals: { title: 'Vetted Referral Network', subtitle: 'Connect with verified employees who test and screen your qualifications end-to-end before submitting an internal endorsement.' },
-  mock: { title: 'AI Mock Interviews', subtitle: 'Realistic role-adapted interviews with voice, real-time critique, and retry drills.' },
   tracks: { title: 'Engineering Curriculum', subtitle: 'Explore 157 structured engineering tracks across 12 disciplines from zero.' },
 }
 
@@ -689,6 +696,8 @@ export default function App() {
   const handleSignedIn = (next: AppUser) => {
     setCloudHydrated(false)
     setUser(next)
+    // Anything that asked for AI status while signed out (a deep-linked workspace under the sign-in screen) asks again.
+    invalidateAiStatus()
     setAuthModalOpen(false)
     try {
       const nextPath = sessionStorage.getItem('prep-next')
@@ -702,8 +711,8 @@ export default function App() {
   useEffect(() => {
     if (!user || homeLanded.current) return
     homeLanded.current = true
-    // A deep link (email → /app?view=referrals) wins over the once-per-session landing on Home.
-    setViewState(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'referrals' ? 'referrals' : 'home')
+    // A deep link (email → /app?view=referrals, home page → /app?view=mock) wins over the once-per-session landing on Home.
+    setViewState(deepLinkView() ?? 'home')
     // A mock interview in progress survives a refresh: restore the room instead of landing on Home.
     void readActiveMock()?.then((saved) => {
       if (!saved) return
@@ -726,7 +735,8 @@ export default function App() {
     if (modeParam === 'signup' || modeParam === 'signin') {
       setAuthMode(modeParam)
     }
-    if (params.get('view') === 'referrals') setView('referrals')
+    const linked = deepLinkView()
+    if (linked) setView(linked)
     // Same-origin continuation after sign-in (the referrer portal sends people here with ?next=/referrer).
     const next = params.get('next')
     if (next && /^\/[a-z0-9/?=&%._-]*$/i.test(next) && !next.startsWith('//')) {
@@ -2016,6 +2026,7 @@ export default function App() {
           initialPlanId={intendedPlan}
           onPurchased={(entitlement) => {
             setBilling((b) => (b ? { ...b, entitlement } : b))
+            invalidateAiStatus()
             setPaywallForced(false)
             setIntendedPlan(null)
             try { sessionStorage.removeItem('prep-intended-plan') } catch { }

@@ -13,6 +13,8 @@ import { MARKETING_STATS } from '../../data/marketingCurriculum'
 import './landing.css'
 
 const SIGNUP = '/app?mode=signup'
+/** Straight into Mock Interviews after signing up: the free round is the first thing a visitor is promised. */
+const TRY_ROUND = '/app?mode=signup&view=mock'
 
 const STEPS = [
   {
@@ -198,7 +200,7 @@ export default function Landing() {
             <a href="/app?mode=signin" className="lp-link">
               Sign in
             </a>
-            <a href={SIGNUP} className="btn btn-primary btn-sm lp-nav-cta">
+            <a href={TRY_ROUND} className="btn btn-primary btn-sm lp-nav-cta">
               Try it free
             </a>
           </div>
@@ -216,7 +218,7 @@ export default function Landing() {
                 a scorecard that tells you exactly what to fix.
               </p>
               <div className="lp-cta-row">
-                <a href={SIGNUP} className="btn btn-primary lp-cta">
+                <a href={TRY_ROUND} className="btn btn-primary lp-cta">
                   Try a free mock interview <ArrowRight size={16} aria-hidden="true" />
                 </a>
                 <a href="#pricing" className="lp-secondary-link">
@@ -270,7 +272,7 @@ export default function Landing() {
                     <h3>{step.title}</h3>
                     <p>{step.body}</p>
                     {i === STEPS.length - 1 && (
-                      <a href={SIGNUP} className="lp-text-cta">
+                      <a href={TRY_ROUND} className="lp-text-cta">
                         Try one free <ArrowRight size={14} aria-hidden="true" />
                       </a>
                     )}
@@ -372,7 +374,7 @@ export default function Landing() {
                 <p>Twenty minutes, a real clock and an honest scorecard. Free, and no card needed.</p>
               </div>
               <div className="lp-final-actions">
-                <a href={SIGNUP} className="btn btn-primary lp-cta">
+                <a href={TRY_ROUND} className="btn btn-primary lp-cta">
                   Try a free mock interview
                 </a>
               </div>

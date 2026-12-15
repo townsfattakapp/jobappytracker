@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AI_SETUP_HINT, getAiStatus, type AiStatus } from './lib/aiGatewayClient'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AI_SETUP_HINT, AI_STATUS_EVENT, getAiStatus, type AiStatus } from './lib/aiGatewayClient'
 import type { MockInterviewSummary } from './types'
 import { DURATIONS, interviewerTitle, LEVELS, PERSONAS, personaById, type Duration, type InterviewSetup, type Level } from './lib/interview/config'
 import { useInterviewRounds, useRoundById } from './lib/interview/hooks'
@@ -115,11 +115,16 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
 
   useEffect(() => {
     let cancelled = false
-    getAiStatus(true).then((status) => {
-      if (!cancelled) setAiStatus(status)
-    })
+    const load = () =>
+      getAiStatus(true).then((status) => {
+        if (!cancelled) setAiStatus(status)
+      })
+    void load()
+    // Sign-in, a purchase or a saved key changes what AI can do; the client announces it with this event.
+    window.addEventListener(AI_STATUS_EVENT, load)
     return () => {
       cancelled = true
+      window.removeEventListener(AI_STATUS_EVENT, load)
     }
   }, [])
 
@@ -134,6 +139,14 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
     setLevel(FREE_LEVEL)
     setMinutes(FREE_MINUTES)
   }
+  // A free account that has never set up a round starts on the free setup, so its first button starts a round.
+  const freeDefaulted = useRef(false)
+  useEffect(() => {
+    if (isPro || freeDefaulted.current || saved.level || saved.minutes) return
+    freeDefaulted.current = true
+    setLevel(FREE_LEVEL)
+    setMinutes(FREE_MINUTES)
+  }, [isPro, saved.level, saved.minutes])
 
   const start = () => {
     if (!isPro && (isProRound || !freeRoundLeft)) {
@@ -213,16 +226,20 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
         <h1 className="text-2xl font-display font-bold text-foreground">Mock interviews</h1>
         <p className="text-muted-foreground max-w-xl">Practise one round at a time. Think out loud, work through follow-ups, and leave with specific feedback for your next interview.</p>
         <div className="iv-hero-meta"><span><Clock3 size={14} />20–60 minutes</span><span><Code2 size={14} />Code, design, or conversation</span><span><Check size={14} />Personal scorecard</span></div>
-        {!isPro && aiStatus && (
+        {!isPro && aiStatus?.signedIn && (
           <div className="iv-free-note" role="status">
             {freeRoundLeft ? (
               <>
                 <span>
                   <strong>Your free round is ready.</strong> Any round below at Easy level, {FREE_MINUTES} minutes, with a full scorecard at the end. One a day on the free plan.
                 </span>
-                {isProRound && (
+                {isProRound ? (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={useFreeSetup}>
                     Use free setup
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-primary btn-sm inline-flex items-center gap-1.5" onClick={start}>
+                    Start free {round.label} round <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 )}
               </>
