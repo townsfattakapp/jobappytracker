@@ -10,7 +10,8 @@ async function main() {
   await page.evaluate(() => localStorage.clear())
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByRole('button', { name: /Continue offline/i }).click()
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  await page.getByRole('button', { name: 'My applications', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Stats', exact: true }).click()
 
   // First paste creates Notion.
   await page.getByRole('button', { name: 'Paste email' }).click()
@@ -36,7 +37,8 @@ async function main() {
   await page.getByText(/Added Stripe/i).waitFor()
   console.log('✓ Shortlisted email creates Stripe')
 
-  await page.getByRole('button', { name: 'Applications', exact: true }).click()
+  await page.getByRole('button', { name: 'My applications', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
   const stripe = page.locator('.app-row').filter({ hasText: 'Stripe' }).first()
   if ((await stripe.locator('select').inputValue()) !== 'Interview') throw new Error('Stripe should be in Interview')
   const notion = page.locator('.app-row').filter({ hasText: 'Notion' }).first()

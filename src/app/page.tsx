@@ -3,19 +3,19 @@ import Landing from '../components/marketing/Landing'
 import { HomepageJsonLd } from '../components/seo/JsonLd'
 
 export const metadata: Metadata = {
-  title: 'Prep by EVOLW — 150+ Engineering Tracks, Interview Prep & Career Roadmaps',
+  title: 'Prep by EVOLW: mock interviews for software engineers',
   description:
-    '157 structured engineering tracks across 12 disciplines: Generative AI, Full-Stack, Backend, Mobile, Cloud, DevOps, Cybersecurity, Data Science, Systems & DSA. Explanations from zero in the language you code in, runnable worked examples, interactive system design, AI mock interviews, and your job hunt in one tab. Passes from ₹299 for 90 days, no subscription.',
+    'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
   alternates: {
     canonical: '/',
   },
   openGraph: {
-    title: 'Prep by EVOLW — 150+ Engineering Tracks & Career Roadmaps',
+    title: 'Prep by EVOLW: mock interviews for software engineers',
     description:
-      'Stop collecting resources. Start finishing them. 157 engineering tracks, 20 career path blueprints, 7,000+ topics, and AI mock interviews. Passes from ₹299, no subscription.',
+      'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
     type: 'website',
     url: '/',
-    images: [{ url: '/screens/today.jpg', width: 1440, height: 900, alt: 'Prep: your action plan for today' }],
+    images: [{ url: '/screens/og-interview.jpg', width: 1800, height: 945, alt: 'A mock coding interview in Prep: the interviewer’s question beside a Java solution in the editor' }],
   },
 }
 

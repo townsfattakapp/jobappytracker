@@ -338,7 +338,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
             {TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="job-tab" onClick={() => setTab(t.id)}>
                 {t.label}
-                {t.feature && user && !can(t.feature) && <span className="job-tab-badge">Pro</span>}
+                {t.feature && user && !can(t.feature) && <span className="job-tab-badge"><span aria-hidden="true">Pass</span><span className="sr-only"> (needs a pass)</span></span>}
               </button>
             ))}
           </div>
@@ -444,7 +444,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
                 {curriculum.careerPathTitles.length ? `Based on the ${curriculum.careerPathTitles.join(' and ')} path${curriculum.careerPathTitles.length > 1 ? 's' : ''} and the skills above.` : 'Based on the skills the listing names.'} Progress comes from your roadmap and learning workspaces on this device.
               </p>
               {curriculum.tracks.length === 0 ? (
-                <p className="text-sm mt-3">No JobAppy track maps to this listing yet.</p>
+                <p className="text-sm mt-3">No learning track matches this listing yet.</p>
               ) : (locked('jobs.curriculumGaps', 'Curriculum gap analysis', 'See which of these tracks you have covered, are learning or have not started, and add the gaps to your learning plan in one step.') ?? null) ? (
                 <>
                   <div className="job-track-list">
@@ -664,7 +664,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
                 <div className="mt-3">
                   <p className="job-section-sub">Adds this opening to your existing tracker (Wishlist) with the official application link and a reference to this listing{resumeAnalysis ? ' and your resume analysis' : ''}.</p>
                   <button type="button" className="btn btn-primary btn-sm mt-3" onClick={() => onAddToTracker(job, resumeAnalysis?.id ?? null)}>
-                    Add to Application Tracker
+                    Add to My applications
                   </button>
                 </div>
               )}
@@ -676,7 +676,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
           <div className="jobs-panel">
             <div className="jobs-panel-title">{viaAggregator ? 'Open the original listing' : 'Apply on the official page'}</div>
             <p className="jobs-panel-sub">
-              {viaAggregator ? `This listing was found through Adzuna, a licensed job aggregator, because ${job.company.name} publishes only on a portal without a feed. The button goes through Adzuna to the employer's own posting; the description here is Adzuna's summary.` : `Applications go through ${job.company.name}, never through JobAppy.`}
+              {viaAggregator ? `This listing was found through Adzuna, a licensed job aggregator, because ${job.company.name} publishes only on a portal without a feed. The button goes through Adzuna to the employer's own posting; the description here is Adzuna's summary.` : `Applications go through ${job.company.name}, never through Prep.`}
             </p>
             <a href={job.applyUrl} target="_blank" rel="noreferrer noopener" className="btn btn-primary w-full mt-3">
               {viaAggregator ? 'Open listing via Adzuna' : `Apply at ${hostOf(job.applyUrl)}`}
@@ -687,7 +687,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
               </p>
             ) : (
               <button type="button" className="btn btn-ghost w-full mt-2" onClick={() => onAddToTracker(job, resumeAnalysis?.id ?? null)}>
-                Add to Application Tracker
+                Add to My applications
               </button>
             )}
           </div>
@@ -696,7 +696,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
             <dl className="mt-2 flex flex-col gap-2">
               <div>
                 <dt className="job-fact-label">Listed by</dt>
-                <dd className="text-sm font-medium">{job.source ? `${job.source.name} · ${labelOf(SOURCE_TYPES, job.source.type)}` : 'Added by the JobAppy team'}</dd>
+                <dd className="text-sm font-medium">{job.source ? `${job.source.name} · ${labelOf(SOURCE_TYPES, job.source.type)}` : 'Added by the Prep team'}</dd>
               </div>
               <div>
                 <dt className="job-fact-label">Original link</dt>
@@ -739,7 +739,7 @@ export default function JobDetail({ onOpenReferrals, jobId, user, features, goal
                 </button>
               </>
             ) : !can('jobs.personalizedFeed') ? (
-              <p className="jobs-panel-sub">Ranking reasons are part of the Prep Pro personalised feed.</p>
+              <p className="jobs-panel-sub">Ranking reasons are part of the personalised feed that comes with a pass.</p>
             ) : !job.relevance ? (
               <p className="jobs-panel-sub">Set your job preferences on the Jobs page to get a fit breakdown here.</p>
             ) : positives.length === 0 && negatives.length === 0 ? (

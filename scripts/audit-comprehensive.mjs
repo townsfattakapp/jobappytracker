@@ -204,10 +204,10 @@ async function main() {
 
       // Check Learner Views Navigation
       const navViews = [
-        { name: 'Roadmap', clickTarget: 'Goals & Roadmap', fallbackBtn: '🗺️' },
+        { name: 'Roadmap', clickTarget: 'My study plan', fallbackBtn: '🗺️' },
         { name: 'Tracks', clickTarget: 'Explore', fallbackBtn: 'Curriculum' },
-        { name: 'Jobs', clickTarget: 'Job Discovery', fallbackBtn: '🚀' },
-        { name: 'Mock', clickTarget: 'Mock Interviews', fallbackBtn: '💻' },
+        { name: 'Jobs', clickTarget: 'Find jobs', fallbackBtn: '🚀' },
+        { name: 'Mock', clickTarget: 'Mock interviews', fallbackBtn: '💻' },
         { name: 'Settings', clickTarget: 'Settings', fallbackBtn: '⚙️' },
       ];
 

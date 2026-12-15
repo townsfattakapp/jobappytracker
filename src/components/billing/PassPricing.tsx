@@ -10,10 +10,11 @@ import { completeFixtureCheckout, fetchPlans, startCheckout } from '../../lib/bi
 
 /** What an account gets without paying; kept in one place so the home page, /pricing and the paywall say the same thing. */
 export const FREE_INCLUDES = [
-  'Job Discovery with a sample of live openings and the companies hiring',
+  'One mock interview a day at Easy level, 20 minutes, with a scorecard',
+  'A sample of live openings and the companies hiring',
+  'Application tracker with follow-up reminders',
   'Resume versions, kept privately in your account',
-  'Application tracker, follow-up reminders and the general curriculum browser',
-  'One short general mock interview a day',
+  'Browse every learning track and its topics',
 ]
 
 /**
@@ -155,7 +156,7 @@ export default function PassPricing() {
       )}
       <div className="pass-pricing-grid">
         <section className="pass-pricing-card" aria-labelledby="included-title" id="included">
-          <h2 id="included-title">Every Prep Pro pass includes</h2>
+          <h2 id="included-title">Every pass includes</h2>
           <ul className="space-y-2.5 text-sm">
             {PLAN_FEATURES.map((f) => (
               <li key={f} className="flex items-start gap-2.5">

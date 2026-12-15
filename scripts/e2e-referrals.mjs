@@ -69,7 +69,7 @@ async function signUp(page, email, inviteLink) {
   }
   await page.reload({ waitUntil: 'networkidle' })
   await waitForSession(page)
-  const skip = page.getByRole('button', { name: 'Skip setup for now' })
+  const skip = page.getByRole('button', { name: /look around first/ })
   if (await skip.count()) await skip.click()
 }
 async function signIn(page, email) {
@@ -84,14 +84,14 @@ async function signIn(page, email) {
 }
 const userId = async (email) => (await pool.query('SELECT id FROM users WHERE email = $1', [email])).rows[0].id
 async function openJob(page, companyName, title = 'Backend Engineer') {
-  await page.getByRole('button', { name: 'Job Discovery', exact: true }).click()
+  await page.getByRole('button', { name: 'Find jobs', exact: true }).click()
   await page.getByRole('heading', { name: 'Job discovery' }).waitFor()
   await page.getByLabel('Search jobs').fill(companyName)
   await page.getByRole('button', { name: `${title} at ${companyName}` }).first().click()
   await page.getByRole('heading', { name: title }).waitFor()
 }
 async function uploadResume(page) {
-  await page.getByRole('button', { name: 'Resume', exact: true }).click()
+  await page.getByRole('button', { name: 'Resume check', exact: true }).click()
   await page.locator('input[type="file"][aria-label="Resume file"]').setInputFiles({ name: 'asha-resume.pdf', mimeType: 'application/pdf', buffer: minimalPdf(RESUME_LINES) })
   await page.getByText(/asha-resume/).first().waitFor({ timeout: 30000 })
 }
@@ -286,9 +286,10 @@ try {
   await learner.getByRole('button', { name: new RegExp(nimbus.name) }).first().click()
   await learner.getByText('Referral submitted', { exact: true }).first().waitFor()
   await learner.getByText(/not an interview/).first().waitFor()
-  await learner.getByRole('button', { name: /Add to Application Tracker/ }).click()
+  await learner.getByRole('button', { name: /Add to My applications/ }).click()
   await learner.getByText('Tracked with source “Referral”').waitFor()
-  await learner.getByRole('button', { name: 'Applications', exact: true }).click()
+  await learner.getByRole('button', { name: 'My applications', exact: true }).first().click()
+  await learner.getByRole('button', { name: 'Table', exact: true }).click()
   await learner.getByText(nimbus.name).first().waitFor()
   // The tracker document is persisted a moment after the state change; poll for the row.
   let state = { applications: [] }

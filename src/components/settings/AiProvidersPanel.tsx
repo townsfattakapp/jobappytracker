@@ -29,12 +29,12 @@ export const PROVIDER_META: Record<
     consoleUrl: 'https://console.groq.com/keys',
     models: 'GPT-OSS 120B · Qwen3 · Llama 3.3 70B',
     blurb: 'Very fast answers on a free tier. Good for DSA hints, code reviews and mock interviews.',
-    freeTier: 'Free tier with daily token limits per account; add keys from more than one account and JobAppy switches automatically when one runs out.',
+    freeTier: 'Free tier with daily token limits per account; add keys from more than one account and Prep switches automatically when one runs out.',
     keyPrefix: 'gsk_',
     steps: [
       'Open console.groq.com and sign in (Google or GitHub works). No card is needed for the free tier.',
       'In the left menu choose "API Keys", then "Create API Key".',
-      'Give it a name such as "JobAppy" and click Submit.',
+      'Give it a name such as "Prep" and click Submit.',
       'Copy the key that starts with gsk_ right away; Groq shows it only once.',
       'Paste it below and press Save & verify. To add a second account\'s key, repeat with that account and press Add another key.',
     ],
@@ -158,7 +158,7 @@ export default function AiProvidersPanel({ user, onSignIn, onToast }: { user: Ap
 
   const save = async () => {
     setError(null)
-    if (switching && !window.confirm(`Switch from ${PROVIDER_META[savedProvider!].label} to ${meta.label}? Your ${PROVIDER_META[savedProvider!].label} key${keys.length > 1 ? 's' : ''} will be removed; JobAppy uses one provider per account.`)) return
+    if (switching && !window.confirm(`Switch from ${PROVIDER_META[savedProvider!].label} to ${meta.label}? Your ${PROVIDER_META[savedProvider!].label} key${keys.length > 1 ? 's' : ''} will be removed; Prep uses one provider per account.`)) return
     setBusy(true)
     try {
       const res = await fetch('/api/ai/key', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, key: draft, label: label.trim() || null }) })
@@ -298,7 +298,7 @@ export default function AiProvidersPanel({ user, onSignIn, onToast }: { user: Ap
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-foreground">How to get a {meta.label} API key</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Takes about two minutes. The key is created in your own {meta.label} account; JobAppy never sees your password.</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Takes about two minutes. The key is created in your own {meta.label} account; Prep never sees your password.</p>
               </div>
               <div className="flex items-center gap-2">
                 <a href={meta.consoleUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm text-primary">
@@ -318,7 +318,7 @@ export default function AiProvidersPanel({ user, onSignIn, onToast }: { user: Ap
             )}
             {provider === 'groq' && (
               <p className="text-xs text-muted-foreground rounded-lg border border-border/60 bg-muted/30 p-3">
-                Free-tier limits are per Groq account. If you hit them, create a key in a second Groq account (another Google or GitHub login) and add it here as well: JobAppy tries your keys in order and switches to the next one as soon as one answers &ldquo;rate limited&rdquo;, then comes back to it when the cooldown ends. Up to {maxKeys} keys.
+                Free-tier limits are per Groq account. If you hit them, create a key in a second Groq account (another Google or GitHub login) and add it here as well: Prep tries your keys in order and switches to the next one as soon as one answers &ldquo;rate limited&rdquo;, then comes back to it when the cooldown ends. Up to {maxKeys} keys.
               </p>
             )}
           </section>

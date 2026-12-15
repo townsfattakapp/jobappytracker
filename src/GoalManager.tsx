@@ -96,6 +96,8 @@ export default function GoalManager({ goal, customTracks, onCustomTracksChange, 
   const [previewRoadmap, setPreviewRoadmap] = useState<RoadmapDay[] | null>(null)
   const [generating, setGenerating] = useState(false)
   const [created, setCreated] = useState<Goal | null>(null)
+  /** Bumped by the quick fixes on the review step so the preview is rebuilt. */
+  const [planVersion, setPlanVersion] = useState(0)
 
   const restDays = useMemo(() => [0, 1, 2, 3, 4, 5, 6].filter((d) => !studyDays.includes(d)), [studyDays])
 
@@ -175,7 +177,7 @@ export default function GoalManager({ goal, customTracks, onCustomTracksChange, 
       setGenerating(false)
     }, 30)
     return () => window.clearTimeout(handle)
-  }, [step])
+  }, [step, planVersion])
 
   const summary = previewRoadmap ? summarizeRoadmap(prepareGoal(), previewRoadmap, curriculum.tracks) : null
 
@@ -533,6 +535,37 @@ export default function GoalManager({ goal, customTracks, onCustomTracksChange, 
             )}
             {languages.length > 0 && <Row label="Languages" value={languages.join(', ')} />}
           </div>
+          {summary && !generating && summary.topicsCovered < summary.topicsTotal && (() => {
+            const core = selectedTracks.filter((t) => t.priority === 'High')
+            const coreEffort = core.length && core.length < selectedTracks.length ? estimateDays({ hoursPerDay, restDays, knownTopicIds, tracks: core }, curriculum.tracks) : null
+            const moreHours = Math.min(8, hoursPerDay + 1)
+            const moreEffort = moreHours > hoursPerDay ? estimateDays({ hoursPerDay: moreHours, restDays, knownTopicIds, tracks: selectedTracks }, curriculum.tracks) : null
+            const days = (n: number) => (Number.isFinite(n) ? `about ${n} days` : 'open-ended')
+            return (
+              <div className="plan-fix" role="group" aria-label="Ways to make the plan fit">
+                <p className="font-semibold">This plan is bigger than the time you have. One click fixes it:</p>
+                <div className="plan-fix-options">
+                  {coreEffort && (
+                    <button type="button" onClick={() => { setSelectedTracks(core.map((t, i) => ({ ...t, order: i }))); setPlanVersion((v) => v + 1) }}>
+                      <strong>Keep only the {core.length} core tracks</strong>
+                      <span>{coreEffort.topics} topics, {days(coreEffort.days)} at {hoursPerDay} h a day</span>
+                    </button>
+                  )}
+                  {moreEffort && (
+                    <button type="button" onClick={() => { setHoursPerDay(moreHours); setPlanVersion((v) => v + 1) }}>
+                      <strong>Study {moreHours} hours a day</strong>
+                      <span>All {moreEffort.topics} topics, {days(moreEffort.days)}</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setStep(3)}>
+                    <strong>Choose topics myself</strong>
+                    <span>Drop topics you know or do not need</span>
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">Or keep it as it is: topics that do not fit wait for a later plan.</p>
+              </div>
+            )
+          })()}
 
           <button type="button" className="btn btn-ghost btn-sm mb-4" onClick={() => setStep(3)}>Edit topics or schedule</button>
           <h3 className="font-semibold mb-2">What you will learn, in order</h3>

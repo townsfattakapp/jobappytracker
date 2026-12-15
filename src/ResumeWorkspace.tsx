@@ -141,7 +141,7 @@ export default function ResumeWorkspace({ user, features, onSignIn, onUpgrade, o
   if (!user) {
     return (
       <div className="jobs-empty">
-        <div className="jobs-empty-title">Sign in to keep your resume in JobAppy</div>
+        <div className="jobs-empty-title">Sign in to keep your resume in Prep</div>
         <p className="jobs-empty-text">Your resume stays private to your account and is only used when you run an analysis.</p>
         <button type="button" className="btn btn-primary btn-sm mt-4" onClick={onSignIn}>
           Sign in
@@ -195,7 +195,7 @@ export default function ResumeWorkspace({ user, features, onSignIn, onUpgrade, o
         {selected && (
           <section className="job-section" aria-labelledby="resume-profile">
             <h3 id="resume-profile" className="job-section-title">
-              What JobAppy read from “{selected.title}” <span className="job-personal-label">From your resume</span>
+              What Prep read from “{selected.title}” <span className="job-personal-label">From your resume</span>
             </h3>
             <p className="job-section-sub">Extracted by rules, not a model. Anything that could not be read is listed as unknown rather than guessed.</p>
             {selected.warnings.length > 0 && (
@@ -218,7 +218,7 @@ export default function ResumeWorkspace({ user, features, onSignIn, onUpgrade, o
             <h3 id="resume-compare" className="job-section-title">
               Compare with an opening <span className="job-personal-label">Personal to you</span>
             </h3>
-            <p className="job-section-sub">Pick any opening from Job Discovery and compare {selected ? `“${selected.title}”` : 'the selected version'} with its requirements: demonstrated skills with resume evidence, missing or weak evidence, experience and project relevance, and grounded suggestions. The resume never leaves your account.</p>
+            <p className="job-section-sub">Pick any opening from Find jobs and compare {selected ? `“${selected.title}”` : 'the selected version'} with its requirements: demonstrated skills with resume evidence, missing or weak evidence, experience and project relevance, and grounded suggestions. The resume never leaves your account.</p>
             {!can('jobs.resumeAnalysis') ? (
               <LockedFeature title="Resume vs job description" description="Compare any resume version with any opening: evidence-based skill alignment, gaps mapped to the curriculum and improvement suggestions." onUpgrade={onUpgrade} signedIn compact />
             ) : (
@@ -340,9 +340,9 @@ export default function ResumeWorkspace({ user, features, onSignIn, onUpgrade, o
         </div>
         <div className="jobs-panel">
           <div className="jobs-panel-title">Use it on a job</div>
-          <p className="jobs-panel-sub">Compare any version with any opening below, or open an opening in Job Discovery and choose “Analyze resume for this job”.</p>
+          <p className="jobs-panel-sub">Compare any version with any opening below, or open an opening in Find jobs and choose “Analyze resume for this job”.</p>
           <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={onOpenJobs}>
-            Go to Job Discovery
+            Go to Find jobs
           </button>
         </div>
       </aside>

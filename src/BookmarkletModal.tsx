@@ -37,10 +37,10 @@ export default function BookmarkletModal({ open, onClose }: BookmarkletModalProp
         <div className="flex items-start justify-between mb-4">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-              Bookmarklet Import
+              Save jobs from any site
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Import jobs from anywhere with a single click.
+              Add a button to your browser once. On any job posting, click it and the job is added to your applications.
             </p>
           </div>
           <button type="button" className="btn btn-ghost" onClick={onClose}>

@@ -26,7 +26,7 @@ const open = async (create) => {
     await page.reload({ waitUntil: 'networkidle' })
     await waitForSession(page)
   }
-  await page.getByRole('button', { name: 'DSA Practice', exact: true }).first().waitFor({ timeout: 20000 })
+  await page.getByRole('button', { name: 'Coding problems', exact: true }).first().waitFor({ timeout: 20000 })
   return page
 }
 
@@ -34,7 +34,7 @@ try {
   const a = await open(true)
   await a.getByRole('button', { name: 'Settings', exact: true }).first().click()
   await a.getByLabel('Preferred code language').selectOption('Python')
-  await a.getByRole('button', { name: 'DSA Practice', exact: true }).first().click()
+  await a.getByRole('button', { name: 'Coding problems', exact: true }).first().click()
   await a.getByText('Two Sum', { exact: true }).first().click()
   await a.locator('.monaco-editor .view-lines').waitFor({ timeout: 60000 })
   assert.equal(await a.getByLabel('Code language').inputValue(), 'python', 'editor follows the preference')
@@ -51,7 +51,7 @@ try {
   console.log('PASS: attempt code, approach and preference reached the cloud')
 
   const b = await open(false)
-  await b.getByRole('button', { name: 'DSA Practice', exact: true }).first().click()
+  await b.getByRole('button', { name: 'Coding problems', exact: true }).first().click()
   await b.getByText('Two Sum', { exact: true }).first().click()
   await b.getByText('synced from device A').first().waitFor({ timeout: 15000 })
   assert.equal(await b.getByText('Attempt details not on this device').count(), 0)

@@ -121,6 +121,51 @@ function fixtureReply(messages: AiMessage[], json: boolean): string {
   }
   if (/application-guidance/i.test(system)) return 'Fixture guidance: lead with the skills the analysis marks as demonstrated, address the missing requirements honestly by pointing at what you are learning, and apply after the resume checklist is done. Then network with one engineer on the team, follow up once after a week, and prepare the interview priorities in the order listed.'
   if (/Polish the wording/i.test(system)) return last
+  if (/Use exactly these H2 sections/i.test(system)) {
+    const topic = /"([^"]+)"/.exec(last)?.[1] ?? 'this topic'
+    return [
+      `## What is ${topic}?`,
+      `${topic} is a fixture lesson used in development. It stands in for the real lesson so the page can be checked without an AI key.`,
+      '',
+      '**Think of it like a recipe card: the same steps, in the same order, every time.**',
+      '',
+      '## How it works, step by step',
+      '1. Start with the simplest input.',
+      '2. Apply one rule at a time.',
+      '3. Check the result before moving on.',
+      '',
+      '## Picture it',
+      '```mermaid',
+      'flowchart LR',
+      '  Input["Input"] --> Rule["Apply the rule"]',
+      '  Rule --> Check{"Result correct?"}',
+      '  Check -->|yes| Done["Move on"]',
+      '  Check -->|no| Rule',
+      '```',
+      'Read it left to right: each pass applies the rule once and checks the result.',
+      '',
+      '## Example',
+      '```java',
+      'int total = 0;',
+      'for (int x : values) {',
+      '    total += x; // add one value at a time',
+      '}',
+      '```',
+      '',
+      '## Common mistakes',
+      '- Skipping the check → errors pile up → check after every step.',
+      '',
+      '## At a glance',
+      '| Approach | Time | Use it when |',
+      '|---|---|---|',
+      '| Step by step | O(n) | The input is small |',
+      '| All at once | O(1) per query | You repeat the work often |',
+      '',
+      '## Quick recap',
+      '- One rule at a time.',
+      '- Check every result.',
+    ].join('\n')
+  }
   if (json) return JSON.stringify({ fixture: true, summary: `Fixture response to: ${last.slice(0, 80)}`, note: 'deterministic fixture output' })
   return `Fixture response to: ${last.slice(0, 80)}`
 }

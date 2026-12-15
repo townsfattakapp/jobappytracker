@@ -1,7 +1,7 @@
 'use client'
 
-import { Check, ShieldCheck } from 'lucide-react'
-import { PLANS, type Plan } from '../lib/billing/plan'
+import { ShieldCheck } from 'lucide-react'
+import { PLAN_FIT, PLANS, type Plan } from '../lib/billing/plan'
 import { CURRENCY_INFO, type Currency, type PricedPlan } from '../lib/billing/currency'
 import { usePricing } from '../lib/billing/usePricing'
 
@@ -20,45 +20,10 @@ interface PlanCardsProps {
   hideSwitcher?: boolean
 }
 
-const PLAN_DETAILS: Record<
-  Plan['id'],
-  { title: string; subtitle: string; tag: string; highlights: string[] }
-> = {
-  quarter: {
-    title: 'Interview Sprint',
-    subtitle: 'Focused preparation for an upcoming 1–3 month interview loop.',
-    tag: '90-Day Pass',
-    highlights: [
-      'All 157 tracks & 6-language code runner',
-      'Unlimited voice AI mocks & scorecards',
-      'ATS resume surgery & 7-day war rooms',
-    ],
-  },
-  half: {
-    title: 'Career Switch',
-    subtitle: 'Complete DSA, system design & target-company prep from end to end.',
-    tag: 'Most Popular',
-    highlights: [
-      'Everything in Sprint for 6 full months',
-      'Deep HLD/LLD diagram studio & reviews',
-      'Priority job matching & Gmail sync',
-    ],
-  },
-  year: {
-    title: 'Annual Mastery',
-    subtitle: 'Lowest monthly cost for year-round upskilling and multiple job switches.',
-    tag: 'Lowest Monthly Rate',
-    highlights: [
-      'Full platform access for 365 days',
-      'Cover multiple hiring seasons safely',
-      'All upcoming tracks & drills included',
-    ],
-  },
-}
-
 /**
- * The three passes in the visitor's currency: the price paid, the regular
- * price struck through, the per-month equivalent and clear value framing.
+ * The three passes in the visitor's currency. Every pass unlocks the same
+ * features, so the cards compare only what differs: length, price, the
+ * monthly equivalent and who the length suits.
  */
 export default function PlanCards({
   onSelect,
@@ -104,69 +69,47 @@ export default function PlanCards({
           const priced = pricing.plans.find((p) => p.id === plan.id) ?? pricing.plans[0]
           const label = ctaLabel ? ctaLabel(plan, priced) : `Get ${plan.name}`
           const busy = busyPlanId === plan.id
-          const detail = PLAN_DETAILS[plan.id]
           const isPrimary = plan.id === featuredId
           const planHref = `${href}${href.includes('?') ? '&' : '?'}plan=${plan.id}`
+          const badge = selectedPlanId === plan.id ? 'Your choice' : plan.badge
 
           return (
             <div key={plan.id} className={`plan-card ${isPrimary ? 'is-featured' : ''}`}>
-              {isPrimary && (
-                <span className="plan-badge">
-                  {selectedPlanId === plan.id ? 'Selected' : detail.tag}
-                </span>
-              )}
               <div className="plan-head-row">
-                <div>
-                  <p className="plan-name">{plan.name}</p>
-                  <p className="plan-tier-title">{detail.title}</p>
-                </div>
-                {!isPrimary && <span className="plan-quiet-pill">{detail.tag}</span>}
+                <p className="plan-tier-title">{plan.name}</p>
+                {badge && <span className={isPrimary ? 'plan-badge' : 'plan-quiet-pill'}>{badge}</span>}
               </div>
-              {!compact && <p className="plan-subtitle">{detail.subtitle}</p>}
               <p className="plan-price">
                 <span className="plan-amount">{priced.priceLabel}</span>
-                <span className="plan-mrp" aria-label={`Regular price ${priced.regularLabel}`}>
+                <span className="plan-mrp">
+                  <span className="sr-only">Regular price </span>
                   {priced.regularLabel}
                 </span>
               </p>
-              <p className="plan-meta">
-                {plan.days} days full access · ~{priced.perMonthLabel}/mo
-              </p>
-              {!compact && (
-                <ul className="plan-perks">
-                  {detail.highlights.map((h) => (
-                    <li key={h}>
-                      <Check size={14} aria-hidden="true" />
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <p className="plan-meta">About {priced.perMonthLabel} a month, paid once</p>
+              {!compact && <p className="plan-subtitle">{PLAN_FIT[plan.id]}</p>}
               {onSelect ? (
                 <button
                   type="button"
-                  className={`btn ${isPrimary ? 'btn-primary' : 'btn-ghost'} w-full mt-4`}
+                  className={`btn ${isPrimary ? 'btn-primary' : 'btn-ghost'} w-full plan-cta`}
                   disabled={disabled || busy}
                   onClick={() => onSelect(plan, pricing.currency)}
                 >
-                  {busy ? 'Opening Razorpay checkout…' : label}
+                  {busy ? 'Opening checkout…' : label}
                 </button>
               ) : (
-                <a
-                  href={planHref}
-                  className={`btn ${isPrimary ? 'btn-primary' : 'btn-ghost'} w-full mt-4`}
-                >
+                <a href={planHref} className={`btn ${isPrimary ? 'btn-primary' : 'btn-ghost'} w-full plan-cta`}>
                   {label}
                 </a>
               )}
-              <p className="plan-fine">
-                <ShieldCheck size={12} aria-hidden="true" />
-                <span>One payment · no auto-renew · {pricing.methods}</span>
-              </p>
             </div>
           )
         })}
       </div>
+      <p className="plan-fine">
+        <ShieldCheck size={13} aria-hidden="true" />
+        <span>Each pass is one payment by {pricing.methods}. Nothing renews automatically, and every pass unlocks the same features.</span>
+      </p>
     </div>
   )
 }

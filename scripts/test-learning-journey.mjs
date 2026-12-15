@@ -113,7 +113,7 @@ async function runTest() {
     console.log("PASS: Note persisted after re-opening task.");
 
     // Step 8: Repeat the relevant flow for a custom goal.
-    await page.getByRole("button", { name: "Goals & Roadmap" }).click();
+    await page.getByRole("button", { name: "My study plan" }).click();
     await page.getByRole("button", { name: "New goal" }).click();
     await page.getByText("Create a completely custom goal").click();
     await page.getByRole("button", { name: "Next step", exact: true }).click();

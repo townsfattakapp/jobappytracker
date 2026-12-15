@@ -88,10 +88,10 @@ const NO_VOICE = `
 `
 
 async function dismissOnboarding(page) {
-  const skip = page.getByRole('button', { name: 'Skip setup for now' })
+  const skip = page.getByRole('button', { name: /look around first/ })
   await skip.waitFor({ timeout: 20000 })
   await skip.click()
-  await page.getByRole('heading', { name: 'Career goal' }).waitFor()
+  await page.getByRole('region', { name: 'Home' }).waitFor()
 }
 async function signUp(page, email, { pass: withPass = true } = {}) {
   await page.getByRole('tab', { name: 'Create account' }).click()
@@ -189,13 +189,13 @@ try {
   learner.on('pageerror', (e) => pageErrors.push(String(e)))
   await learner.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
   await signUp(learner, learnerEmail)
-  await learner.getByRole('button', { name: 'Resume', exact: true }).click()
+  await learner.getByRole('button', { name: 'Resume check', exact: true }).click()
   await learner.getByRole('heading', { name: 'Your resume' }).waitFor()
   await learner.locator('input[type="file"][aria-label="Resume file"]').setInputFiles({ name: 'asha-resume.pdf', mimeType: 'application/pdf', buffer: minimalPdf(RESUME_LINES) })
   await learner.getByText('Uploaded asha-resume').waitFor()
   await learner.getByText('Asha Verma', { exact: true }).waitFor()
   const openJob = async (page) => {
-    await page.getByRole('button', { name: 'Job Discovery', exact: true }).click()
+    await page.getByRole('button', { name: 'Find jobs', exact: true }).click()
     await page.getByLabel('Search jobs').fill(`Nimbus Payments ${stamp}`)
     await page.getByRole('button', { name: `Backend Engineer at Nimbus Payments ${stamp}` }).first().click()
     await page.getByRole('heading', { name: 'Backend Engineer' }).waitFor()
@@ -231,7 +231,7 @@ try {
   await room.waitFor()
   assert.equal(await learner.getByRole('tablist', { name: 'Job workspace' }).count(), 0, 'navigation hidden in the room')
   assert.equal(await learner.getByRole('heading', { name: 'Backend Engineer' }).count(), 0, 'job hero hidden in the room')
-  assert.equal(await learner.getByRole('button', { name: 'Add to Application Tracker' }).count(), 0, 'job side column (apply, source, fit) hidden in the room')
+  assert.equal(await learner.getByRole('button', { name: 'Add to My applications' }).count(), 0, 'job side column (apply, source, fit) hidden in the room')
   assert.equal(await learner.locator('.app-footer').isVisible().catch(() => false), false, 'footer hidden in focus mode')
   assert.equal(await learner.evaluate(() => document.body.classList.contains('iv-focus')), true, 'focus mode hides the app chrome')
   assert.equal(await learner.evaluate(() => getComputedStyle(document.querySelector('.app-page > aside')).display), 'none')
@@ -446,7 +446,7 @@ try {
   await noVoice.getByLabel('Password', { exact: true }).fill(password)
   await noVoice.getByRole('button', { name: /Sign in to Prep/ }).click()
   await waitForSession(noVoice)
-  await noVoice.getByRole('heading', { name: 'Career goal' }).waitFor({ timeout: 30000 })
+  await noVoice.getByRole('region', { name: 'Home' }).waitFor({ timeout: 30000 })
   await openJob(noVoice)
   await noVoice.getByRole('tab', { name: 'Mock interview' }).click()
   const nvCheck = noVoice.getByRole('region', { name: 'Device check' })
@@ -499,7 +499,7 @@ try {
   pass('another learner gets 404 on the session, turns and wrap-up; free plan keeps voice with the browser engine, no premium voice (204 + fallback header) and no replay; signed-out callers get 401')
 
   // ------------------------------------------------------------------ general mock round in the same room (AI interviewer through the gateway fixture)
-  await learner.getByRole('button', { name: 'Mock Interviews', exact: true }).click()
+  await learner.getByRole('button', { name: 'Mock interviews', exact: true }).click()
   await learner.getByRole('heading', { name: 'Mock interviews' }).waitFor()
   await learner.getByRole('heading', { name: 'Interviewer style' }).waitFor()
   assert.equal(await learner.getByText('Rahul', { exact: true }).count(), 0, 'no invented interviewer names on the setup page')

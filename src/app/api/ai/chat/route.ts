@@ -3,7 +3,9 @@ import { auth } from '../../../../lib/auth'
 import { AI_PROVIDER_IDS, type AiMessage, type AiProviderId } from '../../../../lib/ai/types'
 import { getUserAiKeySummary } from '../../../../lib/server/aiKeys'
 import { aiAvailability, runAi } from '../../../../lib/server/ai'
-import { getEntitlement, requireAccess } from '../../../../lib/server/entitlement'
+import { getEntitlement, SIGN_IN_MESSAGE } from '../../../../lib/server/entitlement'
+import { consumeUsage, releaseUsage, usageToday } from '../../../../lib/server/entitlements'
+import { platformConfigFor } from '../../../../lib/server/settings'
 import { rateLimited } from '../../../../lib/server/rateLimit'
 
 export const maxDuration = 60
@@ -23,9 +25,21 @@ export async function GET() {
   const [entitlement, userKey, availability] = await Promise.all([getEntitlement(session.user.id), getUserAiKeySummary(session.user.id), aiAvailability(session.user.id)])
   const serverConfigured = availability.providers.filter((p) => p !== 'fixture').length > 0 || availability.providers.includes('fixture')
   const hasKey = Boolean(userKey) || serverConfigured
-  const available = availability.enabled && entitlement.access && hasKey
-  const reason = !availability.enabled ? 'AI features are switched off right now.' : !entitlement.access ? 'Choose a plan to use AI features.' : !hasKey ? NO_KEY_MESSAGE : null
-  return NextResponse.json({ signedIn: true, access: entitlement.access, status: entitlement.status, available, serverConfigured, userKey, reason })
+  const preview = entitlement.access ? null : await previewAllowance(session.user.id, session.user.email)
+  const allowed = entitlement.access || (preview !== null && preview.remaining > 0)
+  const available = availability.enabled && allowed && hasKey
+  const reason = !availability.enabled ? 'AI features are switched off right now.' : !allowed ? PREVIEW_USED_MESSAGE : !hasKey ? NO_KEY_MESSAGE : null
+  return NextResponse.json({ signedIn: true, access: entitlement.access, status: entitlement.status, available, serverConfigured, userKey, reason, preview })
+}
+
+/** Accounts without a pass get a small daily AI allowance: one short practice interview with its scorecard. */
+const PREVIEW_KEY = 'ai.preview'
+const PREVIEW_USED_MESSAGE = "You've used today's free AI practice. It resets at 5:30 am IST, or a pass unlocks full-length rounds now."
+
+async function previewAllowance(userId: string, email: string | null | undefined): Promise<{ used: number; limit: number; remaining: number }> {
+  const [config, used] = await Promise.all([platformConfigFor(userId, email), usageToday(userId, PREVIEW_KEY)])
+  const limit = config.limits.previewAiCallsPerDay ?? 0
+  return { used, limit, remaining: Math.max(0, limit - used) }
 }
 
 function sanitizeMessages(input: unknown): AiMessage[] | null {
@@ -53,13 +67,24 @@ export async function POST(req: Request) {
     const budget = typeof maxTokens === 'number' && Number.isFinite(maxTokens) ? Math.min(8000, Math.max(256, Math.floor(maxTokens))) : undefined
     const messages = sanitizeMessages(rawMessages)
     if (!messages) return NextResponse.json({ error: 'Invalid or oversized messages array' }, { status: 400 })
-    const gate = await requireAccess()
-    if (gate instanceof NextResponse) return gate
-    const limited = rateLimited(req, 'ai.chat', 30, 60_000, gate.userId)
+    const session = await auth()
+    const userId = session?.user?.id
+    if (!userId) return NextResponse.json({ error: SIGN_IN_MESSAGE, code: 'sign_in' }, { status: 401 })
+    const limited = rateLimited(req, 'ai.chat', 30, 60_000, userId)
     if (limited) return limited
+    const entitlement = await getEntitlement(userId, session.user?.email)
+    let metered = false
+    if (!entitlement.access) {
+      const config = await platformConfigFor(userId, session.user?.email)
+      const usage = await consumeUsage(userId, PREVIEW_KEY, config.limits.previewAiCallsPerDay ?? 0)
+      if (!usage.allowed) return NextResponse.json({ error: PREVIEW_USED_MESSAGE, code: 'preview_used', entitlement, preview: { used: usage.used, limit: usage.limit, remaining: 0 } }, { status: 402 })
+      metered = true
+    }
+    const gate = { userId }
     const prefer = typeof provider === 'string' && (AI_PROVIDER_IDS as string[]).includes(provider) ? (provider as AiProviderId) : null
     const outcome = await runAi({ feature: 'chat', messages, temperature: typeof temperature === 'number' ? temperature : 0.3, json: Boolean(json), maxTokens: budget, sensitivity: 'normal', userId: gate.userId, preferProvider: prefer })
     if (!outcome.ok) {
+      if (metered) await releaseUsage(userId, PREVIEW_KEY).catch(() => undefined)
       const { kind, errorId, message } = outcome.error
       const friendly =
         kind === 'auth' ? 'The AI provider rejected the API key. Update it in Settings.' : kind === 'rate_limit' ? 'The AI provider is rate limiting requests. Wait a moment and try again.' : kind === 'not_configured' ? NO_KEY_MESSAGE : kind === 'disabled' ? 'AI features are switched off right now.' : kind === 'timeout' ? 'The AI provider took too long to answer. Try again.' : 'The AI provider is unavailable right now.'

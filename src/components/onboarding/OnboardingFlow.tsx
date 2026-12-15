@@ -21,17 +21,17 @@ interface Props {
 type StepId = 'welcome' | 'career' | 'experience' | 'skills' | 'resume' | 'location' | 'region' | 'remote' | 'availability' | 'curriculum' | 'jobprefs' | 'done'
 const STEPS: { id: StepId; title: string; optional: boolean }[] = [
   { id: 'welcome', title: 'Welcome', optional: false },
-  { id: 'career', title: 'Career target', optional: false },
+  { id: 'career', title: 'Role you want', optional: false },
   { id: 'experience', title: 'Experience', optional: false },
   { id: 'skills', title: 'Skills', optional: true },
   { id: 'resume', title: 'Resume', optional: true },
   { id: 'location', title: 'Location', optional: true },
   { id: 'region', title: 'India or international', optional: false },
   { id: 'remote', title: 'Remote preference', optional: true },
-  { id: 'availability', title: 'Learning availability', optional: false },
-  { id: 'curriculum', title: 'Curriculum recommendation', optional: false },
+  { id: 'availability', title: 'Time you have', optional: false },
+  { id: 'curriculum', title: 'Your study plan', optional: false },
   { id: 'jobprefs', title: 'Job preferences', optional: false },
-  { id: 'done', title: 'Career dashboard', optional: false },
+  { id: 'done', title: 'Done', optional: false },
 ]
 
 const levelFor = (years: number): ExperienceLevel => (years < 1 ? 'Beginner' : years < 4 ? 'Intermediate' : 'Advanced')
@@ -123,8 +123,11 @@ export default function OnboardingFlow({ userName, hasGoal, canUploadResume, onC
         <div className="onb-progress-bar" style={{ width: `${Math.round(((index + 1) / STEPS.length) * 100)}%` }} />
       </div>
       <p className="onb-step">
-        Step {index + 1} of {STEPS.length} · {step.title}
-        {step.optional ? ' (optional)' : ''}
+        {step.id === 'welcome'
+          ? 'About 3 minutes'
+          : step.id === 'done'
+            ? 'All set'
+            : `Question ${index} of ${STEPS.length - 2} · ${step.title}${step.optional ? ' (optional)' : ''}`}
       </p>
       {error && (
         <p className="admin-alert admin-alert-error" role="alert">
@@ -135,15 +138,15 @@ export default function OnboardingFlow({ userName, hasGoal, canUploadResume, onC
       {step.id === 'welcome' && (
         <section className="onb-card">
           <h1 id="onb-title" className="onb-title">
-            Welcome{userName ? `, ${userName.split(' ')[0]}` : ''}. Let&apos;s set up your Career OS.
+            Welcome{userName ? `, ${userName.split(' ')[0]}` : ''}. Let&apos;s make Prep fit you.
           </h1>
-          <p className="onb-text">Ten quick questions build your learning plan, tune job discovery and prepare the interview tools. Every answer can be changed later. It takes about three minutes; optional steps can be skipped.</p>
+          <p className="onb-text">Ten quick questions about the role you want, your experience and the time you have. We use the answers to build your study plan and rank jobs for you. It takes about three minutes, and you can change any answer later.</p>
           <div className="onb-actions">
             <button type="button" className="btn btn-primary" onClick={next}>
-              Start setup
+              Answer the questions
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => finish(['all'])}>
-              Skip setup for now
+              Skip, I&apos;ll look around first
             </button>
           </div>
         </section>
@@ -356,7 +359,7 @@ export default function OnboardingFlow({ userName, hasGoal, canUploadResume, onC
       {step.id === 'curriculum' && (
         <section className="onb-card">
           <h1 id="onb-title" className="onb-title">
-            Your recommended curriculum
+            Your recommended study plan
           </h1>
           {!path ? (
             <p className="onb-text">Pick a career target first to get a recommendation.</p>
@@ -395,7 +398,7 @@ export default function OnboardingFlow({ userName, hasGoal, canUploadResume, onC
       {step.id === 'jobprefs' && (
         <section className="onb-card">
           <h1 id="onb-title" className="onb-title">
-            Job discovery preferences
+            Check your job preferences
           </h1>
           <dl className="job-facts">
             <div>
@@ -436,13 +439,13 @@ export default function OnboardingFlow({ userName, hasGoal, canUploadResume, onC
             You&apos;re set up
           </h1>
           <ul className="onb-tracks">
-            <li>{goalCreated ? 'Learning plan on your roadmap' : 'No learning plan yet (create one in Goals & Roadmap)'}</li>
-            <li>{prefsSaved ? 'Job discovery tuned to your preferences' : 'Job preferences not saved'}</li>
-            <li>{resumeTitle ? `Resume ${resumeTitle} ready for analysis` : 'Resume: add it later in the Resume workspace'}</li>
+            <li>{goalCreated ? 'Your study plan is ready' : 'No study plan yet. You can make one from My study plan.'}</li>
+            <li>{prefsSaved ? 'Jobs ranked by your preferences' : 'Job preferences not saved yet'}</li>
+            <li>{resumeTitle ? `Resume ${resumeTitle} uploaded` : 'No resume yet. You can add it from Resume check.'}</li>
           </ul>
           <div className="onb-actions">
             <button type="button" className="btn btn-primary" onClick={() => finish()}>
-              Go to my Career Command Center
+              Show me where to start
             </button>
           </div>
         </section>

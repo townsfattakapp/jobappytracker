@@ -144,7 +144,7 @@ export default function ReferralTab({ job, signedIn, tracked, preparationStarted
       {!live && (
         <div className="referral-availability" data-state={availability?.state ?? 'unknown'}>
           <strong>{availability?.state === 'available' ? 'Referral network available' : availability?.state === 'network_disabled' ? 'Referral assistance unavailable' : 'Referral assistance unavailable'}</strong>
-          <p className="job-section-sub">{availability?.message ?? 'Referral availability is part of Prep Pro.'}</p>
+          <p className="job-section-sub">{availability?.message ?? 'Referral availability comes with a pass.'}</p>
         </div>
       )}
 
@@ -340,7 +340,7 @@ export function RequestStatus({ request, reply, setReply, onSend, onCancel, onTr
         <ul className="referral-thread" aria-label="Messages">
           {request.messages.map((m) => (
             <li key={m.id} data-from={m.from}>
-              <span className="referral-thread-from">{m.from === 'you' ? 'You' : m.from === 'referrer' ? 'Referrer' : 'JobAppy'}</span>
+              <span className="referral-thread-from">{m.from === 'you' ? 'You' : m.from === 'referrer' ? 'Referrer' : 'Prep'}</span>
               <p>{m.body}</p>
               <span className="job-section-sub">{formatWhen(m.at)}</span>
             </li>
@@ -349,7 +349,7 @@ export function RequestStatus({ request, reply, setReply, onSend, onCancel, onTr
       )}
       {canMessage && (
         <div className="referral-reply">
-          <textarea className="input-field" rows={2} value={reply} maxLength={1500} onChange={(e) => setReply(e.target.value)} placeholder={request.stage === 'needs_your_reply' ? 'Answer the referrer' : 'Message the referrer (through JobAppy)'} aria-label="Reply" />
+          <textarea className="input-field" rows={2} value={reply} maxLength={1500} onChange={(e) => setReply(e.target.value)} placeholder={request.stage === 'needs_your_reply' ? 'Answer the referrer' : 'Message the referrer (through Prep)'} aria-label="Reply" />
           <button type="button" className="btn btn-primary btn-sm" onClick={onSend} disabled={busy !== null || reply.trim().length < 2}>
             {busy === 'message' ? 'Sending…' : 'Send'}
           </button>
@@ -358,7 +358,7 @@ export function RequestStatus({ request, reply, setReply, onSend, onCancel, onTr
       <div className="referral-actions">
         {request.stage === 'referral_submitted' && !tracked && !request.applicationId && (
           <button type="button" className="btn btn-primary btn-sm" onClick={onTrack} disabled={busy !== null}>
-            Add to Application Tracker (source: Referral)
+            Add to My applications (source: Referral)
           </button>
         )}
         {request.stage === 'referral_submitted' && (tracked || request.applicationId) && <span className="job-section-sub">Tracked with source “Referral”.</span>}
@@ -380,14 +380,14 @@ export function RequestStatus({ request, reply, setReply, onSend, onCancel, onTr
 function closeReasonText(reason: string): string {
   const map: Record<string, string> = {
     no_referrer_available: 'No verified referrer is currently available for this role. Any reserved credit was returned.',
-    company_referrals_disabled: 'This company does not take referral requests through JobAppy right now. Any reserved credit was returned.',
+    company_referrals_disabled: 'This company does not take referral requests through Prep right now. Any reserved credit was returned.',
     job_expired: 'The opening closed before a referral could be made. Any reserved credit was returned.',
     attempts_exhausted: 'Every eligible referrer reviewed this request and none could take it on. Any reserved credit was returned.',
     referrer_unavailable: 'The referrer became unavailable and nobody else could take the request. Your credit was returned.',
     system_failure: 'Something went wrong on our side; the credit was returned.',
     learner_cancelled: 'You cancelled this request.',
     request_expired: 'The request expired without a referral. Any reserved credit was returned.',
-    admin: 'Closed by JobAppy support. Any reserved credit was returned.',
+    admin: 'Closed by Prep support. Any reserved credit was returned.',
     completed: 'Completed.',
   }
   return map[reason] ?? reason

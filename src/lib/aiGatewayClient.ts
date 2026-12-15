@@ -15,6 +15,8 @@ export interface AiStatus {
   serverConfigured: boolean
   userKey: { provider: string; hint: string } | null
   reason: string | null
+  /** Free daily AI allowance for accounts without a pass; null with paid access. */
+  preview?: { used: number; limit: number; remaining: number } | null
 }
 
 export const AI_SETUP_HINT = 'AI features are available with an active pass. You can also configure a custom API key in Settings.'

@@ -63,6 +63,39 @@ export interface HiringCompanyDto {
   jobCount: number
 }
 
+export interface SpotlightOpeningDto {
+  id: string
+  title: string
+  locationCity: string | null
+  workMode: string
+  region: string
+  postedAt: string | null
+}
+
+export interface SpotlightCompanyDto extends HiringCompanyDto {
+  openings: SpotlightOpeningDto[]
+}
+
+export interface SpotlightResponse {
+  companies: SpotlightCompanyDto[]
+  openings: number
+  hiringCompanies: number
+}
+
+/** Well-known companies with live openings and their newest roles. Public: works signed out, for the home page. */
+export async function fetchSpotlight(): Promise<SpotlightResponse> {
+  const r = await fetch('/api/jobs/spotlight')
+  if (!r.ok) return { companies: [], openings: 0, hiringCompanies: 0 }
+  return (await r.json()) as SpotlightResponse
+}
+
+/** "Bengaluru · Hybrid", "Remote", or the city alone. */
+export function openingPlace(o: { locationCity: string | null; workMode: string }): string {
+  const mode = o.workMode === 'remote' ? 'Remote' : o.workMode === 'hybrid' ? 'Hybrid' : ''
+  if (o.locationCity && mode && mode !== 'Remote') return `${o.locationCity} · ${mode}`
+  return o.locationCity && mode !== 'Remote' ? o.locationCity : mode || o.locationCity || ''
+}
+
 export interface CompanyWithoutOpeningsDto {
   id: string
   name: string

@@ -53,7 +53,7 @@ export default function DataDeletionPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', margin: '20px 0' }}>
           <div style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--card-bg, #ffffff)' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--primary-color, #2563eb)' }}>Option A: Purge Career OS &amp; Resume Data (Instant)</h3>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'hsl(var(--primary))' }}>Option A: Purge Career OS &amp; Resume Data (Instant)</h3>
             <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>
               Removes all uploaded resumes, extracted skill analyses, outreach contact lists, target job preparation plans, and career preference records. Your core login account and learning progress remain intact.
             </p>
@@ -63,7 +63,7 @@ export default function DataDeletionPage() {
           </div>
 
           <div style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--card-bg, #ffffff)' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--primary-color, #2563eb)' }}>Option B: Clear Local Browser Vault &amp; Cache</h3>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'hsl(var(--primary))' }}>Option B: Clear Local Browser Vault &amp; Cache</h3>
             <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>
               Deletes all offline cache, in-browser notes, code editor snippets, and un-synced topic checkpoints stored on your current device.
             </p>
@@ -73,7 +73,7 @@ export default function DataDeletionPage() {
           </div>
 
           <div style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--card-bg, #ffffff)' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--primary-color, #2563eb)' }}>Option C: Complete Account Termination &amp; Cascading Deletion</h3>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'hsl(var(--primary))' }}>Option C: Complete Account Termination &amp; Cascading Deletion</h3>
             <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>
               Permanently drops your user record, authentication credentials, curriculum roadmap progress, Career OS records, and active subscription associations.
             </p>

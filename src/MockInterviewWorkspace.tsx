@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { aiUnavailableReason } from './lib/aiGatewayClient'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AI_SETUP_HINT, AI_STATUS_EVENT, getAiStatus, type AiStatus } from './lib/aiGatewayClient'
 import type { MockInterviewSummary } from './types'
 import { DURATIONS, interviewerTitle, LEVELS, PERSONAS, personaById, type Duration, type InterviewSetup, type Level } from './lib/interview/config'
 import { useInterviewRounds, useRoundById } from './lib/interview/hooks'
@@ -26,6 +26,12 @@ interface MockInterviewWorkspaceProps {
 }
 
 const SETUP_KEY = 'prep-mock-setup'
+
+/** What the free plan can run: any round, at the easiest level and the shortest length. */
+const FREE_LEVEL: Level = 'Easy'
+const FREE_MINUTES: Duration = DURATIONS[0]
+/** AI requests one free round needs (interviewer turns plus the scorecard); below this a round would stop short. */
+const FREE_ROUND_CALLS = 18
 
 function readSetup(): Partial<InterviewSetup> {
   try {
@@ -92,7 +98,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
   const [minutes, setMinutes] = useState<Duration>(() => (DURATIONS.includes(saved.minutes as Duration) ? (saved.minutes as Duration) : 30))
   const [personaId, setPersonaId] = useState(() => personaById(saved.personaId).id)
   const [voice, setVoice] = useState(() => saved.voice ?? true)
-  const [aiReason, setAiReason] = useState<string | null | undefined>(undefined)
+  const [aiStatus, setAiStatus] = useState<AiStatus | undefined>(undefined)
   const [reportId, setReportId] = useState<string | null>(openReportId ?? null)
   const [historyFilter, setHistoryFilter] = useState('all')
   const [section, setSection] = useState<'setup' | 'history'>('setup')
@@ -109,21 +115,41 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
 
   useEffect(() => {
     let cancelled = false
-    aiUnavailableReason().then((reason) => {
-      if (!cancelled) setAiReason(reason)
-    })
+    const load = () =>
+      getAiStatus(true).then((status) => {
+        if (!cancelled) setAiStatus(status)
+      })
+    void load()
+    // Sign-in, a purchase or a saved key changes what AI can do; the client announces it with this event.
+    window.addEventListener(AI_STATUS_EVENT, load)
     return () => {
       cancelled = true
+      window.removeEventListener(AI_STATUS_EVENT, load)
     }
   }, [])
 
   const round = useRoundById(roundId)
   const persona = personaById(personaId)
   const report = reportId ? summaries.find((s) => s.id === reportId) || null : null
-  const isProRound = round.id !== 'behavioral' || minutes > 15 || level !== 'Easy'
+  const isProRound = level !== FREE_LEVEL || minutes > FREE_MINUTES
+  const freeRoundLeft = !isPro && (aiStatus?.preview?.remaining ?? 0) >= FREE_ROUND_CALLS
+  /** Why AI cannot run for a paying account (switched off, no provider key); free-plan limits are explained separately. */
+  const setupProblem = isPro && aiStatus && !aiStatus.available ? aiStatus.reason || AI_SETUP_HINT : null
+  const useFreeSetup = () => {
+    setLevel(FREE_LEVEL)
+    setMinutes(FREE_MINUTES)
+  }
+  // A free account that has never set up a round starts on the free setup, so its first button starts a round.
+  const freeDefaulted = useRef(false)
+  useEffect(() => {
+    if (isPro || freeDefaulted.current || saved.level || saved.minutes) return
+    freeDefaulted.current = true
+    setLevel(FREE_LEVEL)
+    setMinutes(FREE_MINUTES)
+  }, [isPro, saved.level, saved.minutes])
 
   const start = () => {
-    if (!isPro && isProRound) {
+    if (!isPro && (isProRound || !freeRoundLeft)) {
       onUpgrade?.()
       return
     }
@@ -200,9 +226,40 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
         <h1 className="text-2xl font-display font-bold text-foreground">Mock interviews</h1>
         <p className="text-muted-foreground max-w-xl">Practise one round at a time. Think out loud, work through follow-ups, and leave with specific feedback for your next interview.</p>
         <div className="iv-hero-meta"><span><Clock3 size={14} />20–60 minutes</span><span><Code2 size={14} />Code, design, or conversation</span><span><Check size={14} />Personal scorecard</span></div>
-        {aiReason && (
+        {!isPro && aiStatus?.signedIn && (
+          <div className="iv-free-note" role="status">
+            {freeRoundLeft ? (
+              <>
+                <span>
+                  <strong>Your free round is ready.</strong> Any round below at Easy level, {FREE_MINUTES} minutes, with a full scorecard at the end. One a day on the free plan.
+                </span>
+                {isProRound ? (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={useFreeSetup}>
+                    Use free setup
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-primary btn-sm inline-flex items-center gap-1.5" onClick={start}>
+                    Start free {round.label} round <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <span>
+                  <strong>You've had today's free round.</strong> The next one unlocks at 5:30 am IST. A pass gives you every level and length, as often as you like.
+                </span>
+                {onUpgrade && (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={onUpgrade}>
+                    See passes
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {setupProblem && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm">
-            <span>{aiReason}</span>
+            <span>{setupProblem}</span>
             {onOpenSettings && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenSettings}>
                 Open Settings
@@ -289,6 +346,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
               <div className="iv-pills" role="radiogroup" aria-label="Level">
                 {LEVELS.map((l) => (
                   <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={level === l.id ? 'is-active' : ''} onClick={() => setLevel(l.id)} title={l.hint}>
+                    {!isPro && l.id !== FREE_LEVEL && <Lock size={11} aria-label="Pass" className="iv-pill-lock" />}
                     {l.label}
                   </button>
                 ))}
@@ -300,6 +358,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
               <div className="iv-pills" role="radiogroup" aria-label="Length">
                 {DURATIONS.map((d) => (
                   <button key={d} type="button" role="radio" aria-checked={minutes === d} className={minutes === d ? 'is-active' : ''} onClick={() => setMinutes(d)}>
+                    {!isPro && d > FREE_MINUTES && <Lock size={11} aria-label="Pass" className="iv-pill-lock" />}
                     {d} min
                   </button>
                 ))}
@@ -353,23 +412,23 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
             <span>Voice interview (the interviewer speaks; answer by microphone)</span>
           </label>
           <p className="text-xs text-muted-foreground">{sttSupported() ? 'Voice, captions and text all work in the room; a device check runs there.' : ttsSupported() ? 'This browser can speak but not transcribe; you can type every answer.' : 'This browser has no speech support; the interview runs in text.'}</p>
-          <button type="button" className="btn btn-primary w-full mt-4 inline-flex items-center justify-center gap-2" onClick={start} disabled={isPro && aiReason !== null}>
-            {!isPro && isProRound ? (
-              <>
+          {isPro || (!isProRound && freeRoundLeft) ? (
+            <button type="button" className="btn btn-primary w-full mt-4 inline-flex items-center justify-center gap-2" onClick={start} disabled={aiStatus === undefined || setupProblem !== null}>
+              <span>{aiStatus === undefined ? 'Checking availability…' : isPro ? 'Start interview' : 'Start free round'}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn btn-primary w-full mt-4 inline-flex items-center justify-center gap-2" onClick={() => onUpgrade?.()}>
                 <Lock size={15} aria-hidden="true" />
-                <span>Unlock Prep Pro for this round</span>
-              </>
-            ) : (
-              <>
-                <span>{aiReason === undefined ? 'Checking availability…' : 'Start interview'}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </>
-            )}
-          </button>
-          {!isPro && (
-            <p className="text-[11px] text-primary mt-2 leading-relaxed">
-              Free Preview unlocks the <strong>Behavioral (15 min · Easy)</strong> round. Upgrade to Prep Pro for DSA coding, HLD/LLD whiteboards, 30–60m loops &amp; committee scorecards.
-            </p>
+                <span>{isProRound ? `Unlock ${level} · ${minutes} min with a pass` : 'Unlock more rounds today'}</span>
+              </button>
+              {isProRound && freeRoundLeft && (
+                <button type="button" className="btn btn-ghost w-full mt-2" onClick={useFreeSetup}>
+                  Or start free at Easy · {FREE_MINUTES} min
+                </button>
+              )}
+            </>
           )}
           <p className="text-[11px] text-muted-foreground mt-2">Find a quiet spot, talk through your thinking, and treat it like the real thing.</p>
         </aside>

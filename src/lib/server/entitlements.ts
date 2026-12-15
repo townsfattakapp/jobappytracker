@@ -71,6 +71,14 @@ export async function consumeUsage(userId: string, key: string, limit: number, n
   return { allowed: true, used, limit }
 }
 
+/** Gives back one counted use (the call it paid for failed before producing anything). */
+export async function releaseUsage(userId: string, key: string, now: Date = new Date()): Promise<void> {
+  await db
+    .update(usageCounters)
+    .set({ count: sql`greatest(${usageCounters.count} - 1, 0)` })
+    .where(and(eq(usageCounters.userId, userId), eq(usageCounters.key, key), eq(usageCounters.day, utcDay(now))))
+}
+
 export async function usageToday(userId: string, key: string, now: Date = new Date()): Promise<number> {
   const row = await db.query.usageCounters.findFirst({ where: and(eq(usageCounters.userId, userId), eq(usageCounters.key, key), eq(usageCounters.day, utcDay(now))) })
   return row?.count ?? 0

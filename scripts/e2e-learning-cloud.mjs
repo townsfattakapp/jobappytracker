@@ -93,7 +93,7 @@ try {
   await p2.getByLabel("Password", { exact: true }).fill(password);
   await p2.getByRole("button", { name: "Sign in", exact: true }).click();
   await p2.getByText("Loaded from cloud", { exact: true }).waitFor();
-  await p2.getByRole("button", { name: "Resume", exact: true }).click();
+  await p2.getByRole("button", { name: "Resume check", exact: true }).click();
   await p2.getByRole("heading", { name: /Input\/output/ }).waitFor();
   await p2
     .getByText("Cloud note survives a new device.", { exact: true })

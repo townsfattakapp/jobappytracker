@@ -35,7 +35,7 @@ interface Props {
   onUpgrade: () => void
 }
 
-const PROV: Record<string, string> = { job: 'From job description', resume: 'From your resume', curriculum: 'From your curriculum', recommendation: 'JobAppy recommendation', you: 'From you' }
+const PROV: Record<string, string> = { job: 'From job description', resume: 'From your resume', curriculum: 'From your curriculum', recommendation: 'Prep recommendation', you: 'From you' }
 
 function ItemRow({ item, onOpenTopic, done, onToggleDone }: { item: PrepItem; onOpenTopic: (id: string) => void; done: boolean; onToggleDone?: () => void }) {
   return (
@@ -175,7 +175,7 @@ export default function PrepareTab({ job, signedIn, can, curriculum, compatibili
             Readiness for this job
           </h3>
           <p className="readiness-headline">{readiness.headline}</p>
-          <p className="job-section-sub">Factual preparation state only; JobAppy does not estimate your chances of selection.</p>
+          <p className="job-section-sub">Factual preparation state only; Prep does not estimate your chances of selection.</p>
           {can('jobs.readinessAdvanced') ? (
             <div className="readiness-grid">
               {readiness.areas.map((a) => (

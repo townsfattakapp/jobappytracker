@@ -13,9 +13,9 @@ interface ProUpgradeGateProps {
 }
 
 const DEFAULT_HIGHLIGHTS = [
-  'All 157 tracks with runnable 6-language examples & editable HLD diagrams',
-  'Unlimited voice AI mock rounds with L5 hiring-committee scorecards',
-  'ATS resume bullet surgery, 7-day company war rooms & spaced repetition',
+  'Mock interviews at every level, 20 to 60 minutes, with a scorecard after each round',
+  'Run code in Java, Python, C++, Go, TypeScript and JavaScript',
+  'Your resume checked against a real job description, with rewrite suggestions',
 ]
 
 /** High-intent contextual upgrade gate shown inside locked Pro tabs and tools. */
@@ -34,7 +34,7 @@ export default function ProUpgradeGate({
       <div className="max-w-2xl space-y-4">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/25 text-primary text-[11px] font-bold uppercase tracking-wider">
           <Lock size={12} aria-hidden="true" />
-          <span>Prep Pro Feature</span>
+          <span>Included with a pass</span>
         </div>
 
         <div>
@@ -62,12 +62,12 @@ export default function ProUpgradeGate({
               onClick={onUpgrade}
               className="btn btn-primary inline-flex items-center gap-2"
             >
-              <span>{ctaLabel ?? `Unlock Prep Pro · from ${fromPrice}`}</span>
+              <span>{ctaLabel ?? `See passes · from ${fromPrice}`}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </button>
           )}
           <span className="text-xs text-muted-foreground">
-            90-day one-time pass · Zero auto-renew · Instant access via UPI / Cards
+            One payment by UPI or card. Nothing renews on its own.
           </span>
         </div>
       </div>

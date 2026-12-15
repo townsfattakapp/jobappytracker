@@ -6,9 +6,7 @@ import {
   Search,
   Building2,
   FileText,
-  ChartNoAxesCombined,
   Columns3,
-  ListChecks,
   Handshake,
   Code2,
   Network,
@@ -47,42 +45,63 @@ export type ViewMode =
   | 'resume'
   | 'portals'
 
-export const NAV_SECTIONS: { category: string; items: { id: ViewMode; label: string; icon: LucideIcon }[] }[] = [
+export interface NavItem {
+  id: ViewMode
+  label: string
+  /** One plain sentence on what the page is for: tooltips on desktop, second line in mobile menus. */
+  hint: string
+  icon: LucideIcon
+}
+
+/**
+ * Navigation grouped by what the learner came to do. Labels are plain words a
+ * first-time visitor understands without a tour; the tracker's board, table and
+ * stats share one entry ("My applications") and switch inside the page.
+ */
+export const NAV_SECTIONS: { category: string; items: NavItem[] }[] = [
   {
-    category: 'Career Plan',
+    category: '',
+    items: [{ id: 'home', label: 'Home', hint: 'Where to start, and what needs you today', icon: LayoutDashboard }],
+  },
+  {
+    category: 'Practise',
     items: [
-      { id: 'home', label: 'Command Center', icon: LayoutDashboard },
-      { id: 'today', label: 'Today', icon: Sun },
-      { id: 'roadmap', label: 'Goals & Roadmap', icon: MapIcon },
-      { id: 'tracks', label: 'Explore', icon: Compass },
+      { id: 'mock', label: 'Mock interviews', hint: 'A timed round with an AI interviewer, then a scorecard', icon: Mic },
+      { id: 'dsa', label: 'Coding problems', hint: 'Interview coding questions, grouped by pattern', icon: Code2 },
+      { id: 'systemDesign', label: 'System design', hint: 'Design real systems, one step at a time', icon: Network },
+      { id: 'labs', label: 'Debugging labs', hint: 'Fix realistic production bugs, like on the job', icon: FlaskConical },
     ],
   },
   {
-    category: 'Job Tracker',
+    category: 'Learn',
     items: [
-      { id: 'jobs', label: 'Job Discovery', icon: Search },
-      { id: 'portals', label: 'Enterprise Portals', icon: Building2 },
-      { id: 'resume', label: 'Resume', icon: FileText },
-      { id: 'dashboard', label: 'Dashboard', icon: ChartNoAxesCombined },
-      { id: 'board', label: 'Kanban Board', icon: Columns3 },
-      { id: 'list', label: 'Applications', icon: ListChecks },
-      { id: 'referrals', label: 'Referrals', icon: Handshake },
+      { id: 'today', label: "Today's plan", hint: 'Today’s study tasks and anything due for revision', icon: Sun },
+      { id: 'roadmap', label: 'My study plan', hint: 'Your goal, broken into days', icon: MapIcon },
+      { id: 'tracks', label: 'Learning tracks', hint: 'Every subject you can learn, from the basics', icon: Compass },
+      { id: 'prepKit', label: 'Notes', hint: 'Company research, STAR stories and cheat sheets', icon: NotebookPen },
     ],
   },
   {
-    category: 'Engineering Hub',
+    category: 'Get hired',
     items: [
-      { id: 'dsa', label: 'DSA Practice', icon: Code2 },
-      { id: 'systemDesign', label: 'System Design', icon: Network },
-      { id: 'labs', label: 'Engineering Labs', icon: FlaskConical },
-      { id: 'mock', label: 'Mock Interviews', icon: Mic },
+      { id: 'jobs', label: 'Find jobs', hint: 'Live openings, ranked by how well they fit you', icon: Search },
+      { id: 'portals', label: 'Career pages', hint: 'Apply on the company’s own website', icon: Building2 },
+      { id: 'resume', label: 'Resume check', hint: 'See what your resume is missing for a job', icon: FileText },
+      { id: 'board', label: 'My applications', hint: 'Every job you’ve applied to, by stage', icon: Columns3 },
+      { id: 'referrals', label: 'Referrals', hint: 'Ask an employee to refer you', icon: Handshake },
     ],
-  },
-  {
-    category: 'Resources',
-    items: [{ id: 'prepKit', label: 'Prep Notes', icon: NotebookPen }],
   },
 ]
+
+/** Plain names for views that are not in the menu but still need a title (mobile header, sheets). */
+export const VIEW_LABELS = new Map<ViewMode, string>([
+  ...NAV_SECTIONS.flatMap((s) => s.items.map((i) => [i.id, i.label] as [ViewMode, string])),
+  ['settings', 'Settings'],
+  ['topicWorkspace', 'Topic'],
+  ['jobDetail', 'Job details'],
+  ['dashboard', 'My applications'],
+  ['list', 'My applications'],
+])
 
 /** Views that are reached from another view and should highlight their parent in navigation. */
 export function navParent(view: ViewMode): ViewMode {
@@ -146,9 +165,9 @@ export default function Sidebar({
         <div className={`flex items-center mb-6 mt-1 ${collapsed ? 'flex-col gap-3 justify-center' : 'justify-between px-1'}`}>
           <button
             type="button"
-            onClick={() => setView('today')}
+            onClick={() => setView('home')}
             className="flex items-center gap-3 text-left hover:opacity-80 transition-opacity"
-            aria-label="Go to Today"
+            aria-label="Go to Home"
           >
             {collapsed ? <BrandMark size={32} /> : <BrandLogo size={36} />}
           </button>
@@ -179,16 +198,18 @@ export default function Sidebar({
           )}
         </div>
 
-        <nav className={`flex flex-col ${collapsed ? 'gap-4' : 'gap-7'}`} aria-label="Primary">
+        <nav className={`flex flex-col ${collapsed ? 'gap-4' : 'gap-6'}`} aria-label="Primary">
           {NAV_SECTIONS.map((section, idx) => {
             const items = section.items.filter((item) => !hiddenViews.includes(item.id))
             if (items.length === 0) return null
             return (
               <div key={section.category}>
                 {!collapsed ? (
-                  <h3 className="px-3 text-[11px] font-bold uppercase tracking-[0.15em] text-muted-foreground/60 mb-2.5">
-                    {section.category}
-                  </h3>
+                  section.category && (
+                    <h3 className="px-3 text-[11px] font-bold uppercase tracking-[0.15em] text-muted-foreground/60 mb-2.5">
+                      {section.category}
+                    </h3>
+                  )
                 ) : (
                   idx > 0 && <div className="w-6 h-px bg-border/60 mx-auto my-2" />
                 )}
@@ -198,13 +219,13 @@ export default function Sidebar({
                       key={item.id}
                       type="button"
                       onClick={() => setView(item.id)}
-                      title={item.label}
+                      title={collapsed ? `${item.label}: ${item.hint}` : item.hint}
                       aria-label={item.label}
                       aria-current={active === item.id ? 'page' : undefined}
                       className={`flex items-center rounded-xl text-sm font-medium transition-all duration-200 ${
                         collapsed
                           ? 'w-11 h-11 mx-auto justify-center'
-                          : 'w-full gap-3 px-3 py-2.5'
+                          : 'w-full gap-3 px-3 py-2'
                       } ${
                         active === item.id
                           ? 'nav-active'
@@ -218,7 +239,7 @@ export default function Sidebar({
                         <>
                           <span className="truncate flex-1 text-left">{item.label}</span>
                           {!isPro && item.id === 'portals' && (
-                            <Lock size={13} className="text-amber-500 shrink-0" aria-label="Pro feature" />
+                            <Lock size={13} className="text-amber-500 shrink-0" aria-label="Needs a pass" />
                           )}
                         </>
                       )}
@@ -235,12 +256,12 @@ export default function Sidebar({
         <div className={`flex flex-col ${collapsed ? 'gap-2' : 'gap-1.5'}`}>
           <a
             href="/referrer"
-            title="Referrer Portal (Earn Referral Bonuses)"
-            aria-label="Referrer Portal"
+            title="For employees: refer candidates and earn a bonus"
+            aria-label="Refer candidates and earn"
             className={`flex items-center rounded-xl text-sm font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-all duration-200 ${
               collapsed
                 ? 'w-11 h-11 mx-auto justify-center'
-                : 'w-full gap-3 px-3 py-2.5'
+                : 'w-full gap-3 px-3 py-2'
             }`}
           >
             <span className="text-center text-lg leading-none shrink-0 flex items-center justify-center" aria-hidden="true">
@@ -248,7 +269,7 @@ export default function Sidebar({
             </span>
             {!collapsed && (
               <>
-                <span className="flex-1 truncate">Referrer Portal</span>
+                <span className="flex-1 truncate">Refer candidates</span>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                   Earn
                 </span>
@@ -263,7 +284,7 @@ export default function Sidebar({
             className={`flex items-center rounded-xl text-sm font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-all duration-200 ${
               collapsed
                 ? 'w-11 h-11 mx-auto justify-center'
-                : 'w-full gap-3 px-3 py-2.5'
+                : 'w-full gap-3 px-3 py-2'
             }`}
           >
             <span className="w-5 text-center shrink-0 flex items-center justify-center" aria-hidden="true">
@@ -280,7 +301,7 @@ export default function Sidebar({
             className={`flex items-center rounded-xl text-sm font-medium transition-all duration-200 ${
               collapsed
                 ? 'w-11 h-11 mx-auto justify-center'
-                : 'w-full gap-3 px-3 py-2.5'
+                : 'w-full gap-3 px-3 py-2'
             } ${
               view === 'settings'
                 ? 'nav-active'
@@ -300,7 +321,7 @@ export default function Sidebar({
               className={`flex items-center rounded-xl text-sm font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-all duration-200 ${
                 collapsed
                   ? 'w-11 h-11 mx-auto justify-center'
-                  : 'w-full gap-3 px-3 py-2.5'
+                  : 'w-full gap-3 px-3 py-2'
               }`}
             >
               <span className="w-5 text-center shrink-0 flex items-center justify-center" aria-hidden="true">
@@ -311,22 +332,15 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* Upgrade Banner for Free Users */}
+        {/* Free plan: what it includes and what a pass adds, in one breath. */}
         {user && !isPro && onUpgrade && !collapsed && (
           <div className="p-3 rounded-xl border border-primary/30 bg-primary/10 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Free Preview</span>
-              <span className="text-[10px] font-semibold text-muted-foreground">from ₹299</span>
-            </div>
-            <p className="text-[11px] text-muted-foreground leading-snug">
-              Unlock 157 workspaces, 6-lang runner, AI mocks &amp; ATS surgery.
+            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Free plan</span>
+            <p className="text-[12px] text-muted-foreground leading-snug">
+              One 20-minute mock interview a day. A pass unlocks every round, the code runner and resume checks.
             </p>
-            <button
-              type="button"
-              onClick={onUpgrade}
-              className="btn btn-primary btn-sm w-full text-xs"
-            >
-              Upgrade to Pro
+            <button type="button" onClick={onUpgrade} className="btn btn-primary btn-sm w-full text-xs">
+              See passes
             </button>
           </div>
         )}

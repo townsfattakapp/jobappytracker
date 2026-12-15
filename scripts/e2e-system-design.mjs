@@ -17,7 +17,7 @@ try {
     localStorage.setItem(key, JSON.stringify(state))
   })
   await page.reload()
-  const openWorkspace = () => page.getByRole('button', { name: 'System Design', exact: true }).click()
+  const openWorkspace = () => page.getByRole('button', { name: 'System design', exact: true }).click()
   await openWorkspace()
   await page.getByText('19 of 19 exercises', { exact: true }).waitFor()
   await page.getByLabel('Exercise status', { exact: true }).selectOption('Solved')

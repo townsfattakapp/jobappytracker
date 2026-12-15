@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 const base = process.env.BASE_URL || 'http://localhost:3000'
 const widths = (process.env.AUDIT_WIDTHS || '280,320,360,390,430,640,768,1024,1440').split(',').map(Number)
-const views = ['Command Center', 'Today', 'Goals & Roadmap', 'Explore', 'Job Discovery', 'Enterprise Portals', 'Resume', 'Dashboard', 'Kanban Board', 'Applications', 'Referrals', 'DSA Practice', 'System Design', 'Engineering Labs', 'Mock Interviews', 'Prep Notes', 'Settings']
+const views = ['Command Center', 'Today', 'My study plan', 'Explore', 'Find jobs', 'Enterprise Portals', 'Resume', 'Dashboard', 'Kanban Board', 'Applications', 'Referrals', 'Coding problems', 'System Design', 'Engineering Labs', 'Mock interviews', 'Prep Notes', 'Settings']
 const dir = 'scratch/responsive-audit'
 fs.mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch()
@@ -44,14 +44,14 @@ try {
     await page.locator('#workspace-content').waitFor()
     for (const view of views) {
       if (width < 768) {
-        await page.getByRole('button', { name: 'Open all views drawer', exact: true }).click()
+        await page.getByRole('button', { name: 'Open the menu', exact: true }).click()
         await page.getByRole('dialog', { name: 'All application views' }).getByRole('button', { name: new RegExp('^' + view.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( Current)?$') }).click()
       } else {
         await page.locator('aside').getByRole('button', { name: new RegExp('^' + view.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( Current)?$') }).click()
       }
       await page.waitForTimeout(600)
       await check(page, width, view)
-      if (view === 'Goals & Roadmap') {
+      if (view === 'My study plan') {
         await page.getByRole('button', { name: 'Choose a starting point', exact: true }).click()
         await check(page, width, 'goal-paths')
         await page.getByRole('button', { name: /Software Engineer Interview Preparation/ }).click()
@@ -79,7 +79,7 @@ try {
       }
     }
     if (width < 768) {
-      await page.getByRole('button', { name: 'Open all views drawer', exact: true }).click()
+      await page.getByRole('button', { name: 'Open the menu', exact: true }).click()
       await check(page, width, 'navigation-drawer')
       await page.getByRole('button', { name: 'Close menu' }).click()
       await page.locator('nav[aria-label="Primary"]:visible').getByRole('button', { name: /More/ }).click()
