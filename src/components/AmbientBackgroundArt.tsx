@@ -17,7 +17,7 @@ export function GlobalAmbientArt() {
       >
         <defs>
           <radialGradient id="amb-glow-top" cx="50%" cy="0%" r="55%">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.06" />
+            <stop offset="0%" stopColor="#2f9e94" stopOpacity="0.06" />
             <stop offset="100%" stopColor="#000000" stopOpacity="0" />
           </radialGradient>
           <pattern id="amb-grid-dots" width="32" height="32" patternUnits="userSpaceOnUse">

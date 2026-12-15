@@ -42,25 +42,25 @@ export default function ContactPage() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', margin: '20px 0' }}>
           <div style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--card-bg, #ffffff)' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--primary-color, #2563eb)' }}>General &amp; Product Support</h3>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'hsl(var(--primary))' }}>General &amp; Product Support</h3>
             <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>Questions about curriculums, mock interviews, roadmaps, and account access.</p>
             <p style={{ margin: 0, fontWeight: 600 }}><a href="mailto:hello@evolw.in" className="text-primary underline">hello@evolw.in</a></p>
           </div>
 
           <div style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--card-bg, #ffffff)' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--primary-color, #2563eb)' }}>Billing &amp; Subscriptions</h3>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'hsl(var(--primary))' }}>Billing &amp; Subscriptions</h3>
             <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>Invoice queries, plan upgrades, Razorpay payment issues, and refund requests.</p>
             <p style={{ margin: 0, fontWeight: 600 }}><a href="mailto:hello@evolw.in" className="text-primary underline">hello@evolw.in</a></p>
           </div>
 
           <div style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--card-bg, #ffffff)' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--primary-color, #2563eb)' }}>Privacy &amp; Data Governance</h3>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'hsl(var(--primary))' }}>Privacy &amp; Data Governance</h3>
             <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>DPDP compliance requests, data export requests, and deletion verification.</p>
             <p style={{ margin: 0, fontWeight: 600 }}><a href="mailto:hello@evolw.in" className="text-primary underline">hello@evolw.in</a></p>
           </div>
 
           <div style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--card-bg, #ffffff)' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--primary-color, #2563eb)' }}>Security &amp; Responsible Disclosure</h3>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'hsl(var(--primary))' }}>Security &amp; Responsible Disclosure</h3>
             <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>Vulnerability disclosures and security incident reporting.</p>
             <p style={{ margin: 0, fontWeight: 600 }}><a href="mailto:hello@evolw.in" className="text-primary underline">hello@evolw.in</a></p>
           </div>
@@ -86,8 +86,8 @@ export default function ContactPage() {
           Before opening a support ticket, you can manage many account preferences directly in the application:
         </p>
         <ul>
-          <li><strong>Billing Management:</strong> View subscription status, download invoices, or cancel renewals directly from your <Link href="/pricing" style={{ color: 'var(--primary-color, #2563eb)' }}>Billing &amp; Pricing Page</Link>.</li>
-          <li><strong>Self-Service Data Deletion:</strong> Purge all career profile data, resume uploads, and interview records with one click on the <Link href="/data-deletion" style={{ color: 'var(--primary-color, #2563eb)' }}>Data Deletion &amp; Account Controls Page</Link>.</li>
+          <li><strong>Billing Management:</strong> View subscription status, download invoices, or cancel renewals directly from your <Link href="/pricing" style={{ color: 'hsl(var(--primary))' }}>Billing &amp; Pricing Page</Link>.</li>
+          <li><strong>Self-Service Data Deletion:</strong> Purge all career profile data, resume uploads, and interview records with one click on the <Link href="/data-deletion" style={{ color: 'hsl(var(--primary))' }}>Data Deletion &amp; Account Controls Page</Link>.</li>
           <li><strong>Local Browser Storage:</strong> Clear browser vault and offline state via <em>Settings &gt; Local Vault &gt; Clear All</em>.</li>
         </ul>
       </div>

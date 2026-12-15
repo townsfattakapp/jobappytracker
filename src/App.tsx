@@ -286,15 +286,30 @@ export default function App() {
   const toastTimer = useRef<number | null>(null)
   const storageWarned = useRef(false)
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  // Until the learner picks a theme, follow the device (light by day, dark at night for most people).
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
     const saved = readLocal('job-app-theme')
-    return saved === 'light' ? 'light' : 'dark'
+    if (saved === 'light' || saved === 'dark') return saved
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   })
+  const setTheme = useCallback((next: 'light' | 'dark') => {
+    writeLocal('job-app-theme', next)
+    setThemeState(next)
+  }, [])
 
   useEffect(() => {
-    writeLocal('job-app-theme', theme)
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
+
+  useEffect(() => {
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!query) return
+    const follow = (e: MediaQueryListEvent) => {
+      if (!readLocal('job-app-theme')) setThemeState(e.matches ? 'dark' : 'light')
+    }
+    query.addEventListener('change', follow)
+    return () => query.removeEventListener('change', follow)
+  }, [])
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false

@@ -86,8 +86,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fafafa' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0b0f' },
+    { media: '(prefers-color-scheme: light)', color: '#f9f8f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#1b1a18' },
   ],
 }
 
@@ -112,8 +112,8 @@ const mono = JetBrains_Mono({
   display: 'swap',
 })
 
-// Applies the saved theme before hydration so dark-mode users never see a light flash.
-const themeScript = `(function(){try{var t=localStorage.getItem('job-app-theme');var d=t?t==='dark':true;if(d)document.documentElement.classList.add('dark');else document.documentElement.classList.remove('dark');}catch(e){document.documentElement.classList.add('dark');}})();`
+// Applies the saved theme (or, until one is chosen, the device's) before hydration, so there is no flash.
+const themeScript = `(function(){var d=false;try{var t=localStorage.getItem('job-app-theme');d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}document.documentElement.classList.toggle('dark',d);})();`
 
 export default function RootLayout({
   children,

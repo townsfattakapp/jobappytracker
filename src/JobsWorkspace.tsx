@@ -557,7 +557,7 @@ export default function JobsWorkspace({
 
         {/* Dedicated Direct Enterprise Portals Hub Quick Banner (Subscribed Only) */}
         {userSubscribed && onOpenPortals && (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 p-4 rounded-2xl bg-gradient-to-r from-primary/10 via-card to-blue-500/10 border border-primary/25 shadow-xs mb-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 p-4 rounded-2xl bg-gradient-to-r from-primary/10 via-card to-primary/5 border border-primary/25 shadow-xs mb-4">
             <div className="flex items-center gap-3 min-w-0 w-full">
               <span className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0 shadow-xs">
                 <Building2 size={20} />

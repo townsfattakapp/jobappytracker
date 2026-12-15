@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: '157 structured engineering tracks, worked examples, system design, AI mock interviews, and job hunting tracker.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#0b0b0f',
-    theme_color: '#0b0b0f',
+    background_color: '#1b1a18',
+    theme_color: '#19676b',
     icons: [
       {
         src: '/favicon.svg',
