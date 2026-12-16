@@ -21,7 +21,7 @@ export default function TermsPage() {
     <LegalPageLayout
       title="Terms of Service"
       subtitle="The contract governing your access and use of the Prep by EVOLW platform."
-      lastUpdated="September 2026"
+      lastUpdated="December 2026"
       badge="Agreement"
     >
       <section className="legal-section">
@@ -47,6 +47,9 @@ export default function TermsPage() {
       <section className="legal-section">
         <h2>3. Account Registration and Security</h2>
         <ul>
+          <li>
+            <strong>You must be 18 or older</strong> to create an account, use the Service or buy a pass. If you are under 18, please do not use the Service. If we learn that an account belongs to someone under 18, we may close it.
+          </li>
           <li>You must provide accurate, current, and complete information during registration.</li>
           <li>You are responsible for maintaining the confidentiality of your login credentials and for all activities that occur under your account.</li>
           <li>You must immediately notify us of any unauthorized use or security breach involving your account.</li>

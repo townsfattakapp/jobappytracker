@@ -11,37 +11,36 @@ await build({
   bundle: true, platform: 'node', format: 'esm', outExtension: { '.js': '.mjs' }, logLevel: 'silent',
 })
 const { computeEntitlement, extendedUntil } = await import('../scratch/learning-tests/entitlement.mjs')
-const { PLANS, planById, discountPercent, perMonth, amountPaise } = await import('../scratch/learning-tests/plan.mjs')
+const { PLANS, planById, perMonth, amountPaise } = await import('../scratch/learning-tests/plan.mjs')
 const { verifyPaymentSignature, verifyWebhookSignature, isCurrencyRejected } = await import('../scratch/learning-tests/razorpay.mjs')
-const { CURRENCIES, PLAN_PRICES, priceOf, amountMinor, formatPrice, perMonthIn, discountPercentIn, currencyForCountry, isCurrency, pricingFor } = await import('../scratch/learning-tests/currency.mjs')
+const { CURRENCIES, PLAN_PRICES, priceOf, amountMinor, formatPrice, perMonthIn, currencyForCountry, isCurrency, pricingFor } = await import('../scratch/learning-tests/currency.mjs')
 const { currencyFromRequest, currencyCookie } = await import('../scratch/learning-tests/reqCurrency.mjs')
 const { normalizeScorecard, roundById, roundForTrack, buildInterviewerMessages, buildScorecardMessages } = await import('../scratch/learning-tests/interview.mjs')
 
 const now = new Date('2026-09-23T00:00:00Z')
 const days = (n) => new Date(now.getTime() + n * 86_400_000)
 
-// Plans: the three passes with list prices
-assert.deepEqual(PLANS.map((p) => [p.id, p.days, p.priceInr, p.mrpInr]), [['quarter', 90, 299, 499], ['half', 180, 599, 799], ['year', 365, 999, 1499]])
-assert.equal(discountPercent(planById('quarter')), 40)
-assert.equal(discountPercent(planById('year')), 33)
+// Plans: the three passes, one real price each (no struck-through "regular" price)
+assert.deepEqual(PLANS.map((p) => [p.id, p.days, p.priceInr]), [['quarter', 90, 299], ['half', 180, 599], ['year', 365, 999]])
+assert.ok(PLANS.every((p) => !('mrpInr' in p)), 'no list price to strike through')
 assert.equal(amountPaise(planById('half')), 59900)
 assert.ok(perMonth(planById('year')) < perMonth(planById('quarter')), 'the longer pass costs less per month')
-console.log('PASS: plans are 90 days ₹299 (₹499), 180 days ₹599 (₹799), 1 year ₹999 (₹1499)')
+console.log('PASS: plans are 90 days ₹299, 180 days ₹599, 1 year ₹999')
 
-// Currencies: fixed price points per currency, every plan priced in every currency, discount always real
+// Currencies: fixed price points per currency, every plan priced in every currency
 assert.deepEqual([...CURRENCIES], ['INR', 'USD', 'AED', 'GBP', 'EUR'])
 for (const c of CURRENCIES) {
   for (const p of PLANS) {
     const pp = priceOf(p, c)
-    assert.ok(pp.price > 0 && pp.regular > pp.price, `${c} ${p.id} is discounted`)
+    assert.ok(pp.price > 0, `${c} ${p.id} has a price`)
+    assert.deepEqual(Object.keys(pp), ['price'], `${c} ${p.id} has no struck-through price`)
     assert.equal(amountMinor(p, c), Math.round(pp.price * 100))
-    assert.ok(discountPercentIn(p, c) >= 25 && discountPercentIn(p, c) <= 45, `${c} ${p.id} discount ${discountPercentIn(p, c)}% is in range`)
   }
   assert.ok(perMonthIn(planById('year'), c) < perMonthIn(planById('quarter'), c), `${c}: the longer pass costs less per month`)
 }
-assert.deepEqual(PLAN_PRICES.INR.quarter, { price: 299, regular: 499 })
-assert.deepEqual(PLAN_PRICES.USD, { quarter: { price: 5.99, regular: 9.99 }, half: { price: 10.99, regular: 14.99 }, year: { price: 16.99, regular: 24.99 } })
-assert.deepEqual(PLAN_PRICES.AED, { quarter: { price: 22, regular: 37 }, half: { price: 40, regular: 55 }, year: { price: 62, regular: 92 } })
+assert.deepEqual(PLAN_PRICES.INR.quarter, { price: 299 })
+assert.deepEqual(PLAN_PRICES.USD, { quarter: { price: 5.99 }, half: { price: 10.99 }, year: { price: 16.99 } })
+assert.deepEqual(PLAN_PRICES.AED, { quarter: { price: 22 }, half: { price: 40 }, year: { price: 62 } })
 assert.equal(amountMinor(planById('quarter'), 'USD'), 599)
 assert.equal(amountMinor(planById('year'), 'AED'), 6200)
 assert.equal(amountMinor(planById('half'), 'INR'), amountPaise(planById('half')))
@@ -55,7 +54,7 @@ assert.equal(currencyForCountry('US'), 'USD'); assert.equal(currencyForCountry('
 assert.equal(currencyForCountry('AE'), 'AED'); assert.equal(currencyForCountry('GB'), 'GBP'); assert.equal(currencyForCountry('DE'), 'EUR'); assert.equal(currencyForCountry('fr'), 'EUR')
 assert.equal(isCurrency('USD'), true); assert.equal(isCurrency('BTC'), false); assert.equal(isCurrency(1), false)
 const priced = pricingFor('USD', 'US')
-assert.equal(priced.plans.length, 3); assert.equal(priced.plans[0].priceLabel, '$5.99'); assert.equal(priced.plans[0].regularLabel, '$9.99'); assert.equal(priced.plans[0].minor, 599)
+assert.equal(priced.plans.length, 3); assert.equal(priced.plans[0].priceLabel, '$5.99'); assert.ok(!('regularLabel' in priced.plans[0])); assert.equal(priced.plans[0].minor, 599)
 assert.equal(priced.options.length, 5); assert.equal(priced.methods, 'international cards')
 assert.equal(pricingFor('INR').methods, 'UPI, cards, net banking')
 // Request → currency: the saved choice wins, then the country header, then INR

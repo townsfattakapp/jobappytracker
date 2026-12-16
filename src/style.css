@@ -2859,11 +2859,6 @@ a {
   gap: 0.55rem;
   margin-top: 0.85rem;
 }
-.plan-mrp {
-  font-size: 0.95rem;
-  color: hsl(var(--muted-foreground));
-  text-decoration: line-through;
-}
 .plan-amount {
   font-family: var(--font-display, var(--font-sans));
   font-size: 2.3rem;
