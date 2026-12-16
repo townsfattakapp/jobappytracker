@@ -121,6 +121,10 @@ function fixtureReply(messages: AiMessage[], json: boolean): string {
   }
   if (/application-guidance/i.test(system)) return 'Fixture guidance: lead with the skills the analysis marks as demonstrated, address the missing requirements honestly by pointing at what you are learning, and apply after the resume checklist is done. Then network with one engineer on the team, follow up once after a week, and prepare the interview priorities in the order listed.'
   if (/Polish the wording/i.test(system)) return last
+  if (/grade a learner's short written answer/i.test(system) && json) {
+    const answer = /Learner's answer: ([\s\S]*)$/.exec(last)?.[1]?.trim() ?? ''
+    return JSON.stringify(answer.length > 40 ? { verdict: 'correct', feedback: 'Fixture: the key idea is there; add a concrete example to make it interview-strong.' } : { verdict: 'partly', feedback: 'Fixture: on the right track but the key mechanism is missing.' })
+  }
   if (/strict system design interviewer/i.test(system) && json) {
     const ids = ['scope', 'architecture', 'data_model', 'api_design', 'resiliency']
     return JSON.stringify({
