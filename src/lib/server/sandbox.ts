@@ -2,9 +2,10 @@
  * Runs a program on a remote sandbox (server only).
  *
  * Providers, in order:
- *  1. A self-hosted Piston instance when CODE_RUNNER_URL is set
- *     (e.g. https://piston.example.com/api/v2). The public Piston API went
- *     whitelist-only in February 2026, so it is no longer used by default.
+ *  1. A self-hosted runner when CODE_RUNNER_URL is set (e.g.
+ *     https://runner.example.com/api/v2): the one in runner/ in this repo, or
+ *     any Piston instance, since both answer Piston's /execute API. Sends
+ *     CODE_RUNNER_TOKEN as a bearer token when it is set.
  *  2. Wandbox (https://wandbox.org), a free public compiler service.
  *
  * Used by /api/run (free-form programs) and /api/judge (coding problems).
@@ -44,20 +45,49 @@ const WANDBOX_LANG: Record<Language, string> = {
   cpp: "C++",
   go: "Go",
 };
+/** Last known good builds, used only when the compiler list cannot be loaded. */
 const WANDBOX_PREFERRED: Record<Language, string> = {
   javascript: "nodejs-20.17.0",
   typescript: "typescript-5.6.2",
   java: "openjdk-jdk-22+36",
-  python: "cpython-3.13.8",
+  python: "cpython-3.13.18",
   cpp: "gcc-13.2.0",
-  go: "go-1.23.2",
+  go: "go-1.23.12",
+};
+/**
+ * Version families the judge is tested against. Wandbox replaces patch builds
+ * (go-1.23.2 became go-1.23.12), so the newest build of the family is used.
+ */
+const WANDBOX_FAMILY: Record<Language, string> = {
+  javascript: "nodejs-20.",
+  typescript: "typescript-5.",
+  java: "openjdk-jdk-22",
+  python: "cpython-3.13.",
+  cpp: "gcc-13.",
+  go: "go-1.23.",
 };
 const WANDBOX_OPTIONS: Partial<Record<Language, string>> = {
   cpp: "warning,gnu++2b",
 };
 
-let compilerCache: { at: number; byLanguage: Record<string, string> } | null =
-  null;
+let compilerCache: {
+  at: number;
+  byLanguage: Record<string, string>;
+  names: string[];
+} | null = null;
+
+/** The newest build of the tested version family, else the newest build of the language. */
+async function wandboxCompiler(language: Language): Promise<string> {
+  try {
+    const latest = await wandboxCompilers();
+    const family = compilerCache?.names.find((n) =>
+      n.startsWith(WANDBOX_FAMILY[language]),
+    );
+    return family ?? latest[WANDBOX_LANG[language]] ?? WANDBOX_PREFERRED[language];
+  } catch {
+    return WANDBOX_PREFERRED[language];
+  }
+}
 
 async function wandboxCompilers(): Promise<Record<string, string>> {
   if (compilerCache && Date.now() - compilerCache.at < 6 * 60 * 60 * 1000)
@@ -74,11 +104,15 @@ async function wandboxCompilers(): Promise<Record<string, string>> {
     if (!byLanguage[c.language] && !/head/i.test(c.name))
       byLanguage[c.language] = c.name;
   }
-  compilerCache = { at: Date.now(), byLanguage };
+  compilerCache = {
+    at: Date.now(),
+    byLanguage,
+    names: list.filter((c) => !/head/i.test(c.name)).map((c) => c.name),
+  };
   return byLanguage;
 }
 
-/** Wandbox always compiles `prog.java`, so a public top-level class must lose its modifier. */
+/** Java is saved as one fixed file name, so a public top-level class must lose its modifier. */
 function prepareJava(code: string) {
   return code.replace(/^(\s*)public\s+(final\s+)?class\s+/gm, "$1$2class ");
 }
@@ -121,7 +155,7 @@ async function runWandbox(
     };
   };
 
-  let compiler = WANDBOX_PREFERRED[language];
+  let compiler = await wandboxCompiler(language);
   let data;
   try {
     data = await attempt(compiler);
@@ -205,13 +239,22 @@ async function runPiston(
   stdin: string,
   maxOutput: number,
 ): Promise<RunResult> {
+  const token = process.env.CODE_RUNNER_TOKEN?.trim();
   const res = await fetch(`${base.replace(/\/$/, "")}/execute`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify({
       language: PISTON_LANG[language],
       version: "*",
-      files: [{ name: PISTON_FILE[language], content: code }],
+      files: [
+        {
+          name: PISTON_FILE[language],
+          content: language === "java" ? prepareJava(code) : code,
+        },
+      ],
       stdin,
       run_timeout: 10_000,
       compile_timeout: 20_000,

@@ -1,6 +1,6 @@
 import { isDesign, MARK, type JudgeCase, type ProblemSpec } from './spec'
 
-export type Verdict = 'Accepted' | 'Wrong Answer' | 'Runtime Error' | 'Time Limit Exceeded' | 'Compile Error'
+export type Verdict = 'Accepted' | 'Wrong Answer' | 'Runtime Error' | 'Time Limit Exceeded' | 'Memory Limit Exceeded' | 'Compile Error'
 
 export interface CaseResult {
   index: number
@@ -173,12 +173,13 @@ export function buildReport(args: {
     return { verdict: 'Compile Error', passed: 0, total, cases: [], hiddenTotal, hiddenPassed: 0, compileError: (compileError || loadError).slice(0, 6000), stderr: compileError ? stderr : '', slowestMs: null, engine }
   }
   const runs = parseRuns(args.stdout, total)
-  const killed = /killed|SIGKILL|signal 9|timed? ?out|Time limit|SIGXCPU/i.test(stderr) || args.exitCode === 137 || args.exitCode === 124
+  const outOfMemory = /Memory limit exceeded|MemoryError|OutOfMemoryError|std::bad_alloc|heap out of memory|runtime: out of memory/i.test(stderr)
+  const killed = !outOfMemory && (/killed|SIGKILL|signal 9|timed? ?out|Time limit|SIGXCPU/i.test(stderr) || args.exitCode === 137 || args.exitCode === 124)
   const results: CaseResult[] = cases.map((c, i) => {
     const r = runs[i]
     let error = r.error
     if (!r.ran) error = !runs.some((x) => x.ran) && stderr ? `Your code stopped before the first test ran: ${stderr.split('\n').filter((l) => l.trim()).pop() ?? stderr}` : null
-    else if (!r.ok && !error) error = killed ? 'Time limit exceeded: the program was stopped while running this case' : `Your program crashed on this case${stderr ? `: ${stderr.split('\n').find((l) => l.trim()) ?? ''}` : ''}`
+    else if (!r.ok && !error) error = outOfMemory ? 'Memory limit exceeded: the program ran out of memory on this case' : killed ? 'Time limit exceeded: the program was stopped while running this case' : `Your program crashed on this case${stderr ? `: ${stderr.split('\n').find((l) => l.trim()) ?? ''}` : ''}`
     const passed = r.ok && sameAnswer(spec, r.value, c.expected)
     return { index: i, visible: c.visible, input: describeInput(spec, c), expected: clipJson(c.expected), output: r.ok ? clipJson(nullsToLists(r.value, c.expected)) : null, passed, error, ms: r.ms, stdout: r.stdout.slice(0, 2000) }
   })
@@ -187,7 +188,8 @@ export function buildReport(args: {
   let verdict: Verdict = 'Accepted'
   if (firstBad) {
     const anyStopped = runs.some((r) => !r.ran || (!r.ok && !r.error))
-    if (firstBad.error && /time limit/i.test(firstBad.error)) verdict = 'Time Limit Exceeded'
+    if (outOfMemory && anyStopped) verdict = 'Memory Limit Exceeded'
+    else if (firstBad.error && /time limit/i.test(firstBad.error)) verdict = 'Time Limit Exceeded'
     else if (anyStopped && killed) verdict = 'Time Limit Exceeded'
     else if (firstBad.error || !runs[firstBad.index].ran) verdict = 'Runtime Error'
     else verdict = 'Wrong Answer'

@@ -6,6 +6,7 @@ const VERDICT_TONE: Record<JudgeResponse['verdict'], 'ok' | 'err'> = {
   'Wrong Answer': 'err',
   'Runtime Error': 'err',
   'Time Limit Exceeded': 'err',
+  'Memory Limit Exceeded': 'err',
   'Compile Error': 'err',
 }
 
@@ -16,6 +17,7 @@ function summaryLine(r: JudgeResponse): string {
     return `All ${r.total} example${r.total === 1 ? '' : 's'} passed. Submit to run the hidden tests too: edge cases and large inputs.`
   }
   if (r.verdict === 'Time Limit Exceeded') return `${r.passed} of ${r.total} tests passed before the run was stopped for taking too long. Look for a faster approach.`
+  if (r.verdict === 'Memory Limit Exceeded') return `${r.passed} of ${r.total} tests passed before the program ran out of memory (512 MB). Look for a data structure that grows too large, or recursion that never stops.`
   if (r.verdict === 'Runtime Error') return `${r.passed} of ${r.total} tests passed. Your code threw an error on the case below.`
   return `${r.passed} of ${r.total} tests passed. The first failing case is below.`
 }

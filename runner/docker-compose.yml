@@ -1,0 +1,30 @@
+# Start with:  RUNNER_TOKEN=<long random string> docker compose up -d --build
+# Then set CODE_RUNNER_URL=http://<this host>:2000/api/v2 and the same
+# CODE_RUNNER_TOKEN in the app's environment.
+services:
+  box:
+    # Built only so the runner can start containers from it; it exits at once.
+    build:
+      context: .
+      dockerfile: Dockerfile.box
+    image: prep-runner-box:latest
+    command: ["true"]
+    restart: "no"
+
+  runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - box
+    restart: unless-stopped
+    ports:
+      - "2000:2000"
+    environment:
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?set RUNNER_TOKEN}
+      RUNNER_IMAGE: prep-runner-box:latest
+      # RUNNER_RUNTIME: runsc      # after installing gVisor (see README)
+      # RUNNER_PARALLEL: "4"       # defaults to the number of CPUs
+    volumes:
+      # The runner starts sandbox containers on this host's Docker.
+      - /var/run/docker.sock:/var/run/docker.sock
