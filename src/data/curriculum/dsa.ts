@@ -32,13 +32,13 @@ export const trackdsaCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-funm0e4mn',
-      title: `What exactly is Data Structures and Algorithms?`,
+      title: `How do you approach a problem in a live coding round?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `Do not start typing immediately. Restate the problem, confirm the input limits and edge cases, explain a simple solution, improve it, then code it and test it on an example.`,
+      detailedExplanation: `Interviewers grade the process as well as the result, so a reliable sequence helps. First restate the problem and ask about input size, value ranges, duplicates, empty input and the expected output format; the constraints tell you the complexity you need (about 10^8 simple operations per second is the usual estimate, so n = 10^5 rules out O(n²) but allows O(n log n)). Work through one small example by hand. State a brute-force approach with its time and space complexity, then look for repeated work you can remove with a better data structure, sorting, two pointers or precomputation. Agree on the approach with the interviewer before coding. Write clean code with meaningful names and small helper functions, explaining key decisions as you go. Finally, dry-run the code on the example and on edge cases, fix what you find, and restate the final complexity. If you get stuck, say what you are considering: interviewers can only give useful hints when they can follow your reasoning, and using a hint well is normal.`,
+      interviewAnswer: `I first restate the problem and confirm constraints and edge cases, because the input size tells me what complexity I need. I describe a brute-force solution with its complexity, improve it by removing repeated work, and agree on the approach before coding. While coding I explain key decisions, and at the end I dry-run the code on a normal case and an edge case and state the final time and space complexity.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const trackdsaCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-efcnd6xfu',
-      title: `Where is Data Structures and Algorithms used?`,
+      title: `How do you decide which data structure to use for a problem?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `List the operations the problem performs most often, such as looking up a key, finding the minimum or inserting in the middle. Then pick the structure that makes those operations cheap.`,
+      detailedExplanation: `Data structures trade the speed of one operation for another. An array gives O(1) access by index but O(n) insertion or deletion in the middle; a dynamic array (ArrayList, vector, Python list) adds amortised O(1) appends. A linked list inserts or deletes in O(1) once you hold the node, but finding a node is O(n). A hash map or hash set gives O(1) average insert, delete and lookup by key, with no ordering. A binary heap gives O(1) access to the minimum (or maximum) and O(log n) insertion and removal of that element. A balanced binary search tree (Java TreeMap, C++ std::map) keeps keys sorted with O(log n) insert, delete, lookup and floor or ceiling queries. Stacks and queues restrict access to one or both ends, each in O(1). To choose, write down the operations the algorithm performs, estimate how often each runs, and multiply: a loop that does n membership checks is O(n²) with a list scan but O(n) on average with a hash set.`,
+      interviewAnswer: `I start from the operations the solution needs and how often each one runs. For fast membership or counts by key I use a hash map or set, for repeatedly taking the smallest or largest element a heap, and for sorted order or nearest-key queries a balanced BST like TreeMap. Then I state the resulting complexity, for example that replacing a list scan inside a loop with a hash set takes the solution from O(n²) to O(n) on average.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const trackdsaCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-20d0xhrj2',
-      title: `How has it evolved?`,
+      title: `Which language should you use in coding interviews, and what must you know in it?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `Use the language you can write fastest without looking things up, usually Java, C++ or Python. Know its built-in lists, hash maps, sets, heaps, queues and sorting by heart.`,
+      detailedExplanation: `Coding rounds usually let you choose the language, so pick the one you are most fluent in. Each mainstream choice has trade-offs. C++ is fast and its STL is rich (vector, unordered_map, map, set, priority_queue, deque), but you must avoid undefined behaviour, and priority_queue is a max-heap by default. Java is verbose but predictable: ArrayList, HashMap, HashSet, TreeMap, ArrayDeque and PriorityQueue (a min-heap by default) cover nearly every problem, and int silently overflows past about 2.1 × 10^9, so use long for large sums and products. Python is concise, with dict, set, list, collections.deque, collections.Counter and heapq (min-heap only), and its integers never overflow, but it runs slower and CPython's default recursion limit of 1000 frames breaks deep recursive DFS unless you raise it or iterate. Whatever you choose, practise sorting with a custom comparator, iterating over a map, using a heap with custom ordering and reading input quickly, so the language never slows down your thinking.`,
+      interviewAnswer: `I use the language I am most fluent in, which for me is Java, and I know its collections well: HashMap and HashSet for O(1) average lookups, TreeMap when I need sorted keys or floor and ceiling queries, ArrayDeque for stacks and queues, and PriorityQueue with a custom comparator for heaps. I watch for int overflow and use long for sums and products that can exceed about 2 × 10^9.`
   }
                       ]
                       }

@@ -32,13 +32,13 @@ export const trackjavaCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-abi4zh5zb',
-      title: `What exactly is Java?`,
+      title: `What is Java, and what are its main features?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `Java is an object-oriented programming language whose code is compiled into bytecode that runs on the Java Virtual Machine (JVM). Because a JVM exists for every major operating system, the same compiled program runs on Windows, Linux and macOS.`,
+      detailedExplanation: `Java was released by Sun Microsystems in 1996; Oracle acquired Sun in 2010, and OpenJDK is the open-source reference implementation. The features usually listed in interviews follow from its design. It is platform independent: javac compiles source into bytecode, and any JVM can run it. It is object-oriented, though not purely, because the eight primitive types are not objects. It is statically and strongly typed, so many errors are caught at compile time. Memory is managed by a garbage collector and there is no pointer arithmetic, which removes whole classes of memory bugs common in C and C++. Checked exceptions force callers to handle or declare certain errors, threads and concurrency utilities are part of the standard library, and the JIT compiler turns frequently executed bytecode into native machine code, which gives good performance in long-running servers. In industry Java is mostly used for backend services (usually with Spring Boot), enterprise and banking systems, Android apps alongside Kotlin, and JVM-based infrastructure such as Apache Kafka and Elasticsearch.`,
+      interviewAnswer: `Java is a statically typed, object-oriented language that compiles to bytecode and runs on the JVM, so compiled programs are platform independent. Its key features are automatic garbage collection with no pointer arithmetic, a strong type system, built-in multithreading, and JIT compilation that gives near-native performance for long-running services. It is widely used for Spring Boot backends, enterprise systems and Android.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const trackjavaCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-0mfk6xhsg',
-      title: `Where is Java used?`,
+      title: `How is Java different from C++?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `Both are object-oriented, but Java manages memory for you with a garbage collector, has no pointer arithmetic and runs on a virtual machine. C++ compiles straight to machine code and gives you manual control over memory.`,
+      detailedExplanation: `C++ source is compiled directly to native machine code for one platform, while Java is compiled to bytecode that the JVM interprets and JIT-compiles, so the same .class files run anywhere a JVM exists. C++ has pointers, pointer arithmetic and manual memory management with new and delete (or RAII and smart pointers); Java has references only, no pointer arithmetic, and a garbage collector that frees unreachable objects. C++ supports multiple inheritance of classes, while a Java class extends exactly one class and implements any number of interfaces. C++ allows operator overloading, compile-time templates, global functions and destructors; Java has no user-defined operator overloading, implements generics by type erasure, requires all code to live in classes, and has no destructors (try-with-resources handles cleanup). Java always passes arguments by value, passing object references by value, while C++ also supports true pass-by-reference. In practice C++ is preferred where control over memory and latency matters, such as game engines and systems software, and Java for large server applications where safety, tooling and libraries matter more.`,
+      interviewAnswer: `C++ compiles to native code for one platform, while Java compiles to bytecode that runs on any JVM. C++ gives manual memory control with pointers, while Java has references without pointer arithmetic and reclaims memory with a garbage collector. C++ allows multiple inheritance of classes and operator overloading; Java allows one superclass plus many interfaces and no user-defined operator overloading. So C++ suits systems and latency-critical code, and Java suits large, long-running server applications.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const trackjavaCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-nl4q0t8sf',
-      title: `How has it evolved?`,
+      title: `What changed in Java 8, and what have later LTS releases added?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `Java 8 added lambdas and streams, which changed how everyday Java code is written. Later long-term support releases (11, 17, 21 and 25) added features such as var, records, text blocks, pattern matching and virtual threads.`,
+      detailedExplanation: `Java 8 (March 2014) introduced lambda expressions, functional interfaces and method references, the Stream API, default and static methods in interfaces, Optional, the java.time date and time API and CompletableFuture, and replaced PermGen with Metaspace. Since Java 9 (September 2017) a feature release has shipped every six months, and some are designated long-term support (LTS) releases that vendors patch for years. Java 9 added the module system and JShell, and Java 10 added var for local variables. Java 11 (2018, LTS) standardised the java.net.http HttpClient, added String methods such as isBlank, strip, lines and repeat, and lets you run a single source file directly with java Hello.java. Between 11 and 17, switch expressions (14), text blocks (15), records and pattern matching for instanceof (16) became standard, and Java 17 (2021, LTS) finalised sealed classes. Java 21 (2023, LTS) added virtual threads, pattern matching for switch, record patterns and sequenced collections. Java 25, released in September 2025, is the newest LTS. Interviewers commonly ask about Java 8 features and what moving to a newer LTS would bring.`,
+      interviewAnswer: `Java 8 was the big shift: lambdas, functional interfaces, streams, Optional, default methods and the java.time API. Java 11 added the standard HttpClient and new String methods, Java 17 brought records, sealed classes, text blocks and switch expressions together in an LTS, and Java 21 added virtual threads and pattern matching for switch with record patterns. Since feature releases now come every six months, I target LTS versions for production.`
   }
                       ]
                       }
