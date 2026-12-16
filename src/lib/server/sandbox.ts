@@ -137,6 +137,14 @@ async function runWandbox(
     compiler = latest;
     data = await attempt(compiler);
   }
+  // The public sandbox sometimes fails to start a container. That is not the
+  // learner's compile or runtime error: retry once, then report it as busy.
+  if (isInfraFailure(data)) {
+    await new Promise((r) => setTimeout(r, 1500));
+    data = await attempt(compiler);
+    if (isInfraFailure(data))
+      throw new Error("busy: the sandbox could not start a container");
+  }
 
   const exitCode = data.signal
     ? 137
@@ -154,6 +162,21 @@ async function runWandbox(
     engine: `wandbox · ${compiler}`,
     timeMs: 0,
   };
+}
+
+/** Sandbox-side failures (container could not start), as opposed to errors in the learner's code. */
+const INFRA_FAILURE =
+  /OCI runtime|crun: |runc: |clone: Resource temporarily unavailable|failed to create (task|shim)|container_linux\.go/i;
+
+function isInfraFailure(data: {
+  compiler_error?: string;
+  program_error?: string;
+  program_output?: string;
+}): boolean {
+  return (
+    !data.program_output &&
+    INFRA_FAILURE.test(`${data.compiler_error ?? ""}\n${data.program_error ?? ""}`)
+  );
 }
 
 // --- Self-hosted Piston ----------------------------------------------------
