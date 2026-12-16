@@ -81,10 +81,6 @@ export default function PlanCards({
               </div>
               <p className="plan-price">
                 <span className="plan-amount">{priced.priceLabel}</span>
-                <span className="plan-mrp">
-                  <span className="sr-only">Regular price </span>
-                  {priced.regularLabel}
-                </span>
               </p>
               <p className="plan-meta">About {priced.perMonthLabel} a month, paid once</p>
               {!compact && <p className="plan-subtitle">{PLAN_FIT[plan.id]}</p>}

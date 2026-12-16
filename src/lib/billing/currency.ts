@@ -20,15 +20,14 @@ export const CURRENCY_INFO: Record<Currency, { label: string; symbol: string; lo
 
 export interface PricePoint {
   price: number
-  regular: number
 }
 
 export const PLAN_PRICES: Record<Currency, Record<Plan['id'], PricePoint>> = {
-  INR: Object.fromEntries(PLANS.map((p) => [p.id, { price: p.priceInr, regular: p.mrpInr }])) as Record<Plan['id'], PricePoint>,
-  USD: { quarter: { price: 5.99, regular: 9.99 }, half: { price: 10.99, regular: 14.99 }, year: { price: 16.99, regular: 24.99 } },
-  AED: { quarter: { price: 22, regular: 37 }, half: { price: 40, regular: 55 }, year: { price: 62, regular: 92 } },
-  GBP: { quarter: { price: 4.99, regular: 7.99 }, half: { price: 8.99, regular: 12.99 }, year: { price: 13.99, regular: 19.99 } },
-  EUR: { quarter: { price: 5.49, regular: 8.99 }, half: { price: 9.99, regular: 13.99 }, year: { price: 15.99, regular: 22.99 } },
+  INR: Object.fromEntries(PLANS.map((p) => [p.id, { price: p.priceInr }])) as Record<Plan['id'], PricePoint>,
+  USD: { quarter: { price: 5.99 }, half: { price: 10.99 }, year: { price: 16.99 } },
+  AED: { quarter: { price: 22 }, half: { price: 40 }, year: { price: 62 } },
+  GBP: { quarter: { price: 4.99 }, half: { price: 8.99 }, year: { price: 13.99 } },
+  EUR: { quarter: { price: 5.49 }, half: { price: 9.99 }, year: { price: 15.99 } },
 }
 
 export function isCurrency(value: unknown): value is Currency {
@@ -59,11 +58,6 @@ export function perMonthIn(plan: Plan, currency: Currency): number {
   return currency === 'INR' ? Math.round(monthly) : Math.round(monthly * 100) / 100
 }
 
-export function discountPercentIn(plan: Plan, currency: Currency): number {
-  const p = priceOf(plan, currency)
-  return Math.round((1 - p.price / p.regular) * 100)
-}
-
 const EURO_COUNTRIES = new Set(['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'])
 
 /** Currency for a visitor's country (ISO 3166-1 alpha-2); India stays INR, unknown countries get USD. */
@@ -83,12 +77,9 @@ export interface PricedPlan {
   days: number
   badge?: string
   price: number
-  regular: number
   minor: number
   priceLabel: string
-  regularLabel: string
   perMonthLabel: string
-  discount: number
 }
 
 export interface Pricing {
@@ -107,7 +98,7 @@ export function pricingFor(currency: Currency, country: string | null = null): P
     methods: CURRENCY_INFO[currency].methods,
     plans: PLANS.map((plan) => {
       const p = priceOf(plan, currency)
-      return { id: plan.id, name: plan.name, days: plan.days, badge: plan.badge, price: p.price, regular: p.regular, minor: amountMinor(plan, currency), priceLabel: formatPrice(p.price, currency), regularLabel: formatPrice(p.regular, currency), perMonthLabel: formatPrice(perMonthIn(plan, currency), currency), discount: discountPercentIn(plan, currency) }
+      return { id: plan.id, name: plan.name, days: plan.days, badge: plan.badge, price: p.price, minor: amountMinor(plan, currency), priceLabel: formatPrice(p.price, currency), perMonthLabel: formatPrice(perMonthIn(plan, currency), currency) }
     }),
   }
 }

@@ -643,7 +643,7 @@ export default function AuthPanel({
       <p className="mt-4 text-center text-xs text-muted-foreground leading-relaxed">
         {mode === 'signup' ? (
           <>
-            By creating an account, you agree to our{' '}
+            By creating an account, you confirm you are 18 or older and agree to our{' '}
             <a href="/terms" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
               Terms of Service
             </a>{' '}

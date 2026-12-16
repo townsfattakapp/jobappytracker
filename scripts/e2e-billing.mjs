@@ -48,7 +48,7 @@ try {
   assert.equal(status.entitlement.access, false)
   assert.equal(status.entitlement.status, 'expired')
   assert.equal(status.entitlement.endsAt, null)
-  assert.deepEqual(status.plans.map((p) => [p.id, p.priceInr, p.mrpInr]), [['quarter', 299, 499], ['half', 599, 799], ['year', 999, 1499]])
+  assert.deepEqual(status.plans.map((p) => [p.id, p.priceInr, p.mrpInr]), [['quarter', 299, undefined], ['half', 599, undefined], ['year', 999, undefined]])
   await page.getByRole('heading', { name: 'Choose your plan' }).waitFor({ timeout: 20000 })
   await page.getByText('₹299', { exact: true }).first().waitFor()
   const run = await page.evaluate(() => fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'python', code: 'print(1)' }) }).then((r) => r.status))
