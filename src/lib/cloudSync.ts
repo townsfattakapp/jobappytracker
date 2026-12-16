@@ -1,5 +1,6 @@
 import { exportLocalHistory, importLocalHistory } from "../db";
 import { mergeStorage } from './mergeStorage';
+import { trackPixel } from "./adTracking";
 import type {
   GmailSyncState,
   JobApplication,
@@ -92,6 +93,7 @@ export async function signUp(
   if (!res || res.error) throw new Error(authErrorMessage(code));
   const user = await getCurrentUser();
   if (!user) throw new Error("Sign up failed");
+  trackPixel("CompleteRegistration", {}, `signup-${user.$id}`);
   return { user, verificationSent: false };
 }
 

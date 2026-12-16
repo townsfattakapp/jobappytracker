@@ -40,6 +40,7 @@
     "test:billing:phase5": "node scripts/test-billing-phase5.mjs",
     "test:interviews": "node --test scripts/test-interviews.mjs",
     "test:ai": "node --test scripts/test-ai-gateway.mjs",
+    "test:meta": "node --test scripts/test-meta-events.mjs",
     "test:ai:keys": "node scripts/test-ai-keys.mjs",
     "test:receipts": "node scripts/test-receipts.mjs",
     "test:catalog": "node --test scripts/test-catalog.mjs",

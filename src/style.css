@@ -5111,3 +5111,16 @@ button.fit-node:focus-visible { outline: 2px solid hsl(var(--ring)); outline-off
   font-size: 0.72rem;
   color: hsl(36 8% 55%);
 }
+/* Ad-measurement choice: small, bottom corner, both answers equally easy. */
+.ad-consent { position: fixed; left: 1rem; bottom: 1rem; z-index: 105; /* above the sign-in screen (100), below dialogs (110+) */ width: min(24rem, calc(100vw - 2rem)); padding: 0.95rem 1rem 0.85rem; border-radius: 1rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: 0 12px 32px hsl(var(--foreground) / 0.12); animation: slide-up 0.25s ease-out both; }
+.ad-consent-title { font-size: 0.92rem; font-weight: 700; }
+.ad-consent-text { margin-top: 0.3rem; font-size: 0.8rem; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+.ad-consent-text a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 2px; }
+.ad-consent-actions { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
+.ad-consent-actions .btn { flex: 1 1 0; }
+/* Clear the phone's bottom bar only when it is on screen (not on the sign-in page). */
+@media (max-width: 767px) { body:has([data-mobile-nav]):not(:has([data-auth-screen])) .ad-consent { bottom: calc(5.25rem + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .ad-consent { animation: none; } }
+.ad-choice { margin-top: 0.75rem; padding: 0.85rem 1rem; border-radius: 0.85rem; border: 1px solid hsl(var(--border)); background: hsl(var(--muted) / 0.5); max-width: 28rem; }
+.ad-choice p { margin: 0; font-size: 0.88rem; }
+.ad-choice .btn[aria-pressed='true'] { border-color: hsl(var(--primary)); color: hsl(var(--primary)); }

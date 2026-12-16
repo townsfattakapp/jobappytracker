@@ -11,6 +11,7 @@ import { isMailerConfigured } from "./server/mailer"
 import { sendVerificationEmail } from "./server/verification"
 import { getEffectiveGoogleAuth } from "./server/googleAuth"
 import { checkAuthRateLimit, checkSignupRateLimit, recordAuthFailure, recordAuthSuccess } from "./server/rateLimit"
+import { contextFromRequest, queueMetaEvent } from "./server/metaEvents"
 
 class AuthError extends CredentialsSignin {
   constructor(code: string) {
@@ -90,6 +91,8 @@ const credentialsProvider = Credentials({
           emailVerified: mustVerify ? null : new Date(),
         })
         .returning()
+      // An ad visitor who allowed measurement becomes a counted sign-up (same id as the browser pixel's).
+      queueMetaEvent({ name: "CompleteRegistration", eventId: `signup-${created.id}`, email, userId: created.id, context: contextFromRequest(req) })
       if (mustVerify) {
         await sendVerificationEmail(email, created.name)
         throw new AuthError(VERIFY_EMAIL_SENT)
@@ -147,6 +150,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
       maxAge: 30 * 24 * 60 * 60,
     },
     events: {
+      async createUser({ user }) {
+        // New account from Google sign-in. Password sign-ups are counted in authorize() above.
+        if (!user.id) return
+        try {
+          const { headers } = await import("next/headers")
+          queueMetaEvent({ name: "CompleteRegistration", eventId: `signup-${user.id}`, email: user.email, userId: user.id, context: contextFromRequest({ headers: await headers() }) })
+        } catch {
+          // Outside a request: nothing to attribute.
+        }
+      },
       async linkAccount({ user, account, profile }) {
         // An OAuth provider vouched for this email: mark it verified.
         if (account.provider !== "google" || !user.id) return

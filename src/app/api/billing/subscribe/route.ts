@@ -7,6 +7,7 @@ import { planById, PRODUCT_NAME } from '../../../../lib/billing/plan'
 import { formatPrice, isCurrency, priceOf, type Currency } from '../../../../lib/billing/currency'
 import { currencyFromRequest } from '../../../../lib/server/currency'
 import { logEvent } from '../../../../lib/server/log'
+import { attributionFromRequest, contextFromRequest, queueMetaEvent } from '../../../../lib/server/metaEvents'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,18 +25,20 @@ export async function POST(req: Request) {
   const requested: Currency = isCurrency(body?.currency) ? body.currency : currencyFromRequest(req).currency
   try {
     const email = session.user?.email || ''
+    const campaign = attributionFromRequest(req)
     let currency: Currency = requested
     let order
     try {
-      order = await createOrder(plan, userId, email, currency)
+      order = await createOrder(plan, userId, email, currency, campaign)
     } catch (err) {
       // A currency the Razorpay account has not enabled yet: charge in INR rather than block the purchase.
       if (currency === 'INR' || !isCurrencyRejected(err)) throw err
       logEvent('warn', 'billing.currency_fallback', { requested: currency, reason: err instanceof Error ? err.message : String(err) })
       currency = 'INR'
-      order = await createOrder(plan, userId, email, currency)
+      order = await createOrder(plan, userId, email, currency, campaign)
     }
     await db.insert(subscriptions).values({ id: order.id, userId, planId: plan.id, status: 'created', amountPaise: order.amount, currency: order.currency }).onConflictDoNothing()
+    queueMetaEvent({ name: 'InitiateCheckout', eventId: `ic-${order.id}`, email, userId, value: order.amount / 100, currency: order.currency, context: contextFromRequest(req) })
     return NextResponse.json({
       orderId: order.id,
       amount: order.amount,

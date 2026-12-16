@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import LegalPageLayout from '../../components/legal/LegalPageLayout'
+import { AdChoiceControl } from '../../components/legal/AdChoiceControl'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -21,7 +22,7 @@ export default function PrivacyPage() {
     <LegalPageLayout
       title="Privacy Policy"
       subtitle="How we collect, store, process, and protect your information when using Prep by EVOLW."
-      lastUpdated="September 2026"
+      lastUpdated="December 2026"
       badge="Trust & Transparency"
     >
       <section className="legal-section">
@@ -122,11 +123,34 @@ export default function PrivacyPage() {
           <li>
             <strong>Transactional Email:</strong> Transactional mail infrastructure (such as Resend or SMTP provider) for account confirmation and security notifications.
           </li>
+          <li>
+            <strong>Advertising Measurement:</strong> Meta Platforms, only if you allow it. See section 7.
+          </li>
         </ul>
       </section>
 
+      <section className="legal-section" id="ads">
+        <h2>7. Advertising Measurement (Only If You Allow It)</h2>
+        <p>
+          We advertise on Facebook and Instagram. To see which ads bring people who find Prep useful, we ask once whether you allow ad measurement. Nothing below happens until you choose “Allow”, and saying no changes nothing else about the product.
+        </p>
+        <p>If you allow it:</p>
+        <ul>
+          <li>Meta’s pixel loads on our pages and records the pages you visit here, using Meta’s own cookies (<code>_fbp</code>, <code>_fbc</code>).</li>
+          <li>
+            When you create an account, start a checkout or buy a pass, our server tells Meta that it happened, with the amount, your IP address and browser, and a scrambled (SHA-256 hashed) copy of your email and account id, so Meta can match it to the ad you saw.
+          </li>
+          <li>We never send Meta your resume, code, interview answers, notes or job applications.</li>
+        </ul>
+        <p>
+          Separately, when you arrive from a link with campaign tags (<code>utm_</code> parameters), we keep those tags in a cookie for 30 days and attach them to your payment record, so we can see which campaign a purchase came from. They are not sent to Meta.
+        </p>
+        <p>You can change your choice at any time:</p>
+        <AdChoiceControl />
+      </section>
+
       <section className="legal-section">
-        <h2>7. Your Rights and Data Controls</h2>
+        <h2>8. Your Rights and Data Controls</h2>
         <p>
           You have the right to access, inspect, export, and delete your data at any time. For self-service controls, see our dedicated <a href="/data-deletion" className="text-primary underline">Data Controls and Deletion Guide</a>.
         </p>
@@ -136,7 +160,7 @@ export default function PrivacyPage() {
       </section>
 
       <section className="legal-section">
-        <h2>8. Grievance Officer and Inquiries</h2>
+        <h2>9. Grievance Officer and Inquiries</h2>
         <p>
           In accordance with the Information Technology Act, 2000 and Digital Personal Data Protection Act, 2023, the details of our Grievance Officer are:
         </p>

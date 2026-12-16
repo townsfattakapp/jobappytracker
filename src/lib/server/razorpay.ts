@@ -55,14 +55,15 @@ export interface RazorpayOrder {
   notes?: Record<string, string>
 }
 
-export async function createOrder(plan: Plan, userId: string, email: string, currency: Currency = 'INR'): Promise<RazorpayOrder> {
+/** `extraNotes` (e.g. the utm_* campaign) are stored on the order and shown beside the payment in the Razorpay dashboard. */
+export async function createOrder(plan: Plan, userId: string, email: string, currency: Currency = 'INR', extraNotes: Record<string, string> = {}): Promise<RazorpayOrder> {
   return rp<RazorpayOrder>('/orders', {
     method: 'POST',
     body: JSON.stringify({
       amount: amountMinor(plan, currency),
       currency,
       receipt: `${plan.id}-${Date.now().toString(36)}`,
-      notes: { userId, email, planId: plan.id, product: PRODUCT_NAME, currency },
+      notes: { ...extraNotes, userId, email, planId: plan.id, product: PRODUCT_NAME, currency },
     }),
   })
 }
