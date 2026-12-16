@@ -4,7 +4,7 @@ import type {
   SystemDesignAiReview,
   SystemDesignAiRubricCategory,
 } from '../types'
-import { chatWithAI, isAiAvailable } from '../lib/aiGatewayClient'
+import { chatWithAI, extractJsonObject, isAiAvailable } from '../lib/aiGatewayClient'
 
 export const systemDesignScaffolds: Record<string, SystemDesignScaffold> = {
   'sd-design-a-url-shortener': {
@@ -410,282 +410,274 @@ public class Manager {
   }
 }
 
+/** The diagram a fresh canvas starts with, before the learner writes anything. */
+export function defaultDiagramFor(type: 'HLD' | 'LLD'): string {
+  return type === 'HLD'
+    ? 'graph TD;\n  Client-->LB[Load Balancer];\n  LB-->APIGW[API Gateway];\n  APIGW-->ServiceA[Core Service];\n  ServiceA-->DB[(Database)];'
+    : 'classDiagram\n  Client --> Controller\n  Controller --> Service\n  Service --> Repository'
+}
+
+export const DESIGN_SECTIONS = ['requirements', 'architectureDiagram', 'dataModel', 'apiDesign', 'bottlenecks', 'code'] as const
+export type DesignSection = (typeof DESIGN_SECTIONS)[number]
+type DesignDraft = Record<Exclude<DesignSection, 'code'>, string> & { code?: string }
+
+const SECTION_LABELS: Record<DesignSection, string> = {
+  requirements: 'Requirements & Scope',
+  architectureDiagram: 'Architecture Diagram (Mermaid)',
+  dataModel: 'Data Model & Schema',
+  apiDesign: 'API Design & Contracts',
+  bottlenecks: 'Bottlenecks & Trade-offs',
+  code: 'Implementation Code',
+}
+
+const normalizeLine = (line: string) => line.trim().replace(/;$/, '').replace(/\s+/g, ' ').toLowerCase()
+
 /**
- * Intelligent AI Review Engine:
- * 1. Checks if an LLM is available via AI Gateway.
- * 2. If available, prompts the model with a strict JSON system design rubric.
- * 3. If unavailable, falls back to a deterministic, high-fidelity heuristic scoring engine.
+ * Splits a draft into what the learner wrote and what came from the starter
+ * scaffold or the default diagram. Template lines earn no credit, so loading
+ * the scaffold and pressing review scores nothing.
+ */
+export function authoredDesign(params: { exerciseId: string; exerciseTitle: string; exerciseType: 'HLD' | 'LLD' } & DesignDraft) {
+  const scaffold = getExerciseScaffold(params.exerciseId, params.exerciseTitle, params.exerciseType)
+  const templateLines = new Set(
+    [...Object.values(scaffold), defaultDiagramFor(params.exerciseType)]
+      .filter((t): t is string => typeof t === 'string')
+      .flatMap((t) => t.split('\n').map(normalizeLine))
+      .filter(Boolean)
+  )
+  const own = {} as Record<DesignSection, string>
+  const marked = {} as Record<DesignSection, string>
+  for (const key of DESIGN_SECTIONS) {
+    const text = (params[key] ?? '').replace(/\r/g, '')
+    const lines = text.split('\n')
+    const mine = lines.filter((l) => normalizeLine(l) && !templateLines.has(normalizeLine(l)))
+    own[key] = mine.join('\n').trim()
+    marked[key] = !text.trim()
+      ? '(Empty)'
+      : !own[key]
+        ? '(Only the starter template: the candidate wrote nothing here)'
+        : lines.map((l) => (normalizeLine(l) && templateLines.has(normalizeLine(l)) ? `[template] ${l}` : l)).join('\n')
+  }
+  const wroteAnything = DESIGN_SECTIONS.some((k) => own[k].length > 0)
+  return { own, marked, wroteAnything }
+}
+
+const CATEGORY_SECTIONS: Record<string, DesignSection> = {
+  scope: 'requirements',
+  architecture: 'architectureDiagram',
+  data_model: 'dataModel',
+  api_design: 'apiDesign',
+  resiliency: 'bottlenecks',
+}
+const CATEGORY_NAMES: Record<string, string> = {
+  scope: 'Requirements & Scope',
+  architecture: 'Architecture & Flow',
+  data_model: 'Data Model & Schema',
+  api_design: 'API & Interface Contracts',
+  resiliency: 'Scale, Resiliency & Bottlenecks',
+}
+
+function levelFor(score: number): SystemDesignAiReview['levelRating'] {
+  if (score >= 92) return 'L6 - Principal / Staff'
+  if (score >= 80) return 'L5 - Strong Senior'
+  if (score >= 65) return 'L4 - Solid Mid-Level'
+  return 'L4 - Needs Preparation'
+}
+
+function verdictFor(score: number): SystemDesignAiReview['verdict'] {
+  if (score >= 80) return 'Pass'
+  if (score >= 65) return 'Borderline'
+  return 'Needs Revision'
+}
+
+const stringList = (value: unknown, max = 5): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.trim().length > 0).map((v) => v.trim()).slice(0, max) : []
+
+/**
+ * Reviews a design. With AI, a strict reviewer scores only what the learner
+ * wrote (template lines are marked and earn nothing; an untouched section
+ * scores 0). Without AI, or if the reviewer fails, the result is a keyword
+ * coverage checklist, labelled as such, which can never pass.
  */
 export async function evaluateSystemDesign(params: {
   exerciseId: string
   exerciseTitle: string
   exerciseType: 'HLD' | 'LLD'
-  requirements: string
-  architectureDiagram: string
-  dataModel: string
-  apiDesign: string
-  bottlenecks: string
-  code?: string
-}): Promise<SystemDesignAiReview> {
-  const { exerciseTitle, exerciseType, requirements, architectureDiagram, dataModel, apiDesign, bottlenecks, code } = params
+} & DesignDraft): Promise<SystemDesignAiReview> {
+  const { exerciseId, exerciseTitle, exerciseType } = params
+  const authored = authoredDesign(params)
 
-  const hasLiveAi = await isAiAvailable()
-
-  if (hasLiveAi) {
-    try {
-      const prompt = `You are a Principal Software Architect conducting a FAANG System Design Interview for: "${exerciseTitle}" (${exerciseType}).
-Review the candidate's design submission and return ONLY valid JSON matching this exact structure:
-{
-  "overallScore": number (0-100),
-  "levelRating": "L4 - Needs Preparation" | "L4 - Solid Mid-Level" | "L5 - Strong Senior" | "L6 - Principal / Staff",
-  "verdict": "Pass" | "Borderline" | "Needs Revision",
-  "executiveSummary": "2-3 sentences summarizing the architectural maturity and core assessment.",
-  "categories": [
-    { "id": "scope", "name": "Requirements & Scope", "score": number (0-20), "maxScore": 20, "feedback": "concise feedback" },
-    { "id": "architecture", "name": "Architecture & Flow", "score": number (0-20), "maxScore": 20, "feedback": "concise feedback" },
-    { "id": "data_model", "name": "Data Model & Schema", "score": number (0-20), "maxScore": 20, "feedback": "concise feedback" },
-    { "id": "api_design", "name": "API & Interface Contracts", "score": number (0-20), "maxScore": 20, "feedback": "concise feedback" },
-    { "id": "resiliency", "name": "Scale, Resiliency & Bottlenecks", "score": number (0-20), "maxScore": 20, "feedback": "concise feedback" }
-  ],
-  "strengths": ["string", "string"],
-  "criticalGaps": ["string", "string"],
-  "recommendations": ["string", "string"]
-}
-
-Candidate Submission:
---- Requirements & Scope ---
-${requirements || '(Empty)'}
-
---- Architecture Diagram (Mermaid) ---
-${architectureDiagram || '(Empty)'}
-
---- Data Model & Schema ---
-${dataModel || '(Empty)'}
-
---- API Design & Contracts ---
-${apiDesign || '(Empty)'}
-
---- Bottlenecks & Trade-offs ---
-${bottlenecks || '(Empty)'}
-
-${exerciseType === 'LLD' ? `--- Implementation Code ---\n${code || '(Empty)'}` : ''}
-`
-
-      const raw = await chatWithAI({
-        messages: [
-          { role: 'system', content: 'You are a strict, constructive FAANG System Design Interviewer. Output only JSON.' },
-          { role: 'user', content: prompt }
-        ],
-        temperature: 0.2,
-        json: true
-      })
-
-      const parsed = JSON.parse(raw) as SystemDesignAiReview
-      if (parsed.overallScore && parsed.categories?.length) {
-        return {
-          ...parsed,
-          reviewedAt: new Date().toISOString()
-        }
-      }
-    } catch {
-      // Fallback to local heuristic evaluation
+  if (!authored.wroteAnything) {
+    return {
+      overallScore: 0,
+      levelRating: 'L4 - Needs Preparation',
+      verdict: 'Needs Revision',
+      executiveSummary: 'Nothing to review yet: every section is empty or still holds the starter template. Write your own requirements, numbers, components, schema and trade-offs; only what you write is scored.',
+      categories: Object.keys(CATEGORY_SECTIONS).map((id) => ({ id, name: CATEGORY_NAMES[id], score: 0, maxScore: 20, feedback: 'Nothing written yet.' })),
+      strengths: [],
+      criticalGaps: ['No design of your own in any section yet.'],
+      recommendations: ['Start with scope: list 3–4 functional requirements and the numbers (users, requests per second, storage) that shape the design.'],
+      reviewedAt: new Date().toISOString(),
+      source: 'checklist',
     }
   }
 
-  // Local Deterministic Heuristic Engine
-  return evaluateLocally(params)
+  if (await isAiAvailable()) {
+    try {
+      return await reviewWithAi(exerciseId, exerciseTitle, exerciseType, authored)
+    } catch {
+      return evaluateLocally(exerciseTitle, exerciseType, authored.own, 'The AI reviewer did not answer, so this is only the keyword checklist. Run the review again for real feedback.')
+    }
+  }
+  return evaluateLocally(exerciseTitle, exerciseType, authored.own, 'AI review is not available right now, so this is only the keyword checklist.')
 }
 
-function evaluateLocally(params: {
-  exerciseTitle: string
-  exerciseType: 'HLD' | 'LLD'
-  requirements: string
-  architectureDiagram: string
-  dataModel: string
-  apiDesign: string
-  bottlenecks: string
-  code?: string
-}): SystemDesignAiReview {
-  const { exerciseTitle, requirements, architectureDiagram, dataModel, apiDesign, bottlenecks, code, exerciseType } = params
+async function reviewWithAi(
+  exerciseId: string,
+  exerciseTitle: string,
+  exerciseType: 'HLD' | 'LLD',
+  authored: ReturnType<typeof authoredDesign>
+): Promise<SystemDesignAiReview> {
+  const reference = systemDesignReferenceBlueprints[exerciseId]
+  const sections = DESIGN_SECTIONS.filter((k) => k !== 'code' || exerciseType === 'LLD')
+  const system = [
+    `You are a strict system design interviewer at a top product company, grading a written ${exerciseType === 'HLD' ? 'high-level' : 'low-level (object-oriented)'} design for "${exerciseTitle}".`,
+    'Grade only what the candidate wrote. Lines starting with [template] came from a starter template we gave them: they earn no credit, and a section that holds only template text or is empty scores 0.',
+    'Score each area 0-20. 16+ means a senior engineer would be satisfied with that area as written; 10 means present but shallow or with a real flaw; under 6 means missing or wrong. Check the numbers: wrong capacity maths, components with no reason to exist, a schema that cannot serve the main queries, or an API that does not match the requirements all lose points.',
+    'Feedback must be specific to this submission: quote or name the exact part, say what is wrong or missing and what a strong answer would add. Do not praise anything that is not there. No generic advice.',
+    'Return ONLY JSON: {"categories":[{"id":"scope"|"architecture"|"data_model"|"api_design"|"resiliency","score":0-20,"feedback":"..."}],"executiveSummary":"2-3 sentences","strengths":["..."],"criticalGaps":["..."],"recommendations":["..."]}',
+  ].join('\n')
+  const user = [
+    `Problem: ${exerciseTitle} (${exerciseType})`,
+    ...sections.map((k) => `--- ${SECTION_LABELS[k]} ---\n${authored.marked[k]}`),
+    reference
+      ? `--- Reference points (a guide for you only; a different sound design scores just as well) ---\n${[
+          ...reference.scaleAssumptions,
+          reference.bottlenecksAndTradeoffs,
+          ...reference.deepDiveNotes,
+        ]
+          .join('\n')
+          .slice(0, 3500)}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 
-  // 1. Scope Evaluation (0-20)
-  let scopeScore = 4
-  const hasFunctional = /functional/i.test(requirements)
-  const hasNonFunctional = /non-functional|latency|availability|consistency|uptime|sla/i.test(requirements)
-  const hasNumbers = /\d+\s*(qps|rps|users|req|mb|gb|tb|ms|seconds|day|month)/i.test(requirements)
-  if (requirements.length > 50) scopeScore += 4
-  if (hasFunctional) scopeScore += 4
-  if (hasNonFunctional) scopeScore += 4
-  if (hasNumbers) scopeScore += 4
-  scopeScore = Math.min(20, scopeScore)
+  const raw = await chatWithAI({
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+    temperature: 0.2,
+    json: true,
+    maxTokens: 3000,
+  })
+  const parsed = extractJsonObject<{ categories?: { id?: string; score?: unknown; feedback?: unknown }[]; executiveSummary?: unknown; strengths?: unknown; criticalGaps?: unknown; recommendations?: unknown }>(raw)
 
-  // 2. Architecture Diagram Evaluation (0-20)
-  let archScore = 4
-  const hasMermaid = /graph\s+(TD|LR)|classDiagram|sequenceDiagram/i.test(architectureDiagram)
-  const hasLB = /lb|load\s*balancer|gateway|cdn|nginx/i.test(architectureDiagram)
-  const hasCache = /cache|redis|memcached/i.test(architectureDiagram)
-  const hasDB = /db|database|postgres|sql|mongo|dynamo/i.test(architectureDiagram)
-  const hasQueue = /queue|kafka|pubsub|sqs|worker/i.test(architectureDiagram)
-  if (hasMermaid) archScore += 4
-  if (hasLB) archScore += 3
-  if (hasCache) archScore += 3
-  if (hasDB) archScore += 3
-  if (hasQueue || architectureDiagram.length > 120) archScore += 3
-  archScore = Math.min(20, archScore)
-
-  // 3. Data Model Evaluation (0-20)
-  let dataScore = 4
-  const hasTables = /table|class|entity|schema|collection/i.test(dataModel)
-  const hasKeys = /primary\s*key|foreign\s*key|pk|fk|index|unique/i.test(dataModel)
-  const hasTypes = /varchar|bigint|uuid|text|timestamp|int|boolean/i.test(dataModel)
-  const hasDbJustification = /sql|nosql|postgres|dynamo|cassandra|acid|relational/i.test(dataModel)
-  if (dataModel.length > 40) dataScore += 4
-  if (hasTables) dataScore += 3
-  if (hasKeys) dataScore += 3
-  if (hasTypes) dataScore += 3
-  if (hasDbJustification) dataScore += 3
-  dataScore = Math.min(20, dataScore)
-
-  // 4. API Design Evaluation (0-20)
-  let apiScore = 4
-  const hasEndpoints = /(get|post|put|delete|patch)\s+\/[a-z0-9_/]+/i.test(apiDesign)
-  const hasPayloads = /\{|\}|json|request|response|headers/i.test(apiDesign)
-  const hasStatusCodes = /200|201|302|400|401|403|404|409|429|500/i.test(apiDesign)
-  if (apiDesign.length > 40) apiScore += 4
-  if (hasEndpoints) apiScore += 4
-  if (hasPayloads) apiScore += 4
-  if (hasStatusCodes) apiScore += 4
-  apiScore = Math.min(20, apiScore)
-
-  // 5. Bottlenecks & Scale Evaluation (0-20)
-  let resScore = 4
-  const hasSpof = /spof|single\s*point|redundancy|multi-az|replica/i.test(bottlenecks)
-  const hasEviction = /lru|ttl|eviction|cache-aside|write-through/i.test(bottlenecks)
-  const hasSharding = /shard|partition|consistent\s*hashing|fanout/i.test(bottlenecks)
-  const hasTradeoff = /trade-off|versus|vs|301|302|acid|eventual/i.test(bottlenecks)
-  if (bottlenecks.length > 40) resScore += 4
-  if (hasSpof) resScore += 3
-  if (hasEviction) resScore += 3
-  if (hasSharding) resScore += 3
-  if (hasTradeoff) resScore += 3
-  resScore = Math.min(20, resScore)
-
-  // LLD adjustment if code provided
-  if (exerciseType === 'LLD' && code && code.length > 50) {
-    archScore = Math.min(20, archScore + 2)
-    dataScore = Math.min(20, dataScore + 2)
+  const categories: SystemDesignAiRubricCategory[] = []
+  for (const id of Object.keys(CATEGORY_SECTIONS)) {
+    const c = parsed.categories?.find((x) => x?.id === id)
+    const score = typeof c?.score === 'number' ? c.score : Number(c?.score)
+    if (!c || !Number.isFinite(score)) throw new Error('incomplete review')
+    const wrote = authored.own[CATEGORY_SECTIONS[id]].length > 0 || (id === 'architecture' && exerciseType === 'LLD' && authored.own.code.length > 0)
+    categories.push({
+      id,
+      name: CATEGORY_NAMES[id],
+      score: wrote ? Math.max(0, Math.min(20, Math.round(score))) : 0,
+      maxScore: 20,
+      feedback: wrote ? (typeof c.feedback === 'string' && c.feedback.trim() ? c.feedback.trim() : 'No specific feedback returned.') : 'Nothing of your own here yet: this section is empty or only holds the starter template.',
+    })
   }
+  const overallScore = categories.reduce((sum, c) => sum + c.score, 0)
+  return {
+    overallScore,
+    levelRating: levelFor(overallScore),
+    verdict: verdictFor(overallScore),
+    executiveSummary: typeof parsed.executiveSummary === 'string' && parsed.executiveSummary.trim() ? parsed.executiveSummary.trim() : `Scored ${overallScore}/100 across the five areas below.`,
+    categories,
+    strengths: stringList(parsed.strengths),
+    criticalGaps: stringList(parsed.criticalGaps),
+    recommendations: stringList(parsed.recommendations),
+    reviewedAt: new Date().toISOString(),
+    source: 'ai',
+  }
+}
+
+/**
+ * Keyword coverage checklist used when no AI reviewer is available. It only
+ * says which usual topics the learner's own text mentions; it cannot tell a
+ * good design from a bad one, so it never passes and never marks Solved.
+ */
+function evaluateLocally(
+  exerciseTitle: string,
+  exerciseType: 'HLD' | 'LLD',
+  own: Record<DesignSection, string>,
+  note: string
+): SystemDesignAiReview {
+  const { requirements, architectureDiagram, dataModel, apiDesign, bottlenecks, code } = own
+  const pts = (cond: boolean, n: number) => (cond ? n : 0)
+
+  const hasFunctional = /functional|user can|users can|should be able|feature/i.test(requirements)
+  const hasNonFunctional = /non-functional|latency|availability|consistency|uptime|sla|durab/i.test(requirements)
+  const hasNumbers = /\d+\s*(k|m|b)?\s*(qps|rps|users|dau|mau|req|requests|writes|reads|mb|gb|tb|pb|ms|seconds|\/s|per\s*(sec|day|month))/i.test(requirements)
+  const scopeScore = requirements ? Math.min(20, pts(requirements.length > 80, 5) + pts(hasFunctional, 5) + pts(hasNonFunctional, 5) + pts(hasNumbers, 5)) : 0
+
+  const diagram = `${architectureDiagram}\n${exerciseType === 'LLD' ? code : ''}`
+  const hasEdges = /-->|--|->|<\|--|\*--|o--/.test(architectureDiagram)
+  const hasLB = /\blb\b|load\s*balancer|gateway|cdn|nginx|controller/i.test(diagram)
+  const hasCache = /cache|redis|memcached/i.test(diagram)
+  const hasDB = /\bdb\b|database|postgres|sql|mongo|dynamo|cassandra|repository/i.test(diagram)
+  const hasQueue = /queue|kafka|pubsub|sqs|worker|stream|observer|event/i.test(diagram)
+  const archScore = architectureDiagram || (exerciseType === 'LLD' && code) ? Math.min(20, pts(hasEdges, 4) + pts(hasLB, 4) + pts(hasCache, 4) + pts(hasDB, 4) + pts(hasQueue, 4)) : 0
+
+  const hasTables = /table|class|entity|schema|collection/i.test(dataModel)
+  const hasKeys = /primary\s*key|foreign\s*key|\bpk\b|\bfk\b|index|unique/i.test(dataModel)
+  const hasTypes = /varchar|bigint|uuid|text|timestamp|\bint\b|boolean/i.test(dataModel)
+  const hasDbJustification = /sql|nosql|postgres|dynamo|cassandra|acid|relational/i.test(dataModel)
+  const dataScore = dataModel ? Math.min(20, pts(hasTables, 5) + pts(hasKeys, 5) + pts(hasTypes, 5) + pts(hasDbJustification, 5)) : 0
+
+  const hasEndpoints = /(get|post|put|delete|patch)\s+\/[a-z0-9_/{}:-]+|\w+\([^)]*\)\s*[:;{]|interface\s+\w+/i.test(apiDesign)
+  const hasPayloads = /\{|\}|json|request|response|headers/i.test(apiDesign)
+  const hasStatusCodes = /\b(200|201|204|301|302|400|401|403|404|409|429|500|503)\b|throws?\s+\w+/i.test(apiDesign)
+  const apiScore = apiDesign ? Math.min(20, pts(apiDesign.length > 60, 5) + pts(hasEndpoints, 5) + pts(hasPayloads, 5) + pts(hasStatusCodes, 5)) : 0
+
+  const hasSpof = /spof|single\s*point|redundan|multi-az|replica|failover/i.test(bottlenecks)
+  const hasEviction = /lru|ttl|eviction|cache-aside|write-through|invalidat/i.test(bottlenecks)
+  const hasSharding = /shard|partition|consistent\s*hashing|fan-?out/i.test(bottlenecks)
+  const hasTradeoff = /trade-?off|versus|\bvs\b|instead of|eventual|strong consistency|cap\b/i.test(bottlenecks)
+  const resScore = bottlenecks ? Math.min(20, pts(hasSpof, 5) + pts(hasEviction, 5) + pts(hasSharding, 5) + pts(hasTradeoff, 5)) : 0
 
   const overallScore = scopeScore + archScore + dataScore + apiScore + resScore
+  const covered: string[] = []
+  const missing: string[] = []
+  ;(hasNumbers ? covered : missing).push('capacity numbers (users, requests per second, storage)')
+  ;(hasNonFunctional ? covered : missing).push('non-functional goals (latency, availability, consistency)')
+  ;(hasCache ? covered : missing).push('a caching layer')
+  ;(hasKeys ? covered : missing).push('keys and indexes in the data model')
+  ;(hasStatusCodes ? covered : missing).push('error cases in the API')
+  ;(hasSpof || hasSharding ? covered : missing).push('failure handling or sharding')
+  ;(hasTradeoff ? covered : missing).push('trade-offs you chose between')
 
-  let levelRating: SystemDesignAiReview['levelRating'] = 'L4 - Needs Preparation'
-  let verdict: SystemDesignAiReview['verdict'] = 'Needs Revision'
-
-  if (overallScore >= 82) {
-    levelRating = overallScore >= 92 ? 'L6 - Principal / Staff' : 'L5 - Strong Senior'
-    verdict = 'Pass'
-  } else if (overallScore >= 65) {
-    levelRating = 'L4 - Solid Mid-Level'
-    verdict = 'Borderline'
-  }
-
-  const strengths: string[] = []
-  const criticalGaps: string[] = []
-  const recommendations: string[] = []
-
-  if (hasFunctional && hasNumbers) {
-    strengths.push('Crisp functional scope supported by explicit back-of-the-envelope capacity estimations.')
-  } else {
-    criticalGaps.push('Capacity math is either missing or lacks QPS and storage footprint projections.')
-    recommendations.push('Explicitly calculate read/write QPS, annual storage growth, and cache RAM requirements.')
-  }
-
-  if (hasMermaid && hasLB && hasCache) {
-    strengths.push('Well-decoupled architecture with distinct ingress, caching tier, and database layers.')
-  } else {
-    criticalGaps.push('Architectural diagram lacks key decoupling components like Load Balancers, API Gateway, or Redis cache.')
-    recommendations.push('Add an explicit caching tier and explain cache-aside invalidation semantics.')
-  }
-
-  if (hasKeys && hasTypes) {
-    strengths.push('Solid database schema specifying primary keys, indexed columns, and data types.')
-  } else {
-    criticalGaps.push('Data model is informal; specify table schemas, primary keys, and index access patterns.')
-    recommendations.push('Define explicit database indexes to support the primary read queries efficiently.')
-  }
-
-  if (hasStatusCodes) {
-    strengths.push('HTTP status codes and error conditions (400, 404, 429) clearly outlined.')
-  } else {
-    recommendations.push('Document concrete HTTP status codes (201 Created, 302 Found, 429 Rate Limited) for every endpoint.')
-  }
-
-  if (hasTradeoff || hasSharding) {
-    strengths.push('Thoughtful examination of architectural trade-offs and horizontal scaling strategies.')
-  } else {
-    criticalGaps.push('Missing discussion of Single Points of Failure (SPOF) and database sharding / partitioning.')
-    recommendations.push('Document how the system handles 10x traffic spikes and catastrophic node failures.')
-  }
-
+  const feedback = (wrote: boolean, ok: boolean, yes: string, no: string) => (!wrote ? 'Nothing of your own here yet.' : ok ? yes : no)
   const categories: SystemDesignAiRubricCategory[] = [
-    {
-      id: 'scope',
-      name: 'Requirements & Scope',
-      score: scopeScore,
-      maxScore: 20,
-      feedback: hasNumbers
-        ? 'Good quantitative constraints and functional bounds.'
-        : 'Scope is too high-level. Add explicit QPS and storage calculations.'
-    },
-    {
-      id: 'architecture',
-      name: 'Architecture & Flow',
-      score: archScore,
-      maxScore: 20,
-      feedback: hasLB && hasCache
-        ? 'Clean separation of concerns with appropriate caching and routing tiers.'
-        : 'Architecture diagram needs clearer component boundaries and data flows.'
-    },
-    {
-      id: 'data_model',
-      name: 'Data Model & Schema',
-      score: dataScore,
-      maxScore: 20,
-      feedback: hasKeys
-        ? 'Table schemas and indexing strategies are well specified.'
-        : 'Specify table entities, columns, primary keys, and secondary indexes.'
-    },
-    {
-      id: 'api_design',
-      name: 'API & Interface Contracts',
-      score: apiScore,
-      maxScore: 20,
-      feedback: hasEndpoints && hasStatusCodes
-        ? 'Well-structured REST/gRPC endpoints with clear HTTP status codes.'
-        : 'Provide explicit request payloads, response bodies, and error codes.'
-    },
-    {
-      id: 'resiliency',
-      name: 'Scale, Resiliency & Bottlenecks',
-      score: resScore,
-      maxScore: 20,
-      feedback: hasSharding || hasSpof
-        ? 'Good identification of failure modes and horizontal scaling.'
-        : 'Address Single Points of Failure, cache eviction policies, and database sharding.'
-    }
+    { id: 'scope', name: CATEGORY_NAMES.scope, score: scopeScore, maxScore: 20, feedback: feedback(!!requirements, hasNumbers && hasNonFunctional, 'Mentions both goals and numbers.', 'Add numbers (users, requests per second, storage) and the latency/availability goals they drive.') },
+    { id: 'architecture', name: CATEGORY_NAMES.architecture, score: archScore, maxScore: 20, feedback: feedback(!!architectureDiagram || !!code, hasEdges && hasDB, 'Has components connected by data flow.', 'Draw the request path end to end: entry point, services, storage, and anything asynchronous.') },
+    { id: 'data_model', name: CATEGORY_NAMES.data_model, score: dataScore, maxScore: 20, feedback: feedback(!!dataModel, hasKeys && hasTypes, 'Mentions entities with keys and types.', 'List each table or entity with its key, the columns that matter, and the index behind each main query.') },
+    { id: 'api_design', name: CATEGORY_NAMES.api_design, score: apiScore, maxScore: 20, feedback: feedback(!!apiDesign, hasEndpoints && hasStatusCodes, 'Mentions endpoints or methods and their error cases.', 'Give each endpoint or method its inputs, outputs and failure cases.') },
+    { id: 'resiliency', name: CATEGORY_NAMES.resiliency, score: resScore, maxScore: 20, feedback: feedback(!!bottlenecks, hasTradeoff && (hasSpof || hasSharding), 'Mentions failure handling and trade-offs.', 'Say what breaks first at 10x traffic, what happens when a node dies, and which trade-off you accepted.') },
   ]
 
   return {
     overallScore,
-    levelRating,
-    verdict,
-    executiveSummary: overallScore >= 80
-      ? `Strong, well-reasoned ${exerciseType} design demonstrating senior engineering maturity across traffic estimation, component decoupling, and fault tolerance.`
-      : `Promising start on ${exerciseTitle}. To reach a senior interview standard, deepen your capacity calculations, add concrete schema indexes, and address failure recovery.`,
+    levelRating: 'L4 - Needs Preparation',
+    verdict: overallScore >= 65 ? 'Borderline' : 'Needs Revision',
+    executiveSummary: `${note} It only checks which usual topics your own text for ${exerciseTitle} mentions, not whether the design is right, so it cannot pass or mark the problem solved.`,
     categories,
-    strengths: strengths.length ? strengths : ['Clear fundamental understanding of the core problem objectives.'],
-    criticalGaps: criticalGaps.length ? criticalGaps : ['No critical architectural flaws detected.'],
-    recommendations: recommendations.length ? recommendations : ['Consider adding multi-region failover and distributed tracing.'],
-    reviewedAt: new Date().toISOString()
+    strengths: covered.map((c) => `You mention ${c}.`),
+    criticalGaps: missing.map((m) => `Not mentioned: ${m}.`),
+    recommendations: ['Compare your design with the reference blueprint where one exists, or discuss it with the AI tutor.'],
+    reviewedAt: new Date().toISOString(),
+    source: 'checklist',
+    note,
   }
 }

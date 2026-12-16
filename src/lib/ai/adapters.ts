@@ -121,6 +121,20 @@ function fixtureReply(messages: AiMessage[], json: boolean): string {
   }
   if (/application-guidance/i.test(system)) return 'Fixture guidance: lead with the skills the analysis marks as demonstrated, address the missing requirements honestly by pointing at what you are learning, and apply after the resume checklist is done. Then network with one engineer on the team, follow up once after a week, and prepare the interview priorities in the order listed.'
   if (/Polish the wording/i.test(system)) return last
+  if (/strict system design interviewer/i.test(system) && json) {
+    const ids = ['scope', 'architecture', 'data_model', 'api_design', 'resiliency']
+    return JSON.stringify({
+      categories: ids.map((id) => ({ id, score: 12, feedback: `Fixture feedback for ${id}: present but shallow; name the exact numbers and failure cases.` })),
+      executiveSummary: 'Fixture review: a reasonable start that needs concrete numbers and failure handling to reach a senior bar.',
+      strengths: ['Fixture strength: the main request path is clear.'],
+      criticalGaps: ['Fixture gap: no capacity maths behind the storage choice.'],
+      recommendations: ['Fixture: estimate peak reads per second and size the cache from it.'],
+    })
+  }
+  if (/strict senior engineer reviewing a bug-fix/i.test(system) && json) {
+    const ids = [...last.matchAll(/^- id ([^:]+):/gm)].map((m) => m[1])
+    return JSON.stringify({ results: ids.map((id) => ({ id, passed: true, reason: `Fixture: check ${id} is satisfied by the change.` })), summary: 'Fixture review: every check passes.' })
+  }
   if (/Use exactly these H2 sections/i.test(system)) {
     const topic = /"([^"]+)"/.exec(last)?.[1] ?? 'this topic'
     return [

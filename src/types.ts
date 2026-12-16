@@ -611,6 +611,10 @@ export interface SystemDesignAiReview {
   criticalGaps: string[]
   recommendations: string[]
   reviewedAt: string
+  /** 'ai' = a reviewer read the design; 'checklist' = keyword coverage only, never a pass. Missing on reviews saved before this was tracked. */
+  source?: 'ai' | 'checklist'
+  /** Why a checklist was shown instead of a review. */
+  note?: string
 }
 
 export interface SystemDesignScaffold {

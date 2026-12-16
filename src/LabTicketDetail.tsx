@@ -4,7 +4,7 @@ import { Lightbulb, Lock, Mic } from 'lucide-react'
 import { v4 as uuidv4 } from 'uuid'
 import type { EngineeringLab, LabAttemptSummary, LabAttemptDetail } from './types'
 import { saveLabAttemptDetail } from './db'
-import { AI_SETUP_HINT, chatWithAI, isAiAvailable } from './lib/aiGatewayClient'
+import { AI_SETUP_HINT, chatWithAI, extractJsonObject, isAiAvailable } from './lib/aiGatewayClient'
 import WebSandbox from './components/compiler/WebSandbox.tsx'
 import InteractiveTerminal from './components/compiler/InteractiveTerminal.tsx'
 import ProUpgradeGate from './components/ProUpgradeGate'
@@ -47,7 +47,9 @@ export default function LabTicketDetail({
 
   // Test execution state
   const [runningTests, setRunningTests] = useState(false)
-  const [testResults, setTestResults] = useState<{ id: string; name: string; passed: boolean; durationMs: number; details?: string }[] | null>(null)
+  const [testResults, setTestResults] = useState<{ id: string; name: string; passed: boolean; details: string }[] | null>(null)
+  const [testsError, setTestsError] = useState<string | null>(null)
+  const [reviewSummary, setReviewSummary] = useState<string | null>(null)
 
   // AI Mentor state
   const [mentorTranscript, setMentorTranscript] = useLearningDraft<{ role: 'user' | 'mentor'; content: string }[]>(
@@ -67,31 +69,64 @@ export default function LabTicketDetail({
     )
   }
 
+  /**
+   * Checks the learner's fix against the lab's verification checks. Labs span
+   * systems a browser sandbox cannot run (Kafka, Postgres, Kubernetes…), so a
+   * strict reviewer reads the actual code; nothing passes without a real change.
+   */
   const runVerificationTests = async () => {
-    setRunningTests(true)
     setActiveTab('tests')
+    setTestsError(null)
+    const checks = lab.verificationTests?.length
+      ? lab.verificationTests
+      : lab.acceptanceCriteria.map((c, i) => ({ id: `c${i + 1}`, name: `Acceptance criterion ${i + 1}`, description: c, expectedOutcome: 'Met by the change' }))
+    const original = lab.codeFiles?.[0]?.code || ''
+    if (!solutionCode.trim() || solutionCode.trim() === original.trim()) {
+      setReviewSummary(null)
+      setTestResults(checks.map((t) => ({ id: t.id, name: t.name, passed: false, details: 'Not fixed yet: the code is still the original version from the ticket. Change it in the Codebase tab, then check again.' })))
+      return
+    }
+    if (!(await isAiAvailable())) {
+      setTestsError(`${AI_SETUP_HINT} Until then, use the acceptance criteria in the Incident Brief as your own checklist.`)
+      return
+    }
+    setRunningTests(true)
     setTestResults(null)
-
-    // Simulate realistic test suite execution
-    await new Promise((r) => setTimeout(r, 1200))
-
-    const tests = lab.verificationTests || [
-      { id: 't1', name: 'Reproduction Bug Condition', description: 'Checks failure case under high concurrency', expectedOutcome: 'Handled gracefully' },
-      { id: 't2', name: 'Core Invariant Validation', description: 'Validates correctness of data and constraints', expectedOutcome: 'All assertions pass' },
-      { id: 't3', name: 'Performance & Edge Cases', description: 'Executes benchmark against latency bounds', expectedOutcome: 'Executes in < 50ms' }
-    ]
-
-    const results = tests.map((t) => ({
-      id: t.id,
-      name: t.name,
-      passed: true,
-      durationMs: Math.floor(18 + Math.random() * 45),
-      details: `✓ ${t.description} -> Expected: ${t.expectedOutcome}`
-    }))
-
-    setTestResults(results)
-    setRunningTests(false)
-    onToast?.('All verification test suites passed!')
+    try {
+      const system = [
+        'You are a strict senior engineer reviewing a bug-fix pull request for a production incident. You cannot run the code: you verify each check by reading it carefully, the way a reviewer does before approving.',
+        'Mark a check as passed only if the changed code clearly satisfies it. If the bug would still happen, the fix is partial, it introduces a new bug, or you are not sure, mark it failed and say exactly what is missing, pointing at the code. Comments, renames and TODOs do not fix anything.',
+        'A reference fix is given only as a guide: a different fix that is correct also passes.',
+        'Respond ONLY with JSON: {"results": [{"id": "<check id>", "passed": true|false, "reason": "<one or two specific sentences>"}], "summary": "<two sentences for the engineer>"}',
+      ].join('\n')
+      const user = [
+        `Ticket ${lab.ticketId}: ${lab.title}`,
+        `Scenario: ${lab.scenario}`,
+        lab.failingTest ? `Failing test before the fix:\n${lab.failingTest}` : '',
+        `Checks:\n${checks.map((t) => `- id ${t.id}: ${t.name}. ${t.description} Expected: ${t.expectedOutcome}`).join('\n')}`,
+        `Original code (${lab.codeFiles?.[0]?.filename || 'file'}):\n\`\`\`\n${original}\n\`\`\``,
+        `Engineer's changed code:\n\`\`\`\n${solutionCode}\n\`\`\``,
+        lab.solution ? `Reference fix (guide only):\n${lab.solution.explanation}${lab.solution.fixedCode ? `\n\`\`\`\n${lab.solution.fixedCode}\n\`\`\`` : ''}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+      const raw = await chatWithAI({ json: true, temperature: 0, maxTokens: 2500, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
+      const parsed = extractJsonObject<{ results?: { id?: string; passed?: unknown; reason?: string }[]; summary?: string }>(raw)
+      const results = checks.map((t) => {
+        const r = parsed.results?.find((x) => x.id === t.id)
+        return typeof r?.passed === 'boolean'
+          ? { id: t.id, name: t.name, passed: r.passed, details: r.reason?.trim() || (r.passed ? 'Satisfied by the change.' : 'Not satisfied yet.') }
+          : { id: t.id, name: t.name, passed: false, details: 'The reviewer did not assess this check. Run the checks again.' }
+      })
+      setTestResults(results)
+      setReviewSummary(typeof parsed.summary === 'string' ? parsed.summary : null)
+      const passedCount = results.filter((r) => r.passed).length
+      onToast?.(passedCount === results.length ? 'Every check passed review.' : `${passedCount} of ${results.length} checks pass. Fix the rest and check again.`)
+    } catch (err) {
+      setTestsError(err instanceof Error ? err.message : 'The review could not run. Try again.')
+    } finally {
+      setRunningTests(false)
+    }
   }
 
   const insertNotesTemplate = () => {
@@ -101,7 +136,7 @@ export default function LabTicketDetail({
   }
 
   const insertPrTemplate = () => {
-    const template = `## Summary of Changes\n- Resolves ticket ${lab.ticketId}: ${lab.title}\n\n## Root Cause\n${rootCause || 'Documented in RCA tab.'}\n\n## Implementation Details\n- \n\n## Testing Done\n- Automated verification tests executed.\n- Verified zero performance regression.\n\n## Rollback Plan\n- Revert PR or feature-flag disable.`
+    const template = `## Summary of Changes\n- Resolves ticket ${lab.ticketId}: ${lab.title}\n\n## Root Cause\n${rootCause || 'Documented in RCA tab.'}\n\n## Implementation Details\n- \n\n## Testing Done\n- Verification checks:\n- Regression risk and how it was checked:\n\n## Rollback Plan\n- Revert PR or feature-flag disable.`
     setPrDescription(template)
     onToast?.('PR template inserted')
   }
@@ -247,7 +282,7 @@ Instructions:
             disabled={runningTests}
             className="btn btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5 shrink-0 whitespace-nowrap"
           >
-            {runningTests ? 'Running tests…' : '▶ Run Verification'}
+            {runningTests ? 'Reviewing your fix…' : '▶ Check my fix'}
           </button>
         </div>
       </div>
@@ -275,7 +310,7 @@ Instructions:
               { id: 'brief', label: 'Incident Brief', count: `${checkedCriteria.length}/${lab.acceptanceCriteria.length}` },
               { id: 'logs', label: 'Telemetry & Logs', count: `${lab.initialLogs?.length || 0}` },
               { id: 'code', label: 'Codebase & Diff', count: `${lab.codeFiles?.length || 1}` },
-              { id: 'tests', label: 'Automated Tests', count: testResults ? `${testResults.length} passed` : undefined },
+              { id: 'tests', label: 'Check my fix', count: testResults ? `${testResults.filter((r) => r.passed).length}/${testResults.length}` : undefined },
               { id: 'hints', label: 'Hints & Walkthrough', count: `${revealedHintLevel}/3` },
               { id: 'writeup', label: 'PR & RCA', count: undefined }
             ].map((tab) => (
@@ -566,7 +601,7 @@ Instructions:
                   onClick={runVerificationTests}
                   className="btn btn-primary text-xs py-2 px-4 flex items-center gap-1.5"
                 >
-                  <span>Run Verification Tests →</span>
+                  <span>Check my fix →</span>
                 </button>
               </div>
             </div>
@@ -577,8 +612,8 @@ Instructions:
             <div className="surface rounded-3xl p-6 sm:p-8 border border-border/80 flex flex-col gap-6 animate-fade">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">Automated Test Suites</h3>
-                  <p className="text-xs text-muted-foreground">Regression test assertions reproducing and verifying the fix.</p>
+                  <h3 className="text-lg font-bold text-foreground">Check my fix</h3>
+                  <p className="text-xs text-muted-foreground max-w-xl">Each verification check is judged against your changed code by a strict reviewer, like a pull request review. These systems can&apos;t run in a browser, so nothing passes until the code really fixes the bug.</p>
                 </div>
                 <button
                   type="button"
@@ -593,41 +628,47 @@ Instructions:
                   className="btn btn-primary text-xs py-2 px-4 shrink-0 flex items-center gap-2"
                 >
                   {!isPro && <Lock size={13} />}
-                  {runningTests ? 'Running suites…' : isPro ? '▶ Execute Test Suites' : 'Unlock Automated Tests'}
+                  {runningTests ? 'Reviewing…' : isPro ? '▶ Check my fix' : 'Unlock fix review'}
                 </button>
               </div>
 
               {runningTests ? (
                 <div className="py-16 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
                   <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                  <p className="text-xs font-medium animate-pulse">Running test harnesses against solution code…</p>
+                  <p className="text-xs font-medium animate-pulse">Reading your change against each check…</p>
                 </div>
+              ) : testsError ? (
+                <p className="text-sm text-destructive" role="alert">{testsError}</p>
               ) : testResults ? (
                 <div className="space-y-3">
                   {testResults.map((result) => (
                     <div
                       key={result.id}
-                      className="p-4 rounded-2xl bg-card border border-emerald-500/30 flex items-start justify-between gap-4"
+                      className={`p-4 rounded-2xl bg-card border flex items-start gap-3 ${result.passed ? 'border-emerald-500/30' : 'border-rose-500/30'}`}
                     >
-                      <div className="flex items-start gap-3">
-                        <span className="text-emerald-500 font-bold text-lg mt-0.5">✓</span>
-                        <div>
-                          <h4 className="text-xs font-bold text-foreground">{result.name}</h4>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">{result.details}</p>
-                        </div>
+                      <span className={`font-bold text-lg mt-0.5 ${result.passed ? 'text-emerald-500' : 'text-rose-500'}`} aria-hidden="true">{result.passed ? '✓' : '✕'}</span>
+                      <div>
+                        <h4 className="text-xs font-bold text-foreground">
+                          {result.name} <span className="sr-only">{result.passed ? 'passed' : 'failed'}</span>
+                        </h4>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{result.details}</p>
                       </div>
-                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
-                        {result.durationMs}ms
-                      </span>
                     </div>
                   ))}
-                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-400 text-center">
-                    All test suites passed with zero regressions. You are ready to submit the pull request!
-                  </div>
+                  {reviewSummary && <p className="text-xs text-muted-foreground">{reviewSummary}</p>}
+                  {testResults.every((r) => r.passed) ? (
+                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-600 dark:text-emerald-400 text-center">
+                      Every check passed review. Write up the root cause and the pull request, then mark the ticket solved.
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs font-semibold text-amber-700 dark:text-amber-400 text-center">
+                      {testResults.filter((r) => r.passed).length} of {testResults.length} checks pass. Fix what the failing checks describe and check again.
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="py-12 text-center text-muted-foreground border border-dashed border-border/80 rounded-2xl">
-                  <p className="text-xs mb-3">No test suite executed yet.</p>
+                  <p className="text-xs mb-3">Your fix has not been checked yet.</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -640,7 +681,7 @@ Instructions:
                     className="btn btn-secondary text-xs inline-flex items-center gap-1.5"
                   >
                     {!isPro && <Lock size={12} />}
-                    {isPro ? 'Run tests now' : 'Unlock Pro Test Runner'}
+                    {isPro ? 'Check my fix now' : 'Unlock fix review'}
                   </button>
                 </div>
               )}
@@ -842,7 +883,7 @@ Instructions:
                   description="Debug production incidents with a staff engineer AI that inspects your code diff, stack traces, and root-cause hypothesis."
                   highlights={[
                     'Guided debugging hints without giving away the answer',
-                    'Full automated test runner & verification harness',
+                    'A strict review of your fix against every verification check',
                     'Post-mortem RCA grading against production rubrics',
                   ]}
                   onUpgrade={onUpgrade}
