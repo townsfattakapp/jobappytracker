@@ -87,7 +87,7 @@ test('scaffold lines are marked for the AI reviewer and an untouched section is 
   const review = await evaluate(draft)
   assert.equal(review.source, 'ai')
   assert.match(lastPrompt, /\[template\] /)
-  assert.match(lastPrompt, /Only the starter template: the candidate wrote nothing here/)
+  assert.match(lastPrompt, /Only the starter template or the reference answer: the candidate wrote nothing of their own here/)
   const scope = review.categories.find((c) => c.id === 'scope')
   assert.equal(scope.score, 18)
   for (const c of review.categories.filter((c) => c.id !== 'scope')) assert.equal(c.score, 0, c.id)
@@ -102,4 +102,32 @@ test('a broken AI reply falls back to the labelled checklist, never to a pass', 
   assert.equal(review.source, 'checklist')
   assert.match(review.note, /did not answer/)
   assert.notEqual(review.verdict, 'Pass')
+})
+
+test('a pasted reference answer earns nothing, for every exercise that has one', async () => {
+  const { systemDesignReferenceBlueprints: refs } = await fresh()
+  const ids = Object.keys(refs)
+  assert.ok(ids.length >= 19, `expected a reference for every exercise, got ${ids.length}`)
+  for (const exerciseId of ids) {
+    const r = refs[exerciseId]
+    const type = r.code ? 'LLD' : 'HLD'
+    const pasted = { exerciseId, exerciseTitle: r.title, exerciseType: type, requirements: '', architectureDiagram: r.architectureDiagram, dataModel: r.dataModel, apiDesign: r.apiDesign, bottlenecks: r.bottlenecksAndTradeoffs, code: r.code ?? '' }
+    const authored = authoredDesign(pasted)
+    assert.equal(authored.wroteAnything, false, `${exerciseId}: pasted reference counted as own work: ${JSON.stringify(Object.fromEntries(Object.entries(authored.own).filter(([, v]) => v)))}`.slice(0, 600))
+    const review = await evaluateSystemDesign(pasted)
+    assert.equal(review.overallScore, 0, exerciseId)
+  }
+})
+
+test('own lines next to pasted reference lines are kept, and the reviewer sees which is which', async () => {
+  ai = { available: true, reply: JSON.stringify({ categories: [{ id: 'data_model', score: 10, feedback: 'ok' }], executiveSummary: 's', strengths: [], criticalGaps: [], recommendations: [] }) }
+  const { evaluateSystemDesign: evaluate, systemDesignReferenceBlueprints: refs, authoredDesign: authored } = await fresh()
+  const r = refs['sd-design-a-rate-limiter']
+  const draft = { exerciseId: 'sd-design-a-rate-limiter', exerciseTitle: 'Design a Rate Limiter', exerciseType: 'HLD', requirements: '', architectureDiagram: '', dataModel: `${r.dataModel}\nI keep a per-tenant override table cached for 30 seconds in each gateway.`, apiDesign: '', bottlenecks: '', code: '' }
+  const a = authored(draft)
+  assert.equal(a.own.dataModel, 'I keep a per-tenant override table cached for 30 seconds in each gateway.')
+  assert.ok(a.copiedLines > 10)
+  await evaluate(draft)
+  assert.match(lastPrompt, /\[reference\] /)
+  assert.match(lastPrompt, /copied from the model answer/)
 })

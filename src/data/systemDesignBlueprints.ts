@@ -5,6 +5,7 @@ import type {
   SystemDesignAiRubricCategory,
 } from '../types'
 import { chatWithAI, extractJsonObject, isAiAvailable } from '../lib/aiGatewayClient'
+import { additionalReferenceBlueprints } from './systemDesignReferenceBlueprints'
 
 export const systemDesignScaffolds: Record<string, SystemDesignScaffold> = {
   'sd-design-a-url-shortener': {
@@ -274,7 +275,9 @@ Headers:
       'Using singleflight cache mutex prevents DB thundering herd during cache cold-starts for viral links.',
       'Asynchronous Kafka event logging ensures redirect latency is completely decoupled from analytical writes.'
     ]
-  }
+  },
+  // Every other exercise: see systemDesignReferenceBlueprints.ts
+  ...additionalReferenceBlueprints,
 }
 
 /**
@@ -445,21 +448,48 @@ export function authoredDesign(params: { exerciseId: string; exerciseTitle: stri
       .flatMap((t) => t.split('\n').map(normalizeLine))
       .filter(Boolean)
   )
+  // Lines pasted from the reference answer ("Copy Blueprint to Canvas") are not the learner's work either.
+  const reference = systemDesignReferenceBlueprints[params.exerciseId]
+  const referenceLines = new Set(
+    (reference
+      ? [
+          reference.architectureDiagram,
+          reference.dataModel,
+          reference.apiDesign,
+          reference.bottlenecksAndTradeoffs,
+          reference.code ?? '',
+          ...reference.scaleAssumptions,
+          ...reference.deepDiveNotes,
+        ]
+      : []
+    )
+      .flatMap((t) => t.split('\n').map(normalizeLine))
+      .filter((l) => l && !templateLines.has(l))
+  )
+  const tagFor = (line: string) => {
+    const n = normalizeLine(line)
+    if (!n) return ''
+    if (templateLines.has(n)) return '[template] '
+    if (referenceLines.has(n)) return '[reference] '
+    return ''
+  }
   const own = {} as Record<DesignSection, string>
   const marked = {} as Record<DesignSection, string>
+  let copiedLines = 0
   for (const key of DESIGN_SECTIONS) {
     const text = (params[key] ?? '').replace(/\r/g, '')
     const lines = text.split('\n')
-    const mine = lines.filter((l) => normalizeLine(l) && !templateLines.has(normalizeLine(l)))
+    const mine = lines.filter((l) => normalizeLine(l) && !tagFor(l))
+    copiedLines += lines.filter((l) => tagFor(l) === '[reference] ').length
     own[key] = mine.join('\n').trim()
     marked[key] = !text.trim()
       ? '(Empty)'
       : !own[key]
-        ? '(Only the starter template: the candidate wrote nothing here)'
-        : lines.map((l) => (normalizeLine(l) && templateLines.has(normalizeLine(l)) ? `[template] ${l}` : l)).join('\n')
+        ? '(Only the starter template or the reference answer: the candidate wrote nothing of their own here)'
+        : lines.map((l) => `${tagFor(l)}${l}`).join('\n')
   }
   const wroteAnything = DESIGN_SECTIONS.some((k) => own[k].length > 0)
-  return { own, marked, wroteAnything }
+  return { own, marked, wroteAnything, copiedLines }
 }
 
 const CATEGORY_SECTIONS: Record<string, DesignSection> = {
@@ -542,7 +572,7 @@ async function reviewWithAi(
   const sections = DESIGN_SECTIONS.filter((k) => k !== 'code' || exerciseType === 'LLD')
   const system = [
     `You are a strict system design interviewer at a top product company, grading a written ${exerciseType === 'HLD' ? 'high-level' : 'low-level (object-oriented)'} design for "${exerciseTitle}".`,
-    'Grade only what the candidate wrote. Lines starting with [template] came from a starter template we gave them: they earn no credit, and a section that holds only template text or is empty scores 0.',
+    'Grade only what the candidate wrote. Lines starting with [template] came from a starter template we gave them, and lines starting with [reference] were copied from the model answer: neither earns credit, and a section that holds only such lines or is empty scores 0.',
     'Score each area 0-20. 16+ means a senior engineer would be satisfied with that area as written; 10 means present but shallow or with a real flaw; under 6 means missing or wrong. Check the numbers: wrong capacity maths, components with no reason to exist, a schema that cannot serve the main queries, or an API that does not match the requirements all lose points.',
     'Feedback must be specific to this submission: quote or name the exact part, say what is wrong or missing and what a strong answer would add. Do not praise anything that is not there. No generic advice.',
     'Return ONLY JSON: {"categories":[{"id":"scope"|"architecture"|"data_model"|"api_design"|"resiliency","score":0-20,"feedback":"..."}],"executiveSummary":"2-3 sentences","strengths":["..."],"criticalGaps":["..."],"recommendations":["..."]}',
@@ -553,11 +583,11 @@ async function reviewWithAi(
     reference
       ? `--- Reference points (a guide for you only; a different sound design scores just as well) ---\n${[
           ...reference.scaleAssumptions,
-          reference.bottlenecksAndTradeoffs,
           ...reference.deepDiveNotes,
+          reference.bottlenecksAndTradeoffs,
         ]
           .join('\n')
-          .slice(0, 3500)}`
+          .slice(0, 8000)}`
       : '',
   ]
     .filter(Boolean)

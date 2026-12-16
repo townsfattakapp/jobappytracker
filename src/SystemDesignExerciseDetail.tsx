@@ -160,8 +160,8 @@ export default function SystemDesignExerciseDetail({
       bottlenecks.trim() ||
       code.trim()
   )
-  // Whether any of it is the learner's own (scaffold lines earn no credit)
-  const hasOwnWork = useMemo(
+  // Whether any of it is the learner's own (scaffold and pasted reference lines earn no credit)
+  const authored = useMemo(
     () =>
       authoredDesign({
         exerciseId: exercise.id,
@@ -173,9 +173,10 @@ export default function SystemDesignExerciseDetail({
         apiDesign,
         bottlenecks,
         code
-      }).wroteAnything,
+      }),
     [exercise.id, exercise.title, exercise.type, requirements, architectureDiagram, dataModel, apiDesign, bottlenecks, code]
   )
+  const hasOwnWork = authored.wroteAnything
 
   // 1-Click Load Interview Starter Scaffold
   const handleLoadScaffold = () => {
@@ -252,7 +253,7 @@ export default function SystemDesignExerciseDetail({
     setActiveTab('review')
 
     if (!hasOwnWork) {
-      onToast?.('Write your own design first. The review scores only what you write, not the starter template.')
+      onToast?.('Write your own design first. The review scores only what you write, not the starter template or the reference answer.')
       return
     }
 
@@ -846,7 +847,7 @@ export default function SystemDesignExerciseDetail({
                 onClick={() => {
                   if (
                     window.confirm(
-                      'Copy this reference architecture into your canvas? Existing canvas content will be replaced.'
+                      'Copy this reference answer into your canvas? Your current canvas will be replaced, and copied lines earn no credit in a review: rewrite them in your own words to get scored.'
                     )
                   ) {
                     setArchitectureDiagram(referenceBlueprint.architectureDiagram)
@@ -914,6 +915,35 @@ export default function SystemDesignExerciseDetail({
                 ))}
               </ul>
             </div>
+
+            {/* Reference implementation (LLD) */}
+            {referenceBlueprint.code && (
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">Reference implementation (Java 17)</h3>
+                    <p className="text-xs text-muted-foreground">
+                      One file that compiles and runs as is; <code>Main.main</code> walks through the main scenarios.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard
+                        ?.writeText(referenceBlueprint.code ?? '')
+                        .then(() => onToast?.('Copied the reference code'))
+                        .catch(() => onToast?.('Could not copy: select the code and copy it instead'))
+                    }}
+                    className="btn btn-ghost border border-border text-xs"
+                  >
+                    Copy code
+                  </button>
+                </div>
+                <pre className="p-4 rounded-xl bg-muted/40 font-mono text-xs text-foreground overflow-auto border border-border max-h-[32rem]">
+                  {referenceBlueprint.code}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -937,7 +967,7 @@ export default function SystemDesignExerciseDetail({
                 </h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   A strict reviewer scores what you wrote on the five areas interviewers grade: scope and numbers,
-                  architecture, data model, APIs, and scale and failure handling. Lines from the starter scaffold earn no credit.
+                  architecture, data model, APIs, and scale and failure handling. Lines from the starter scaffold or copied from the reference answer earn no credit.
                 </p>
               </div>
               <button
@@ -953,11 +983,12 @@ export default function SystemDesignExerciseDetail({
             {!hasOwnWork && !aiReview && (
               <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
-                  <AlertTriangle size={15} aria-hidden="true" /> {hasContent ? 'Only the starter template so far' : 'Nothing written yet'}
+                  <AlertTriangle size={15} aria-hidden="true" /> {!hasContent ? 'Nothing written yet' : authored.copiedLines > 0 ? 'Only the reference answer so far' : 'Only the starter template so far'}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  The review scores only what you write yourself. Write your requirements and numbers, components,
-                  schema, APIs and trade-offs in the Design Canvas, then run the review.
+                  The review scores only what you write yourself: starter-template lines and lines copied from the
+                  reference answer earn no credit. Write your requirements and numbers, components, schema, APIs and
+                  trade-offs in the Design Canvas, then run the review.
                   {!hasContent && ' The scaffold gives you headings and example lines to replace.'}
                 </p>
                 <div className="flex flex-wrap gap-2">
