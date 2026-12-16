@@ -10,6 +10,7 @@ import { FREE_INCLUDES } from '../billing/PassPricing'
 import CompanyLogo from '../jobs/CompanyLogo'
 import { fetchSpotlight, openingPlace, type SpotlightResponse } from '../../lib/jobs/client'
 import { MARKETING_STATS } from '../../data/marketingCurriculum'
+import { COMMUNITY_HIRES, communityHiresFigure, communityHiresNote } from '../../lib/communityProof'
 import './landing.css'
 
 const SIGNUP = '/app?mode=signup'
@@ -128,6 +129,26 @@ function useLiveData() {
     }
   }, [])
   return { stats, spotlight }
+}
+
+/** The Telegram community's hires: credited to the channel, with where the count comes from and the disclaimer at the same size. */
+function CommunityProof() {
+  const channel = COMMUNITY_HIRES.url ? (
+    <a href={COMMUNITY_HIRES.url} target="_blank" rel="noopener noreferrer">
+      our Telegram community
+    </a>
+  ) : (
+    'our Telegram community'
+  )
+  return (
+    <div className="lp-community">
+      <p className="lp-community-figure">{communityHiresFigure()}</p>
+      <div className="lp-community-text">
+        <p className="lp-community-claim">people from {channel} have shared that they got hired.</p>
+        <p className="lp-community-note">{communityHiresNote()}</p>
+      </div>
+    </div>
+  )
 }
 
 /** Live proof under the hero: real counts only, each shown once it passes its minimum. Renders nothing until there is something real. */
@@ -409,6 +430,7 @@ export default function Landing() {
 
         <section className="lp-proof">
           <div className="lp-container">
+            <CommunityProof />
             <ProofLine stats={stats} spotlight={spotlight} />
           </div>
         </section>

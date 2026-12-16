@@ -5,6 +5,7 @@ import { CURRENCY_INFO, type Currency } from '../lib/billing/currency'
 import { PAYMENT_CANCELLED, purchasePlan, type BillingState } from '../lib/billing/client'
 import { usePricing } from '../lib/billing/usePricing'
 import type { Entitlement } from '../lib/billing/entitlement'
+import { COMMUNITY_DISCLAIMER, communityHiresFigure } from '../lib/communityProof'
 
 interface PaywallProps {
   billing: BillingState
@@ -129,6 +130,9 @@ export default function Paywall({ billing, email, initialPlanId = null, onPurcha
             <span>
               One payment by {pricing.methods}, through Razorpay. Access starts the moment it goes through, and the receipt comes by email. It never renews on its own.
             </span>
+          </p>
+          <p className="pw-community">
+            From the team behind a Telegram community where {communityHiresFigure()} members have shared that they got hired. {COMMUNITY_DISCLAIMER}
           </p>
           <div className="pw-meta">
             <label className="pw-currency">
