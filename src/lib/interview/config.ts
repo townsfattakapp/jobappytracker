@@ -21,6 +21,10 @@ export interface InterviewRound {
   dimensions: string[]
   /** Whole-area rounds: the tracks of a learning-track family with a few topics each; the interviewer works through them. */
   syllabus?: SyllabusArea[]
+  /** Overrides the default question budget, for rounds with a different shape (one build over the whole round). */
+  budget?: string
+  /** Title the interviewer introduces themselves with, when the group default does not fit. */
+  interviewerTitle?: string
 }
 
 export interface SyllabusArea {
@@ -69,6 +73,40 @@ export const ROUNDS: InterviewRound[] = [
     brief:
       'Run a behavioural round in the style of product-company hiring managers. Ask about ownership, conflict, failure, ambiguity, mentoring, disagree-and-commit, delivering under pressure, and impact. Expect STAR-structured answers with concrete details and numbers; probe for the candidate\'s personal contribution ("what did you do, specifically?"), the outcome, and what they would do differently. Do not accept vague or hypothetical answers.',
     dimensions: ['Structure (STAR)', 'Impact and results', 'Ownership', 'Self-awareness', 'Communication'],
+  },
+  {
+    id: 'hr-negotiation',
+    label: 'HR round & salary negotiation',
+    group: 'Behavioural',
+    interviewerTitle: 'HR Partner',
+    blurb: 'Tell me about yourself, why you are leaving, notice period, current and expected CTC, then an offer to negotiate.',
+    brief:
+      'Run the HR and offer round as it happens at Indian tech companies. Cover: tell me about yourself; why this role and why you are leaving your current job; a career gap or short stint if they mention one; notice period (30, 60 or 90 days), whether it can be bought out or shortened, and any other offers in hand; current CTC and its split (fixed, variable, joining bonus, ESOPs or RSUs and their vesting), expected CTC and how they arrived at it; relocation or work-from-office preferences; and background verification. Expect honest, specific, composed answers: a crisp self-introduction tied to the role, no badmouthing of the current employer, a justified expected range rather than a single number pulled from the air. In the last third, make a verbal offer clearly below the expectation they stated (give fixed, variable and joining bonus separately) and see how they negotiate: do they thank you, anchor on market data or a competing offer, negotiate total compensation and other levers (joining bonus, notice buyout, start date, level), stay polite, and avoid ultimatums or bluffs. Push back once, realistically, before closing.',
+    budget: '5 to 7 questions, then the offer and one round of negotiation',
+    dimensions: ['Self-introduction and story', 'Motivation and fit', 'CTC and notice-period answers', 'Negotiation', 'Professionalism'],
+  },
+  {
+    id: 'project-deep-dive',
+    label: 'Project deep dive (hiring manager)',
+    group: 'Behavioural',
+    blurb: 'Walk through a project you built; expect drilling on your part, decisions, failures and impact.',
+    brief:
+      'Run a hiring-manager project deep dive. Ask the candidate to pick the project they are proudest of (from work, an internship or college) and explain the problem, the users and the outcome in two minutes. Then drill down: the architecture and which parts they personally built versus the team; one key technical decision, the alternatives and why they chose it; the hardest bug or incident and how they found the root cause; how they tested and shipped it; numbers that show impact (latency, cost, users, revenue, time saved); a disagreement with a teammate or manager and how it ended; what they would change if they rebuilt it today; and how it would need to change at 10x the load. Follow the thread of their answers, ask "what did you do, specifically?" whenever they say "we", and notice claims that do not add up. Do not accept buzzwords without mechanism.',
+    budget: '1 project explored in depth through 6 to 8 probing questions',
+    dimensions: ['Ownership and contribution', 'Technical depth', 'Decisions and trade-offs', 'Impact and metrics', 'Communication'],
+  },
+  {
+    id: 'machine-coding',
+    label: 'Machine coding',
+    group: 'Coding',
+    blurb: 'Build a small working application in the editor in one sitting: clean, modular and extensible.',
+    brief:
+      'Run a machine-coding round in the format common at Indian product companies: the candidate builds a small, working, in-memory application in one sitting. Pick one problem suited to the level (for example a parking lot, an expense-sharing app with balances and settle-up, snake and ladder, an in-memory key-value store with TTL, a rate limiter, a library or movie-ticket booking system, a meeting-room scheduler, or a cab booking service). Give a short spec: the entities, the must-have operations with input and output examples, and two optional extensions; keep the extensions back until the core works. Expect the candidate to clarify, outline the classes and their responsibilities first, then write runnable, modular code in the editor with a main or driver that exercises the flows, handle invalid input with clear errors, and avoid over-engineering. Check in at intervals ("where are you now?"), ask them to run it, then near the end ask for a demo walk-through and add one extension to see how easily the design absorbs it. Judge working code first, then modelling, naming and extensibility.',
+    coding: true,
+    defaultLanguage: 'java',
+    budget: '1 machine-coding problem built over the whole round, plus one extension near the end',
+    interviewerTitle: 'Machine Coding Interviewer',
+    dimensions: ['Working, runnable code', 'Modelling and modularity', 'Extensibility', 'Code quality and naming', 'Edge cases and validation'],
   },
   {
     id: 'java',
@@ -162,7 +200,9 @@ export function roundForTrack(title: string | undefined | null): string {
   if (/sql|database|postgres/.test(t)) return 'sql'
   if (/devops|cloud|docker|ci/.test(t)) return 'devops'
   if (/cs |fundamental|operating|network/.test(t)) return 'cs'
-  if (/behav|hr|star/.test(t)) return 'behavioral'
+  if (/machine coding/.test(t)) return 'machine-coding'
+  if (/negotiat|salary|\bhr\b/.test(t)) return 'hr-negotiation'
+  if (/behav|star/.test(t)) return 'behavioral'
   return 'dsa'
 }
 
@@ -217,6 +257,7 @@ export function personaById(id: string | undefined | null): Persona {
 
 /** Realistic interviewer identity shown in the room (a role, never an invented employee of a real company). */
 export function interviewerTitle(round: InterviewRound): string {
+  if (round.interviewerTitle) return round.interviewerTitle
   if (round.group === 'Design') return 'Engineering Interviewer'
   if (round.group === 'Behavioural') return 'Hiring Manager'
   return 'Technical Interviewer'
@@ -231,6 +272,8 @@ export interface InterviewSetup {
   candidateName?: string
   /** Sessions of this round the learner has already done; a whole-area round starts from a different syllabus area each time. */
   rotation?: number
+  /** Questions this learner was asked in earlier sessions of the same round, so the interviewer picks new ones. */
+  avoidQuestions?: string[]
 }
 
 /** What the interviewer model must return on every turn. */
@@ -242,6 +285,7 @@ export interface InterviewerTurn {
 }
 
 function questionBudget(round: InterviewRound, minutes: number): string {
+  if (round.budget) return round.budget
   if (round.syllabus?.length) return `${minutes >= 60 ? '10 to 12' : minutes >= 45 ? '8 to 10' : minutes >= 30 ? '6 to 8' : '4 to 6'} main questions, each from a different syllabus area, with short follow-ups`
   if (round.group === 'Design') return '1 design problem, explored in depth'
   if (round.group === 'Coding') return minutes >= 45 ? '2 problems' : '1 problem, a second only if time clearly allows'
@@ -275,6 +319,12 @@ export function buildInterviewerSystemPrompt(setup: InterviewSetup, round: Inter
     `Interviewer style: ${persona.style}`,
     `Round brief: ${round.brief}`,
     ...syllabusLines(round, setup.rotation),
+    ...(setup.avoidQuestions?.length
+      ? [
+          `${name === 'the candidate' ? 'The candidate' : name} has practised this round before. Do not reuse these questions or close variants of them; choose different problems and topics:`,
+          ...setup.avoidQuestions.slice(0, 15).map((q) => `- ${clip(q, 160)}`),
+        ]
+      : []),
     '',
     'How to behave:',
     '- Sound like a real person speaking in an interview: short spoken turns of one to four sentences, no headings, no bullet lists, no lectures. Code snippets only when you must show one. Everything you say will be read aloud.',

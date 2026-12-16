@@ -162,7 +162,16 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
       onUpgrade?.()
       return
     }
-    const setup: InterviewSetup = { roundId: round.id, level, minutes, personaId, voice, rotation: summaries.filter((s) => s.roundId === round.id).length }
+    const past = summaries.filter((s) => s.roundId === round.id)
+    // Questions from the last few sessions of this round, so a repeat session brings new ones.
+    const avoidQuestions = past
+      .slice()
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 4)
+      .flatMap((s) => (s.modelAnswers || []).map((m) => m.question))
+      .filter((q, i, all) => q && all.indexOf(q) === i)
+      .slice(0, 15)
+    const setup: InterviewSetup = { roundId: round.id, level, minutes, personaId, voice, rotation: past.length, avoidQuestions }
     try {
       localStorage.setItem(SETUP_KEY, JSON.stringify(setup))
     } catch {
