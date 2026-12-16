@@ -3,397 +3,681 @@ import { defineTrack } from '../define'
 export const operatingSystems = defineTrack({
   id: 'track-operating-systems',
   title: 'Operating Systems',
-  description: 'Comprehensive coverage of Operating Systems ranging from fundamental principles to advanced real-world applications and system design.',
+  description: 'Operating systems as tested in campus placements, product-company interviews and GATE: processes and threads, CPU scheduling, synchronisation, deadlocks, memory and virtual memory, file systems and I/O, with how Linux implements each, ending with the classic interview questions and numericals.',
   family: 'Computer Science',
   kind: 'domain',
-  icon: '📚',
-  tags: ['operating', 'systems'],
-  languages: [],
+  icon: '🖥️',
+  tags: ['operating-systems', 'os', 'processes', 'scheduling', 'memory-management', 'linux', 'gate', 'campus-placements'],
+  languages: ['C'],
   explainMode: 'cs',
-  code: { label: 'Operating Systems examples', id: 'cpp', fixed: true },
+  code: { label: 'pseudo-code, or short C-style snippets only where they help', id: 'cpp', fixed: true },
   supports: { practice: true },
   prerequisites: [],
   style: 'practice',
   categories: [
-    
     {
-      title: 'Foundational Concepts in Operating Systems',
-      description: 'Master the core foundational ideas and workflows used by professionals.',
+      title: 'OS Fundamentals and Structure',
+      description: 'What the kernel is for, how programs cross into it, and how a machine gets from power-on to a running system.',
       topics: [
         {
-          title: 'Foundational topic 1 for Operating Systems',
-          description: 'A comprehensive exploration of foundational concepts in Operating Systems, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding foundational fundamentals part 1',
-            'Applying Operating Systems techniques in practice part 1-1',
-            'Advanced usage patterns and performance part 1-1'
-          ],
+          title: 'Role of an operating system and its types',
+          description: 'The OS multiplexes the CPU, memory and devices among programs and hides hardware behind processes, address spaces and files; batch, multiprogrammed, time-sharing and real-time systems differ in what they optimise for.',
+          concepts: ['OS as resource manager', 'Abstractions: processes, address spaces, files', 'Multiprogramming versus time-sharing', 'Hard and soft real-time systems'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 1-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the goal of multiprogramming?', 'Keep the CPU busy by running another job while the current one waits for I/O.'],
+            ['How does time-sharing extend multiprogramming?', 'It switches between jobs in short time slices so many interactive users get quick response.'],
+            ['What is a hard real-time system?', 'One where missing a deadline counts as failure, e.g. airbag or flight control software.'],
           ],
-          prereqs: []
         },
         {
-          title: 'Foundational topic 2 for Operating Systems',
-          description: 'A comprehensive exploration of foundational concepts in Operating Systems, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding foundational fundamentals part 2',
-            'Applying Operating Systems techniques in practice part 1-2',
-            'Advanced usage patterns and performance part 1-2'
-          ],
+          title: 'User mode, kernel mode and system calls',
+          description: 'A mode bit in the CPU restricts privileged instructions to the kernel; programs request services through system calls that trap into kernel mode, which is why a syscall costs far more than a function call.',
+          concepts: ['Mode bit and privileged instructions', 'System call trap and return', 'libc wrappers around syscalls', 'vDSO for cheap time calls'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 1-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What happens if user code executes a privileged instruction?', 'The CPU raises a fault and traps to the kernel, which usually kills the process.'],
+            ['How does a program on x86-64 Linux enter the kernel for a system call?', 'With the syscall instruction, passing the system-call number in the rax register.'],
+            ['What does the vDSO avoid?', 'A mode switch for calls such as clock_gettime, by mapping kernel-provided code and data into user space.'],
           ],
-          prereqs: ["Foundational topic 1 for Operating Systems"]
+          prereqs: ['Role of an operating system and its types'],
         },
         {
-          title: 'Foundational topic 3 for Operating Systems',
-          description: 'A comprehensive exploration of foundational concepts in Operating Systems, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding foundational fundamentals part 3',
-            'Applying Operating Systems techniques in practice part 1-3',
-            'Advanced usage patterns and performance part 1-3'
-          ],
+          title: 'Interrupts, traps and exceptions',
+          description: 'Devices signal the CPU asynchronously with interrupts, while traps and exceptions are raised synchronously by the running instruction; the timer interrupt is what lets the kernel take the CPU back and preempt a process.',
+          concepts: ['Hardware interrupts and the vector table', 'Synchronous traps and faults', 'Timer interrupt and preemption', 'Top halves and bottom halves'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 1-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How does an interrupt differ from a trap?', 'An interrupt is asynchronous and comes from hardware; a trap is synchronous, caused by the executing instruction (syscall, page fault, divide by zero).'],
+            ['Which interrupt lets the OS preempt a running process?', 'The timer interrupt.'],
+            ['Why split interrupt handling into top and bottom halves?', 'Do the minimum with interrupts disabled and defer the rest, keeping interrupt latency low.'],
           ],
-          prereqs: ["Foundational topic 2 for Operating Systems"]
+          prereqs: ['User mode, kernel mode and system calls'],
         },
         {
-          title: 'Foundational topic 4 for Operating Systems',
-          description: 'A comprehensive exploration of foundational concepts in Operating Systems, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding foundational fundamentals part 4',
-            'Applying Operating Systems techniques in practice part 1-4',
-            'Advanced usage patterns and performance part 1-4'
-          ],
+          title: 'Kernel architectures: monolithic, microkernel and hybrid',
+          description: 'Monolithic kernels such as Linux run all services in one address space for speed; microkernels such as QNX, MINIX 3 and seL4 move drivers and file systems to user-space servers for isolation at the cost of IPC; Windows NT and macOS XNU sit in between.',
+          concepts: ['Monolithic kernels and loadable modules', 'Microkernels and user-space servers', 'Hybrid kernels in Windows and macOS', 'Isolation versus IPC overhead'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 1-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Is Linux a monolithic kernel or a microkernel?', 'Monolithic, extended with loadable kernel modules.'],
+            ['What is the main cost of a microkernel design?', 'Extra IPC and context switches between user-space servers.'],
+            ['Name a hybrid kernel.', 'Windows NT or macOS XNU (Mach plus BSD).'],
           ],
-          prereqs: ["Foundational topic 3 for Operating Systems"]
+          prereqs: ['User mode, kernel mode and system calls'],
         },
         {
-          title: 'Foundational topic 5 for Operating Systems',
-          description: 'A comprehensive exploration of foundational concepts in Operating Systems, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding foundational fundamentals part 5',
-            'Applying Operating Systems techniques in practice part 1-5',
-            'Advanced usage patterns and performance part 1-5'
-          ],
+          title: 'Booting: firmware, bootloader and init',
+          description: 'Power-on runs BIOS or UEFI firmware, which finds a bootloader (from the MBR or the EFI system partition); GRUB loads the kernel and initramfs, the kernel mounts the root file system and starts PID 1, usually systemd.',
+          concepts: ['BIOS, UEFI and POST', 'MBR and EFI system partition', 'Bootloader loading kernel and initramfs', 'PID 1 and systemd'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 1-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How large is the Master Boot Record?', '512 bytes, the first sector of the disk.'],
+            ['What is the initramfs for?', 'A temporary root file system holding the drivers and tools needed to mount the real root.'],
+            ['What is PID 1 on most modern Linux distributions?', 'systemd.'],
           ],
-          prereqs: ["Foundational topic 4 for Operating Systems"]
-        }]
+          prereqs: ['Interrupts, traps and exceptions'],
+        },
+      ],
     },
-
     {
-      title: 'Intermediate Concepts in Operating Systems',
-      description: 'Master the core intermediate ideas and workflows used by professionals.',
+      title: 'Processes and Threads',
+      description: 'The unit of execution, how it is created and switched, and how processes talk to each other.',
       topics: [
         {
-          title: 'Intermediate topic 1 for Operating Systems',
-          description: 'A comprehensive exploration of intermediate concepts in Operating Systems, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding intermediate fundamentals part 1',
-            'Applying Operating Systems techniques in practice part 2-1',
-            'Advanced usage patterns and performance part 2-1'
-          ],
+          title: 'Processes, the PCB and process states',
+          description: 'A process is a program in execution with its own address space (text, data, heap, stack) and a process control block holding its state, registers and resources; it moves between new, ready, running, waiting and terminated.',
+          concepts: ['Program versus process', 'Process memory layout', 'Process control block contents', 'Five-state process model'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 2-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the difference between a program and a process?', 'A program is a passive file on disk; a process is an executing instance with its own state and resources.'],
+            ['What moves a process from running to waiting?', 'It requests I/O or waits for an event.'],
+            ['What is the PCB called in Linux?', 'struct task_struct.'],
           ],
-          prereqs: []
+          prereqs: ['User mode, kernel mode and system calls'],
         },
         {
-          title: 'Intermediate topic 2 for Operating Systems',
-          description: 'A comprehensive exploration of intermediate concepts in Operating Systems, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding intermediate fundamentals part 2',
-            'Applying Operating Systems techniques in practice part 2-2',
-            'Advanced usage patterns and performance part 2-2'
-          ],
+          title: 'Process creation with fork, exec and wait',
+          description: 'Unix creates processes by fork, which duplicates the caller, followed by exec, which replaces the image; the parent reaps the child with wait, and forgetting to do so leaves zombies, while children of dead parents become orphans.',
+          concepts: ['fork return values', 'exec family replacing the image', 'wait and waitpid reaping', 'Zombie and orphan processes'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 2-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What does fork() return in the child and in the parent?', '0 in the child; the child\'s PID in the parent (-1 on failure).'],
+            ['What is a zombie process?', 'A process that has exited but whose parent has not yet called wait() to collect its status.'],
+            ['What happens to an orphan process?', 'It is re-parented to init (PID 1) or a subreaper, which reaps it when it exits.'],
           ],
-          prereqs: ["Intermediate topic 1 for Operating Systems"]
+          prereqs: ['Processes, the PCB and process states'],
         },
         {
-          title: 'Intermediate topic 3 for Operating Systems',
-          description: 'A comprehensive exploration of intermediate concepts in Operating Systems, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding intermediate fundamentals part 3',
-            'Applying Operating Systems techniques in practice part 2-3',
-            'Advanced usage patterns and performance part 2-3'
-          ],
+          title: 'Context switching and its costs',
+          description: 'Switching saves one task\'s registers and kernel stack and restores another\'s, plus a page-table switch between processes; the indirect costs of cold caches and TLB misses usually exceed the direct cost.',
+          concepts: ['Saving and restoring CPU state', 'Address-space switch and the TLB', 'Tagged TLBs: PCID and ASID', 'Direct versus indirect switch costs'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 2-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why is switching between threads of one process cheaper than between processes?', 'Threads share an address space, so page tables and TLB entries do not have to change.'],
+            ['Which hardware feature reduces TLB flushes on a switch?', 'Tagged TLBs: PCID on x86-64, ASIDs on ARM.'],
+            ['Is time spent context switching useful work?', 'No, it is pure overhead, which is why very short time slices hurt throughput.'],
           ],
-          prereqs: ["Intermediate topic 2 for Operating Systems"]
+          prereqs: ['Processes, the PCB and process states', 'Interrupts, traps and exceptions'],
         },
         {
-          title: 'Intermediate topic 4 for Operating Systems',
-          description: 'A comprehensive exploration of intermediate concepts in Operating Systems, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding intermediate fundamentals part 4',
-            'Applying Operating Systems techniques in practice part 2-4',
-            'Advanced usage patterns and performance part 2-4'
-          ],
+          title: 'Threads and multithreading models',
+          description: 'Threads share code, heap and open files but have their own stack and registers; user-level and kernel-level threads map many-to-one, one-to-one (Linux NPTL, Windows) or many-to-many (Go\'s scheduler), which decides whether blocking calls and multiple cores work.',
+          concepts: ['Per-thread versus shared state', 'User-level and kernel-level threads', 'Many-to-one, one-to-one, many-to-many', 'Linux threads as clone() tasks'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 2-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What does each thread have of its own?', 'Its stack, registers including the program counter, and thread-local storage.'],
+            ['What is the drawback of the many-to-one model?', 'One blocking system call blocks every thread, and threads cannot run on multiple cores.'],
+            ['Which model do Linux pthreads use?', 'One-to-one: each thread is a kernel task created with clone() sharing the address space.'],
           ],
-          prereqs: ["Intermediate topic 3 for Operating Systems"]
+          prereqs: ['Processes, the PCB and process states'],
         },
         {
-          title: 'Intermediate topic 5 for Operating Systems',
-          description: 'A comprehensive exploration of intermediate concepts in Operating Systems, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding intermediate fundamentals part 5',
-            'Applying Operating Systems techniques in practice part 2-5',
-            'Advanced usage patterns and performance part 2-5'
-          ],
+          title: 'Inter-process communication',
+          description: 'Processes cooperate through shared memory or message passing: pipes, FIFOs, message queues, shared memory segments, signals and Unix domain sockets, each trading speed, structure and the need for explicit synchronisation.',
+          concepts: ['Shared memory versus message passing', 'Pipes and named pipes', 'Signals and signal handlers', 'Unix domain sockets'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 2-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why is shared memory the fastest IPC?', 'After setup, data moves without kernel involvement or extra copies.'],
+            ['Can an anonymous pipe connect two unrelated processes?', 'No, they need a common ancestor; use a named pipe (FIFO) or a socket instead.'],
+            ['Which signals cannot be caught or ignored?', 'SIGKILL and SIGSTOP.'],
           ],
-          prereqs: ["Intermediate topic 4 for Operating Systems"]
-        }]
+          prereqs: ['Process creation with fork, exec and wait'],
+        },
+      ],
     },
-
     {
-      title: 'Advanced Concepts in Operating Systems',
-      description: 'Master the core advanced ideas and workflows used by professionals.',
+      title: 'CPU Scheduling',
+      description: 'Choosing which ready task runs next, the textbook algorithms and their numericals, and what Linux actually does.',
       topics: [
         {
-          title: 'Advanced topic 1 for Operating Systems',
-          description: 'A comprehensive exploration of advanced concepts in Operating Systems, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding advanced fundamentals part 1',
-            'Applying Operating Systems techniques in practice part 3-1',
-            'Advanced usage patterns and performance part 3-1'
-          ],
+          title: 'Scheduling criteria and scheduler types',
+          description: 'Long-term, medium-term and short-term schedulers control admission, swapping and dispatch; algorithms are judged on CPU utilisation, throughput, turnaround, waiting and response time, preemptive or not.',
+          concepts: ['Long, medium and short-term schedulers', 'Preemptive versus non-preemptive scheduling', 'Dispatcher and dispatch latency', 'Turnaround, waiting and response time'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 3-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How is turnaround time computed?', 'Completion time minus arrival time.'],
+            ['How is waiting time computed for a CPU-only process?', 'Turnaround time minus burst time.'],
+            ['Which scheduler controls the degree of multiprogramming?', 'The long-term (job) scheduler.'],
           ],
-          prereqs: []
+          prereqs: ['Context switching and its costs'],
         },
         {
-          title: 'Advanced topic 2 for Operating Systems',
-          description: 'A comprehensive exploration of advanced concepts in Operating Systems, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding advanced fundamentals part 2',
-            'Applying Operating Systems techniques in practice part 3-2',
-            'Advanced usage patterns and performance part 3-2'
-          ],
+          title: 'FCFS, SJF and SRTF',
+          description: 'First-come first-served is simple but suffers the convoy effect; shortest-job-first minimises average waiting time and SRTF is its preemptive form, but both need burst predictions and can starve long jobs.',
+          concepts: ['Convoy effect in FCFS', 'Optimality of shortest job first', 'Shortest remaining time first', 'Exponential averaging of bursts'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 3-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the convoy effect?', 'Short processes queue behind one long CPU-bound process under FCFS.'],
+            ['Which algorithm minimises average waiting time?', 'SJF (SRTF when preemption is allowed), given known burst times.'],
+            ['How is the next CPU burst predicted?', 'By exponential averaging: τ(n+1) = α·t(n) + (1 − α)·τ(n).'],
           ],
-          prereqs: ["Advanced topic 1 for Operating Systems"]
+          prereqs: ['Scheduling criteria and scheduler types'],
         },
         {
-          title: 'Advanced topic 3 for Operating Systems',
-          description: 'A comprehensive exploration of advanced concepts in Operating Systems, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding advanced fundamentals part 3',
-            'Applying Operating Systems techniques in practice part 3-3',
-            'Advanced usage patterns and performance part 3-3'
-          ],
+          title: 'Priority and round-robin scheduling',
+          description: 'Priority scheduling runs the most important task first and needs aging to avoid starvation; round robin gives each task a time quantum, trading response time against context-switch overhead.',
+          concepts: ['Static and dynamic priorities', 'Starvation and aging', 'Choosing the time quantum', 'Round-robin response time bound'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 3-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How do you prevent starvation in priority scheduling?', 'Aging: gradually raise the priority of processes that have waited long.'],
+            ['What does round robin degenerate into with a very large quantum?', 'FCFS.'],
+            ['With n ready processes and quantum q, how long can a process wait for its next turn?', 'At most (n − 1) × q, ignoring switch overhead.'],
           ],
-          prereqs: ["Advanced topic 2 for Operating Systems"]
+          prereqs: ['FCFS, SJF and SRTF'],
         },
         {
-          title: 'Advanced topic 4 for Operating Systems',
-          description: 'A comprehensive exploration of advanced concepts in Operating Systems, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding advanced fundamentals part 4',
-            'Applying Operating Systems techniques in practice part 3-4',
-            'Advanced usage patterns and performance part 3-4'
-          ],
+          title: 'Multilevel queue and feedback queue scheduling',
+          description: 'Multilevel queues give system, interactive and batch work separate queues and algorithms; the multilevel feedback queue moves tasks between levels by observed behaviour so interactive jobs stay responsive without knowing burst times.',
+          concepts: ['Fixed multilevel queues', 'Demotion of CPU-bound jobs', 'Priority boost against starvation', 'Tuning MLFQ parameters'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 3-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the key difference between MLQ and MLFQ?', 'In MLFQ processes move between queues based on behaviour; in MLQ the assignment is permanent.'],
+            ['How does MLFQ favour interactive jobs?', 'Jobs that use their whole quantum are demoted, so short I/O-bound jobs stay in high-priority queues.'],
+            ['How does MLFQ avoid starving long jobs?', 'A periodic priority boost (or aging) moves waiting jobs back up.'],
           ],
-          prereqs: ["Advanced topic 3 for Operating Systems"]
+          prereqs: ['Priority and round-robin scheduling'],
         },
         {
-          title: 'Advanced topic 5 for Operating Systems',
-          description: 'A comprehensive exploration of advanced concepts in Operating Systems, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding advanced fundamentals part 5',
-            'Applying Operating Systems techniques in practice part 3-5',
-            'Advanced usage patterns and performance part 3-5'
-          ],
+          title: 'Multiprocessor and real-time scheduling',
+          description: 'On multicore machines schedulers keep per-CPU run queues, balance load and respect cache affinity; real-time systems use rate-monotonic or earliest-deadline-first scheduling with schedulability tests.',
+          concepts: ['Per-CPU run queues and load balancing', 'Processor affinity and NUMA', 'Rate-monotonic scheduling bound', 'Earliest deadline first'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 3-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why keep a process on the same CPU?', 'Its data is warm in that CPU\'s caches; migrating it loses that.'],
+            ['What is the rate-monotonic utilisation bound?', 'U ≤ n(2^(1/n) − 1), about 69% as n grows.'],
+            ['What utilisation can EDF schedule on one CPU?', 'Up to 100% for independent preemptible periodic tasks with deadlines equal to periods.'],
           ],
-          prereqs: ["Advanced topic 4 for Operating Systems"]
-        }]
+          prereqs: ['Multilevel queue and feedback queue scheduling'],
+        },
+        {
+          title: 'Linux scheduling: CFS and EEVDF',
+          description: 'Linux schedules normal tasks by virtual runtime weighted by nice value, kept in a red-black tree; EEVDF replaced CFS in kernel 6.6, and SCHED_FIFO, SCHED_RR and SCHED_DEADLINE classes sit above it for real-time work.',
+          concepts: ['Virtual runtime and nice weights', 'Red-black tree run queue', 'EEVDF lag and virtual deadlines', 'Linux scheduling classes and policies'],
+          quiz: [
+            ['How does CFS pick the next task?', 'It runs the task with the smallest virtual runtime, the leftmost node of a red-black tree.'],
+            ['What replaced CFS in Linux 6.6?', 'The EEVDF (Earliest Eligible Virtual Deadline First) scheduler.'],
+            ['What does a higher nice value mean?', 'Lower priority: a smaller weight and so a smaller CPU share.'],
+          ],
+          prereqs: ['Multiprocessor and real-time scheduling'],
+        },
+      ],
     },
-
     {
-      title: 'Architecture Concepts in Operating Systems',
-      description: 'Master the core architecture ideas and workflows used by professionals.',
+      title: 'Process Synchronisation',
+      description: 'Race conditions, the primitives that prevent them, and the classic problems built on those primitives.',
       topics: [
         {
-          title: 'Architecture topic 1 for Operating Systems',
-          description: 'A comprehensive exploration of architecture concepts in Operating Systems, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding architecture fundamentals part 1',
-            'Applying Operating Systems techniques in practice part 4-1',
-            'Advanced usage patterns and performance part 4-1'
-          ],
+          title: 'Race conditions and the critical-section problem',
+          description: 'When threads update shared data with read-modify-write sequences the result depends on interleaving; a correct critical-section solution needs mutual exclusion, progress and bounded waiting, as Peterson\'s algorithm shows for two processes.',
+          concepts: ['Read-modify-write races', 'Mutual exclusion, progress, bounded waiting', 'Peterson\'s two-process solution', 'Instruction reordering breaking Peterson'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 4-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What three requirements must a critical-section solution meet?', 'Mutual exclusion, progress and bounded waiting.'],
+            ['Why is count++ unsafe across threads?', 'It is a load, an add and a store; interleavings can lose updates.'],
+            ['Why can Peterson\'s algorithm fail on modern hardware?', 'CPUs and compilers may reorder loads and stores; it needs memory barriers.'],
           ],
-          prereqs: []
+          prereqs: ['Threads and multithreading models'],
         },
         {
-          title: 'Architecture topic 2 for Operating Systems',
-          description: 'A comprehensive exploration of architecture concepts in Operating Systems, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding architecture fundamentals part 2',
-            'Applying Operating Systems techniques in practice part 4-2',
-            'Advanced usage patterns and performance part 4-2'
-          ],
+          title: 'Hardware atomics: test-and-set and compare-and-swap',
+          description: 'Atomic instructions such as test-and-set, compare-and-swap and fetch-and-add, together with memory barriers, are the foundation every lock and lock-free structure is built on; disabling interrupts only works on a single CPU.',
+          concepts: ['Test-and-set lock', 'Compare-and-swap loops', 'Memory barriers and ordering', 'ABA problem in lock-free code'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 4-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why is disabling interrupts not a general locking method?', 'It only works on a single CPU and cannot safely be given to user programs.'],
+            ['What does compare-and-swap do?', 'Atomically writes a new value only if the location still holds the expected value, and reports whether it did.'],
+            ['What is the ABA problem?', 'A CAS succeeds because a value went from A to B and back to A, hiding the intervening change.'],
           ],
-          prereqs: ["Architecture topic 1 for Operating Systems"]
+          prereqs: ['Race conditions and the critical-section problem'],
         },
         {
-          title: 'Architecture topic 3 for Operating Systems',
-          description: 'A comprehensive exploration of architecture concepts in Operating Systems, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding architecture fundamentals part 3',
-            'Applying Operating Systems techniques in practice part 4-3',
-            'Advanced usage patterns and performance part 4-3'
-          ],
+          title: 'Mutexes, spinlocks and futexes',
+          description: 'A mutex puts contending threads to sleep, a spinlock busy-waits and suits very short critical sections on multicore CPUs, and Linux futexes keep the uncontended path entirely in user space, entering the kernel only to sleep or wake.',
+          concepts: ['Blocking mutex with ownership', 'Spinlocks and busy waiting', 'Futex fast path in user space', 'Reader-writer locks'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 4-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['When is a spinlock better than a mutex?', 'When the lock is held very briefly on a multicore system, so spinning is cheaper than sleeping and waking.'],
+            ['What makes a futex fast?', 'The uncontended case is a single user-space atomic operation; syscalls happen only under contention.'],
+            ['Should a thread unlock a mutex that another thread locked?', 'No, a mutex has an owner and only the locking thread should unlock it.'],
           ],
-          prereqs: ["Architecture topic 2 for Operating Systems"]
+          prereqs: ['Hardware atomics: test-and-set and compare-and-swap'],
         },
         {
-          title: 'Architecture topic 4 for Operating Systems',
-          description: 'A comprehensive exploration of architecture concepts in Operating Systems, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding architecture fundamentals part 4',
-            'Applying Operating Systems techniques in practice part 4-4',
-            'Advanced usage patterns and performance part 4-4'
-          ],
+          title: 'Semaphores',
+          description: 'A semaphore is an integer with atomic wait (P) and signal (V) operations and a queue of sleepers; counting semaphores guard pools of resources, binary ones give mutual exclusion or ordering between threads.',
+          concepts: ['wait (P) and signal (V)', 'Counting and binary semaphores', 'Semaphores for ordering events', 'Blocking queue implementation'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 4-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What does a counting semaphore initialised to N model?', 'A pool of N identical resources.'],
+            ['S starts at 10; then 6 P and 4 V operations run. What is S?', '10 − 6 + 4 = 8.'],
+            ['How does a binary semaphore differ from a mutex?', 'A semaphore has no owner and any thread may signal it; a mutex is released by the thread that locked it.'],
           ],
-          prereqs: ["Architecture topic 3 for Operating Systems"]
+          prereqs: ['Mutexes, spinlocks and futexes'],
         },
         {
-          title: 'Architecture topic 5 for Operating Systems',
-          description: 'A comprehensive exploration of architecture concepts in Operating Systems, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding architecture fundamentals part 5',
-            'Applying Operating Systems techniques in practice part 4-5',
-            'Advanced usage patterns and performance part 4-5'
-          ],
+          title: 'Monitors and condition variables',
+          description: 'Monitors bundle shared data with implicit mutual exclusion and condition variables; because of Mesa semantics and spurious wakeups, waiting must always re-check its condition in a loop, as with pthread_cond_wait and Java wait/notify.',
+          concepts: ['Monitor structure', 'Condition variable wait and signal', 'Mesa versus Hoare semantics', 'Waiting in a while loop'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 4-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why wrap condition-variable waits in a while loop?', 'Under Mesa semantics and spurious wakeups the condition may no longer hold when the thread runs.'],
+            ['What does pthread_cond_wait do with the mutex?', 'Releases it atomically while waiting and reacquires it before returning.'],
+            ['Give a language-level monitor.', 'Java synchronized methods with wait/notify.'],
           ],
-          prereqs: ["Architecture topic 4 for Operating Systems"]
-        }]
+          prereqs: ['Semaphores'],
+        },
+        {
+          title: 'Classic synchronisation problems',
+          description: 'The bounded-buffer, readers-writers and dining-philosophers problems are the standard tests of semaphore and monitor reasoning, each exposing a failure mode: lost wake-ups, writer starvation or deadlock.',
+          concepts: ['Bounded-buffer producer-consumer', 'Readers-writers and writer starvation', 'Dining philosophers deadlock', 'Sleeping barber problem'],
+          quiz: [
+            ['What are the initial semaphore values in the bounded-buffer solution?', 'mutex = 1, empty = N, full = 0.'],
+            ['Why does the naive dining-philosophers solution deadlock?', 'Each philosopher holds the left fork and waits for the right, forming a cycle.'],
+            ['What is the risk of the first readers-writers solution?', 'Writers can starve while readers keep arriving.'],
+          ],
+          prereqs: ['Semaphores', 'Monitors and condition variables'],
+        },
+      ],
     },
-
     {
-      title: 'Real-World Concepts in Operating Systems',
-      description: 'Master the core real-world ideas and workflows used by professionals.',
+      title: 'Deadlocks',
+      description: 'When processes wait on each other forever, and the three strategies for dealing with it.',
       topics: [
         {
-          title: 'Real-World topic 1 for Operating Systems',
-          description: 'A comprehensive exploration of real-world concepts in Operating Systems, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding real-world fundamentals part 1',
-            'Applying Operating Systems techniques in practice part 5-1',
-            'Advanced usage patterns and performance part 5-1'
-          ],
+          title: 'Deadlock conditions and resource-allocation graphs',
+          description: 'Deadlock needs mutual exclusion, hold and wait, no preemption and circular wait at once; a resource-allocation graph makes the wait relationships visible, and a cycle means deadlock when every resource has one instance.',
+          concepts: ['Four Coffman conditions', 'Drawing resource-allocation graphs', 'Cycles with single and multiple instances', 'Minimum resources to avoid deadlock'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 5-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What are the four necessary conditions for deadlock?', 'Mutual exclusion, hold and wait, no preemption and circular wait.'],
+            ['Does a cycle in a resource-allocation graph always mean deadlock?', 'Only if each resource has a single instance; with multiple instances a cycle is necessary but not sufficient.'],
+            ['n processes each need k instances of one resource. How many instances guarantee no deadlock?', 'n(k − 1) + 1.'],
           ],
-          prereqs: []
+          prereqs: ['Classic synchronisation problems'],
         },
         {
-          title: 'Real-World topic 2 for Operating Systems',
-          description: 'A comprehensive exploration of real-world concepts in Operating Systems, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding real-world fundamentals part 2',
-            'Applying Operating Systems techniques in practice part 5-2',
-            'Advanced usage patterns and performance part 5-2'
-          ],
+          title: 'Deadlock prevention',
+          description: 'Prevention breaks one of the four conditions by design; a global lock order that rules out circular wait is the technique real code uses, while requesting everything up front or preempting resources costs utilisation.',
+          concepts: ['Breaking hold and wait', 'Preempting held resources', 'Global lock ordering', 'Runtime lock validators like lockdep'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 5-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the most practical prevention technique in real code?', 'A global order for acquiring locks, which rules out circular wait.'],
+            ['What is the downside of requesting all resources up front?', 'Low resource utilisation and possible starvation.'],
+            ['Which Linux tool checks lock ordering at runtime?', 'lockdep.'],
           ],
-          prereqs: ["Real-World topic 1 for Operating Systems"]
+          prereqs: ['Deadlock conditions and resource-allocation graphs'],
         },
         {
-          title: 'Real-World topic 3 for Operating Systems',
-          description: 'A comprehensive exploration of real-world concepts in Operating Systems, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding real-world fundamentals part 3',
-            'Applying Operating Systems techniques in practice part 5-3',
-            'Advanced usage patterns and performance part 5-3'
-          ],
+          title: 'Deadlock avoidance and the Banker\'s algorithm',
+          description: 'Avoidance grants a request only if the system stays in a safe state; the Banker\'s algorithm checks this with Available, Max, Allocation and Need matrices, and is a GATE and interview staple even though general-purpose OSes do not use it.',
+          concepts: ['Safe and unsafe states', 'Need = Max − Allocation', 'Safety algorithm walk-through', 'Resource-request algorithm'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 5-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How is the Need matrix computed?', 'Need = Max − Allocation.'],
+            ['Is an unsafe state a deadlock?', 'Not necessarily; it means deadlock is possible, while a safe state guarantees it can be avoided.'],
+            ['Why do general-purpose OSes not use the Banker\'s algorithm?', 'It needs maximum demands in advance and a fixed set of processes, and costs O(m·n²) per check.'],
           ],
-          prereqs: ["Real-World topic 2 for Operating Systems"]
+          prereqs: ['Deadlock conditions and resource-allocation graphs'],
         },
         {
-          title: 'Real-World topic 4 for Operating Systems',
-          description: 'A comprehensive exploration of real-world concepts in Operating Systems, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding real-world fundamentals part 4',
-            'Applying Operating Systems techniques in practice part 5-4',
-            'Advanced usage patterns and performance part 5-4'
-          ],
+          title: 'Deadlock detection and recovery',
+          description: 'Systems that allow deadlock detect it with a wait-for graph or a Banker-like algorithm and recover by aborting or preempting victims; databases do this routinely, while Linux and Windows ignore deadlocks among user locks.',
+          concepts: ['Wait-for graph cycle detection', 'Multi-instance detection algorithm', 'Victim selection and rollback', 'The ostrich approach'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 5-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How is deadlock detected when each resource has one instance?', 'By finding a cycle in the wait-for graph.'],
+            ['What is the ostrich approach?', 'Ignoring deadlocks because they are rare and handling them is costly, as general-purpose OSes do for user locks.'],
+            ['How does PostgreSQL resolve a deadlock?', 'After deadlock_timeout it runs detection and aborts one of the transactions with an error.'],
           ],
-          prereqs: ["Real-World topic 3 for Operating Systems"]
+          prereqs: ['Deadlock avoidance and the Banker\'s algorithm'],
+        },
+      ],
+    },
+    {
+      title: 'Memory Management',
+      description: 'Address translation, allocation and the page-table structures behind every memory access.',
+      topics: [
+        {
+          title: 'Logical and physical addresses and the MMU',
+          description: 'Programs use logical addresses that the MMU translates to physical ones on every access; binding at run time with base and limit registers gives relocation and protection, the starting point for paging.',
+          concepts: ['Compile, load and run-time binding', 'MMU address translation', 'Base and limit registers', 'Dynamic linking and shared libraries'],
+          quiz: [
+            ['Who translates logical addresses to physical ones?', 'The MMU, in hardware, on every memory access.'],
+            ['What do base and limit registers provide?', 'Relocation (add the base) and protection (check against the limit).'],
+            ['When must address binding happen at run time?', 'When a process can be moved in memory while it runs.'],
+          ],
+          prereqs: ['Processes, the PCB and process states'],
         },
         {
-          title: 'Real-World topic 5 for Operating Systems',
-          description: 'A comprehensive exploration of real-world concepts in Operating Systems, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding real-world fundamentals part 5',
-            'Applying Operating Systems techniques in practice part 5-5',
-            'Advanced usage patterns and performance part 5-5'
-          ],
+          title: 'Contiguous allocation and fragmentation',
+          description: 'Placing each process in one contiguous region with first-fit, best-fit or worst-fit leaves holes between allocations; the difference between internal and external fragmentation is a standard interview question.',
+          concepts: ['First, best and worst fit', 'Internal versus external fragmentation', 'Compaction and its cost', 'Buddy and slab allocators'],
           quiz: [
-            ['What is the primary purpose of this concept in Operating Systems part 5-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the difference between internal and external fragmentation?', 'Internal is unused space inside an allocated block; external is free memory split into holes too small to use.'],
+            ['Which placement strategy is generally fastest?', 'First fit.'],
+            ['How can external fragmentation be removed?', 'Compaction (if relocation is dynamic) or non-contiguous allocation such as paging.'],
           ],
-          prereqs: ["Real-World topic 4 for Operating Systems"]
-        }]
-    }
-  ]
+          prereqs: ['Logical and physical addresses and the MMU'],
+        },
+        {
+          title: 'Paging and page tables',
+          description: 'Paging splits logical memory into fixed-size pages mapped to physical frames through a per-process page table, removing external fragmentation; address-bit splitting and page-table size are the classic numericals.',
+          concepts: ['Pages, frames and offsets', 'Page-table entry bits', 'Page-table size calculations', 'Huge pages'],
+          quiz: [
+            ['With 32-bit addresses and 4 KB pages, how many offset bits are there?', '12; the remaining 20 bits are the page number.'],
+            ['What is the single-level page-table size in that case with 4-byte entries?', '2^20 × 4 bytes = 4 MB per process.'],
+            ['What fragmentation does paging still have?', 'Internal fragmentation in the last page of a process.'],
+          ],
+          prereqs: ['Contiguous allocation and fragmentation'],
+        },
+        {
+          title: 'Translation lookaside buffer',
+          description: 'A TLB caches recent page-table entries so most translations skip the page-table walk; the hit ratio drives effective access time, and huge pages raise TLB reach for large working sets.',
+          concepts: ['TLB hits and misses', 'Effective access time formula', 'TLB reach', 'TLB shootdowns on multicore'],
+          quiz: [
+            ['What is the EAT with TLB hit ratio h, TLB time t and memory time m (single-level table)?', 'h(t + m) + (1 − h)(t + 2m).'],
+            ['Compute it for h = 0.8, t = 20 ns, m = 100 ns.', '0.8 × 120 + 0.2 × 220 = 140 ns.'],
+            ['How do huge pages help the TLB?', 'Each entry covers more memory, increasing TLB reach and cutting misses.'],
+          ],
+          prereqs: ['Paging and page tables'],
+        },
+        {
+          title: 'Multi-level and inverted page tables',
+          description: 'Flat page tables are too large for big address spaces, so hardware walks hierarchical tables (four levels on x86-64 for 48-bit addresses) that are only allocated where memory is used; inverted and hashed tables index by frame instead.',
+          concepts: ['Two-level paging for 32-bit', 'x86-64 four-level page walk', 'Hashed page tables', 'Inverted page tables'],
+          quiz: [
+            ['Why use multi-level page tables?', 'Only the parts covering used regions need to exist, saving memory for sparse address spaces.'],
+            ['How does x86-64 split a 48-bit virtual address?', 'Four 9-bit indexes (PML4, PDPT, PD, PT) and a 12-bit offset.'],
+            ['What is the main drawback of an inverted page table?', 'Lookups need a hash or search, and sharing pages between processes is awkward.'],
+          ],
+          prereqs: ['Translation lookaside buffer'],
+        },
+        {
+          title: 'Segmentation',
+          description: 'Segmentation divides memory into variable-sized logical units such as code, data and stack, each with a base and limit; it matches the programmer\'s view but brings back external fragmentation, so modern x86-64 keeps it mostly flat.',
+          concepts: ['Segment table base and limit', 'Segmentation faults from limit checks', 'Segmentation with paging', 'FS and GS for thread-local data'],
+          quiz: [
+            ['What does segmentation suffer from that paging avoids?', 'External fragmentation, because segments vary in size.'],
+            ['What happens if an offset exceeds the segment limit?', 'The hardware traps to the OS, which reports a segmentation fault.'],
+            ['What are the FS and GS registers still used for on x86-64 Linux?', 'Thread-local storage in user space (FS) and per-CPU data in the kernel (GS).'],
+          ],
+          prereqs: ['Paging and page tables'],
+        },
+      ],
+    },
+    {
+      title: 'Virtual Memory',
+      description: 'Running programs larger than RAM: demand paging, replacement policies, thrashing and Linux memory behaviour.',
+      topics: [
+        {
+          title: 'Demand paging and page-fault handling',
+          description: 'Pages are loaded only when first touched; an access to a non-resident page traps to the kernel, which finds a frame, reads the page, updates the page table and restarts the instruction, and the fault rate dominates effective access time.',
+          concepts: ['Valid-invalid bit and lazy loading', 'Steps in servicing a page fault', 'Minor versus major faults', 'Effective access time with faults'],
+          quiz: [
+            ['What is the difference between a minor and a major page fault?', 'A minor fault is resolved without disk I/O; a major fault must read the page from disk.'],
+            ['What is the effective access time with page-fault rate p?', '(1 − p) × memory access time + p × page-fault service time.'],
+            ['What happens to the faulting instruction after the fault is serviced?', 'It is restarted.'],
+          ],
+          prereqs: ['Multi-level and inverted page tables'],
+        },
+        {
+          title: 'Page-replacement algorithms: FIFO, optimal and LRU',
+          description: 'When memory is full a victim page must go; FIFO is simple but shows Belady\'s anomaly, Optimal evicts the page used furthest in the future and serves as a benchmark, and LRU approximates it from the past.',
+          concepts: ['FIFO replacement', 'Belady\'s anomaly', 'Optimal replacement as a benchmark', 'LRU and stack algorithms'],
+          quiz: [
+            ['What is Belady\'s anomaly?', 'Adding frames increases page faults; it can happen with FIFO.'],
+            ['Which algorithms never show Belady\'s anomaly?', 'Stack algorithms such as LRU and Optimal.'],
+            ['Why can Optimal not be implemented?', 'It needs future references; it is used as a lower bound to compare others.'],
+          ],
+          prereqs: ['Demand paging and page-fault handling'],
+        },
+        {
+          title: 'Clock algorithm and LRU approximations',
+          description: 'Exact LRU is too expensive per access, so kernels use the hardware reference bit: second-chance (clock), enhanced second chance with the dirty bit, and in Linux active/inactive lists and the multi-generational LRU added in 6.1.',
+          concepts: ['Reference bit from hardware', 'Second-chance clock hand', 'Enhanced second chance classes', 'Linux active and inactive lists'],
+          quiz: [
+            ['Why approximate LRU instead of implementing it exactly?', 'Exact LRU must update a timestamp or stack on every memory access, which is too costly.'],
+            ['What does the clock algorithm do with a page whose reference bit is 1?', 'Clears the bit and moves on, giving the page a second chance.'],
+            ['Which class does enhanced second chance evict first?', '(0, 0): not recently used and not dirty.'],
+          ],
+          prereqs: ['Page-replacement algorithms: FIFO, optimal and LRU'],
+        },
+        {
+          title: 'Thrashing and the working-set model',
+          description: 'When processes cannot keep their working sets resident they fault constantly and CPU utilisation collapses; the working-set model and page-fault-frequency control allocate frames by locality to prevent it.',
+          concepts: ['Locality of reference', 'Thrashing symptoms and cause', 'Working-set window', 'Page-fault frequency control'],
+          quiz: [
+            ['What is thrashing?', 'The system spends more time paging than executing because processes lack frames for their working sets.'],
+            ['How does the working-set model prevent it?', 'A process runs only if its working set fits; others are suspended when total demand exceeds memory.'],
+            ['What does page-fault-frequency control do?', 'Gives a process more frames if its fault rate is above an upper bound and takes frames away below a lower bound.'],
+          ],
+          prereqs: ['Clock algorithm and LRU approximations'],
+        },
+        {
+          title: 'Copy-on-write and memory-mapped files',
+          description: 'fork shares the parent\'s pages read-only and copies a page only when either side writes it, which makes fork plus exec cheap; mmap maps files or anonymous memory into the address space, served by the same paging machinery.',
+          concepts: ['Copy-on-write after fork', 'File-backed and anonymous mappings', 'MAP_SHARED versus MAP_PRIVATE', 'Shared libraries as mapped files'],
+          quiz: [
+            ['Why is fork followed by exec cheap?', 'Copy-on-write shares pages, so almost nothing is copied before exec replaces the image.'],
+            ['How do MAP_SHARED and MAP_PRIVATE differ?', 'Shared writes reach the file and other mappers; private writes create copy-on-write pages seen only by that process.'],
+          ],
+          prereqs: ['Demand paging and page-fault handling', 'Process creation with fork, exec and wait'],
+        },
+        {
+          title: 'Swap, overcommit and the OOM killer',
+          description: 'Linux hands out virtual memory optimistically and backs it with RAM on first touch; when RAM and swap run out the OOM killer picks a victim by oom_score, which explains processes dying long after malloc succeeded.',
+          concepts: ['Overcommit modes', 'Swap and swappiness', 'OOM killer and oom_score_adj', 'Memory limits in cgroups'],
+          quiz: [
+            ['Why can malloc succeed but the process be killed later?', 'Linux overcommits; pages are allocated on first touch, and if none remain the OOM killer runs.'],
+            ['How do you protect a process from the OOM killer?', 'Set its oom_score_adj to -1000.'],
+            ['What does vm.swappiness control?', 'How readily the kernel swaps anonymous memory rather than reclaiming page cache.'],
+          ],
+          prereqs: ['Thrashing and the working-set model'],
+        },
+      ],
+    },
+    {
+      title: 'File Systems and Storage',
+      description: 'How files map to blocks, how disks are scheduled, and how file systems survive crashes.',
+      topics: [
+        {
+          title: 'Files, directories and inodes',
+          description: 'A Unix file is an inode holding metadata and block pointers, while directories map names to inode numbers; that split explains hard links, symbolic links and why deleted files keep using space while open.',
+          concepts: ['Inode metadata', 'Directories as name-to-inode maps', 'Hard links versus symbolic links', 'Link counts and open file handles'],
+          quiz: [
+            ['Where is a file\'s name stored?', 'In the directory entry, not in the inode.'],
+            ['How does a hard link differ from a symbolic link?', 'A hard link is another name for the same inode; a symlink is a separate file holding a path that can dangle or cross file systems.'],
+            ['When is a deleted file\'s space reclaimed?', 'When its link count is zero and no process still has it open.'],
+          ],
+          prereqs: ['User mode, kernel mode and system calls'],
+        },
+        {
+          title: 'File allocation and free-space management',
+          description: 'Contiguous, linked (FAT) and indexed allocation trade sequential speed, random access and fragmentation; ext2/3 inodes use direct and indirect blocks, ext4 uses extents, and free space is tracked with bitmaps or lists.',
+          concepts: ['Contiguous and linked allocation', 'File allocation table', 'Direct and indirect block pointers', 'Extents and free-space bitmaps'],
+          quiz: [
+            ['How does FAT store a file\'s chain of clusters?', 'In a table with one entry per cluster pointing to the next cluster.'],
+            ['With 4 KB blocks and 4-byte pointers, how many pointers fit in an indirect block?', '1024.'],
+            ['What does ext4 use instead of indirect blocks?', 'Extents: (start block, length) runs kept in a tree.'],
+          ],
+          prereqs: ['Files, directories and inodes'],
+        },
+        {
+          title: 'Disk structure and disk scheduling',
+          description: 'Hard-disk access time is seek plus rotational latency plus transfer, so FCFS, SSTF, SCAN, C-SCAN and LOOK reorder requests to cut head movement; SSDs have no seek, so Linux often uses none or mq-deadline for NVMe.',
+          concepts: ['Seek, rotation and transfer time', 'FCFS and SSTF', 'SCAN, C-SCAN and LOOK', 'I/O schedulers for SSDs'],
+          quiz: [
+            ['Which disk-scheduling algorithm can starve requests?', 'SSTF.'],
+            ['How does C-SCAN differ from SCAN?', 'C-SCAN services requests in one direction only and jumps back, giving more uniform waiting times.'],
+            ['What is the average rotational latency of a 7200 RPM disk?', 'Half a rotation: about 4.17 ms.'],
+          ],
+          prereqs: ['File allocation and free-space management'],
+        },
+        {
+          title: 'Journaling and crash consistency',
+          description: 'One file update touches bitmaps, inodes and data blocks, and a crash between writes corrupts the file system; journaling logs the intended changes first so recovery replays a small log instead of running a full fsck, and copy-on-write file systems avoid in-place updates.',
+          concepts: ['Torn multi-block updates', 'fsck versus log replay', 'ext4 journaling modes', 'Copy-on-write file systems'],
+          quiz: [
+            ['What is ext4\'s default journaling mode?', 'data=ordered: metadata is journaled and data blocks are written before the metadata commits.'],
+            ['Why journal rather than rely on fsck?', 'Recovery replays a small log instead of scanning the whole disk.'],
+            ['How do btrfs and ZFS stay consistent?', 'Copy-on-write: they never overwrite live blocks and switch to the new tree atomically.'],
+          ],
+          prereqs: ['File allocation and free-space management'],
+        },
+        {
+          title: 'VFS, page cache and fsync',
+          description: 'The virtual file system gives every file system one interface of superblocks, inodes, dentries and file objects; writes land in the page cache and reach disk later, so durability needs fsync, which is why databases call it on commit.',
+          concepts: ['VFS objects and dentry cache', 'File descriptors and open file descriptions', 'Page cache and writeback', 'fsync, fdatasync and O_DIRECT'],
+          quiz: [
+            ['Does write() return only after data is on disk?', 'No, it normally copies into the page cache; fsync() is needed for durability.'],
+            ['What does the dentry cache speed up?', 'Path-name lookup.'],
+            ['What do parent and child share for a file opened before fork?', 'The open file description, including the file offset.'],
+          ],
+          prereqs: ['Journaling and crash consistency'],
+        },
+        {
+          title: 'RAID levels',
+          description: 'RAID combines disks for speed or redundancy: RAID 0 stripes, RAID 1 mirrors, RAID 5 and 6 add distributed parity that survives one or two failures, and RAID 10 stripes mirrors; none of them replaces backups.',
+          concepts: ['Striping and mirroring', 'Distributed parity in RAID 5 and 6', 'RAID 10 trade-offs', 'Rebuild time and write penalty'],
+          quiz: [
+            ['What is the usable capacity of RAID 5 with four 2 TB disks?', '6 TB.'],
+            ['How many disk failures can RAID 6 survive?', 'Two.'],
+            ['Why is RAID not a backup?', 'Deletions, corruption and ransomware are written to every copy too.'],
+          ],
+          prereqs: ['Disk structure and disk scheduling'],
+        },
+      ],
+    },
+    {
+      title: 'I/O, Virtualisation and Containers',
+      description: 'How the kernel talks to devices, how applications wait on I/O, and how machines are virtualised or isolated.',
+      topics: [
+        {
+          title: 'I/O techniques: polling, interrupts and DMA',
+          description: 'Programmed I/O polls the device, interrupt-driven I/O lets the CPU do other work, and DMA moves whole blocks to memory and interrupts once at the end; drivers expose devices as block or character devices.',
+          concepts: ['Programmed I/O and polling', 'Interrupt-driven I/O', 'Direct memory access', 'Block and character devices'],
+          quiz: [
+            ['What does DMA save the CPU from?', 'Copying data word by word; the CPU is interrupted only when the whole transfer ends.'],
+            ['When is polling better than interrupts?', 'For very fast or busy devices, where interrupt overhead dominates, as in Linux NAPI networking.'],
+            ['How do block and character devices differ?', 'Block devices are accessed in fixed-size blocks with random access (disks); character devices are byte streams (terminals, serial ports).'],
+          ],
+          prereqs: ['Interrupts, traps and exceptions'],
+        },
+        {
+          title: 'I/O models: blocking, non-blocking, epoll and io_uring',
+          description: 'Servers wait on thousands of sockets with non-blocking descriptors and readiness APIs such as select, poll and epoll, or with completion-based io_uring; this is how nginx, Redis and Node.js handle many connections on few threads.',
+          concepts: ['Blocking and non-blocking descriptors', 'select and poll scanning costs', 'epoll level and edge triggering', 'io_uring submission and completion rings'],
+          quiz: [
+            ['Why does epoll scale better than select?', 'select and poll pass and scan the whole set on every call; epoll keeps the interest list in the kernel and returns only ready descriptors.'],
+            ['What must you do with an edge-triggered descriptor?', 'Read or write until EAGAIN, because you are notified only on state changes.'],
+            ['How does io_uring avoid a syscall per operation?', 'Through submission and completion ring buffers shared between user space and the kernel.'],
+          ],
+          prereqs: ['I/O techniques: polling, interrupts and DMA'],
+        },
+        {
+          title: 'Virtual machines and hypervisors',
+          description: 'A hypervisor runs guest kernels by trapping privileged operations; Type 1 runs on the hardware (ESXi, Xen, Hyper-V, KVM) and Type 2 on a host OS, with VT-x/AMD-V, nested paging and virtio closing most of the performance gap.',
+          concepts: ['Type 1 and Type 2 hypervisors', 'Trap-and-emulate and hardware assist', 'Nested paging with EPT and NPT', 'Paravirtualised virtio devices'],
+          quiz: [
+            ['How does a Type 1 hypervisor differ from a Type 2?', 'Type 1 runs directly on the hardware; Type 2 runs as an application on a host OS.'],
+            ['What do EPT and NPT accelerate?', 'Guest-virtual to host-physical address translation in hardware, replacing shadow page tables.'],
+            ['What is virtio?', 'A paravirtualised device interface that the guest knows is virtual, faster than emulating real hardware.'],
+          ],
+          prereqs: ['Multi-level and inverted page tables', 'User mode, kernel mode and system calls'],
+        },
+        {
+          title: 'Containers: namespaces and cgroups',
+          description: 'A container is an ordinary process tree isolated by namespaces and limited by cgroups while sharing the host kernel, which makes it lighter than a VM but weaker as an isolation boundary; image building lives in track-docker.',
+          concepts: ['PID, network and mount namespaces', 'cgroups v2 resource limits', 'Shared kernel versus VM isolation', 'Union file systems for images'],
+          quiz: [
+            ['What controls what a container can see?', 'Namespaces: PID, network, mount, UTS, IPC and user.'],
+            ['What controls what it can use?', 'cgroups: CPU, memory, I/O and process-count limits.'],
+            ['Why can a Linux container not run a different kernel?', 'Containers share the host kernel; only a VM brings its own.'],
+          ],
+          prereqs: ['Virtual machines and hypervisors', 'Swap, overcommit and the OOM killer'],
+        },
+      ],
+    },
+    {
+      title: 'OS Interview Questions',
+      description: 'The questions asked in almost every campus and product-company round, with the numericals to practise by hand.',
+      style: 'reading',
+      topics: [
+        {
+          title: 'Process vs thread and context switching costs',
+          description: 'Contrast processes and threads on isolation, sharing, creation and switch cost, and explain why Chrome isolates sites in processes, why a segfault in one thread kills the process, and how to measure context switches.',
+          concepts: ['Process and thread comparison', 'Isolation in multi-process designs', 'Crash blast radius of threads', 'Measuring switches with vmstat'],
+          quiz: [
+            ['Why does Chrome run sites in separate renderer processes?', 'Isolation: a crashed or compromised renderer cannot take down or read the memory of other sites.'],
+            ['What happens to other threads when one thread segfaults?', 'The whole process is killed, taking every thread with it.'],
+            ['Which tools show context switches?', 'vmstat (cs column) or pidstat -w.'],
+          ],
+          prereqs: ['Context switching and its costs', 'Threads and multithreading models'],
+        },
+        {
+          title: 'Deadlock: conditions, prevention, avoidance with Banker\'s algorithm',
+          description: 'Answer deadlock questions end to end: state the four conditions, show which one each prevention technique breaks, run a Banker\'s safety check on a small matrix, and distinguish deadlock from livelock and starvation.',
+          concepts: ['Explaining the four conditions', 'Banker\'s safe sequence by hand', 'Deadlock, livelock and starvation', 'Fixing a two-lock deadlock'],
+          quiz: [
+            ['How does starvation differ from deadlock?', 'In deadlock a set of processes wait on each other forever; in starvation one process waits indefinitely while others progress.'],
+            ['What is livelock?', 'Processes keep changing state in response to each other without making progress.'],
+            ['Thread 1 locks A then B; thread 2 locks B then A. How do you fix it?', 'Make both acquire the locks in the same order.'],
+          ],
+          prereqs: ['Deadlock detection and recovery'],
+        },
+        {
+          title: 'Mutex vs semaphore vs spinlock, and priority inversion',
+          description: 'Explain ownership, blocking and signalling differences between the three primitives, pick one for a given scenario, and describe priority inversion with the Mars Pathfinder case and its fix by priority inheritance.',
+          concepts: ['Ownership and signalling differences', 'Choosing a primitive for a scenario', 'Priority inversion', 'Priority inheritance and ceiling protocols'],
+          quiz: [
+            ['What is priority inversion?', 'A high-priority task waits for a lock held by a low-priority task, which is preempted by a medium-priority task.'],
+            ['What does priority inheritance do?', 'Temporarily raises the lock holder to the priority of the highest-priority waiter.'],
+            ['How was the Mars Pathfinder resets problem fixed?', 'Engineers enabled priority inheritance on the VxWorks mutex involved, by an uploaded patch.'],
+          ],
+          prereqs: ['Semaphores', 'Mutexes, spinlocks and futexes'],
+        },
+        {
+          title: 'Scheduling numericals: Gantt charts and waiting times',
+          description: 'Practise FCFS, SJF, SRTF, priority and round-robin problems by drawing Gantt charts and computing completion, turnaround, waiting and response times, including arrival times, ties and context-switch overhead.',
+          concepts: ['Drawing Gantt charts', 'Computing average waiting time', 'Arrival times and tie-breaking', 'Context-switch overhead in schedules'],
+          quiz: [
+            ['P1 = 24, P2 = 3, P3 = 3 ms arrive at 0 in that order. Average waiting time under FCFS?', '(0 + 24 + 27) / 3 = 17 ms.'],
+            ['Same processes under SJF?', 'Order P2, P3, P1: (0 + 3 + 6) / 3 = 3 ms.'],
+            ['Same processes under round robin with q = 4?', 'P1 waits 6, P2 waits 4, P3 waits 7: average 17/3 ≈ 5.67 ms.'],
+          ],
+          prereqs: ['Priority and round-robin scheduling'],
+        },
+        {
+          title: 'Paging and page-replacement numericals',
+          description: 'Practise splitting addresses into page number and offset, sizing page tables, computing effective access time with a TLB, and tracing FIFO, LRU and Optimal over reference strings to count faults.',
+          concepts: ['Splitting address bits', 'Sizing page tables per process', 'Tracing reference strings', 'Effective access time problems'],
+          quiz: [
+            ['LRU with 3 frames on 7, 0, 1, 2, 0, 3, 0, 4: how many faults?', '6.'],
+            ['A 32-bit address space with 8 KB pages has how many pages?', '2^32 / 2^13 = 2^19 = 524,288.'],
+            ['How many bits does a frame number need for 1 GB of RAM with 4 KB frames?', '18 bits (2^30 / 2^12 = 2^18 frames).'],
+          ],
+          prereqs: ['Page-replacement algorithms: FIFO, optimal and LRU', 'Translation lookaside buffer'],
+        },
+        {
+          title: 'fork() puzzles, zombies and orphans',
+          description: 'Predict output and process counts for code with several fork calls, explain why buffered stdio output can appear twice, and show how a server avoids accumulating zombies by reaping children.',
+          concepts: ['Counting processes from fork calls', 'Output ordering after fork', 'Duplicated stdio buffers', 'Reaping with SIGCHLD and WNOHANG'],
+          quiz: [
+            ['How many times does "hi" print after fork(); fork(); fork(); printf("hi\\n");?', '8.'],
+            ['Why can printf("x") before fork appear twice?', 'The unflushed stdio buffer is copied into the child, so both processes flush it.'],
+            ['How do you avoid zombies without blocking in wait()?', 'Handle SIGCHLD and call waitpid with WNOHANG in a loop, or set SIGCHLD to SIG_IGN.'],
+          ],
+          prereqs: ['Process creation with fork, exec and wait'],
+        },
+        {
+          title: 'What happens when you run a program',
+          description: 'Walk from typing ./app in a shell to the process exiting: fork and execve, ELF loading and the dynamic linker, lazy page faults bringing in code, scheduling, and exit with the parent reaping the status.',
+          concepts: ['Shell fork and execve sequence', 'ELF loading and the dynamic linker', 'Lazy loading through page faults', 'Exit status and cleanup'],
+          quiz: [
+            ['Which system call replaces the shell\'s child with the program?', 'execve.'],
+            ['What loads shared libraries before main runs?', 'The dynamic linker (ld-linux.so), named in the ELF PT_INTERP header.'],
+            ['Is the whole executable read into memory at exec?', 'No, it is mapped; pages are read on demand through page faults.'],
+          ],
+          prereqs: ['Copy-on-write and memory-mapped files'],
+        },
+      ],
+    },
+  ],
 })

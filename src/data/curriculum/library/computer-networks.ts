@@ -3,397 +3,610 @@ import { defineTrack } from '../define'
 export const computerNetworks = defineTrack({
   id: 'track-computer-networks',
   title: 'Computer Networks',
-  description: 'Comprehensive coverage of Computer Networks ranging from fundamental principles to advanced real-world applications and system design.',
+  description: 'Computer networks as tested in campus placements, product-company interviews and GATE: layered models, data link and MAC protocols, IP addressing and subnetting, routing, TCP and UDP, DNS and application protocols, network security, and practical troubleshooting, ending with the classic interview questions and numericals.',
   family: 'Computer Science',
   kind: 'domain',
-  icon: '📚',
-  tags: ['computer', 'networks'],
+  icon: '🌐',
+  tags: ['computer-networks', 'networking', 'tcp-ip', 'subnetting', 'routing', 'dns', 'gate', 'campus-placements'],
   languages: [],
   explainMode: 'cs',
-  code: { label: 'Computer Networks examples', id: 'cpp', fixed: true },
+  code: { label: 'pseudo-code, or short C-style snippets only where they help', id: 'cpp', fixed: true },
   supports: { practice: true },
   prerequisites: [],
   style: 'practice',
   categories: [
-    
     {
-      title: 'Foundational Concepts in Computer Networks',
-      description: 'Master the core foundational ideas and workflows used by professionals.',
+      title: 'Network Fundamentals',
+      description: 'The vocabulary, models and performance measures every later topic relies on.',
       topics: [
         {
-          title: 'Foundational topic 1 for Computer Networks',
-          description: 'A comprehensive exploration of foundational concepts in Computer Networks, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding foundational fundamentals part 1',
-            'Applying Computer Networks techniques in practice part 1-1',
-            'Advanced usage patterns and performance part 1-1'
-          ],
+          title: 'Network types and topologies',
+          description: 'Networks are classed by reach (PAN, LAN, MAN, WAN) and wired in bus, ring, star, mesh or tree topologies; each topology trades cabling cost against fault tolerance, and switched Ethernet today is a physical star.',
+          concepts: ['PAN, LAN, MAN and WAN', 'Bus, ring and star topologies', 'Full and partial mesh', 'Single points of failure'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 1-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How many links does a full mesh of n nodes need?', 'n(n − 1)/2.'],
+            ['What is the main weakness of a star topology?', 'The central device is a single point of failure.'],
+            ['Which physical topology does modern switched Ethernet use?', 'A star (or extended star) around switches.'],
           ],
-          prereqs: []
         },
         {
-          title: 'Foundational topic 2 for Computer Networks',
-          description: 'A comprehensive exploration of foundational concepts in Computer Networks, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding foundational fundamentals part 2',
-            'Applying Computer Networks techniques in practice part 1-2',
-            'Advanced usage patterns and performance part 1-2'
-          ],
+          title: 'Circuit switching and packet switching',
+          description: 'Circuit switching reserves a path and bandwidth for the whole call, as the old telephone network did; packet switching shares links statistically with store-and-forward, which suits bursty data but adds queuing delay and loss.',
+          concepts: ['Reserved circuits and their waste', 'Store-and-forward transmission', 'Statistical multiplexing', 'Datagrams versus virtual circuits'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 1-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why is packet switching more efficient for bursty traffic?', 'Statistical multiplexing lets idle capacity serve other flows instead of sitting reserved.'],
+            ['What is the store-and-forward delay for an L-bit packet over N links of rate R?', 'N·L/R, ignoring propagation and queuing.'],
+            ['Is IP a datagram or a virtual-circuit network?', 'Datagram: each packet is forwarded independently.'],
           ],
-          prereqs: ["Foundational topic 1 for Computer Networks"]
+          prereqs: ['Network types and topologies'],
         },
         {
-          title: 'Foundational topic 3 for Computer Networks',
-          description: 'A comprehensive exploration of foundational concepts in Computer Networks, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding foundational fundamentals part 3',
-            'Applying Computer Networks techniques in practice part 1-3',
-            'Advanced usage patterns and performance part 1-3'
-          ],
+          title: 'OSI and TCP/IP reference models',
+          description: 'The seven-layer OSI model and the four-layer TCP/IP model divide networking into layers that each add a header; knowing the layer, PDU name and protocols at each level is the base of nearly every networking interview.',
+          concepts: ['Seven OSI layers and their jobs', 'TCP/IP four-layer model', 'Encapsulation and PDU names', 'Layer independence and interfaces'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 1-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What are the PDUs at layers 2, 3 and 4?', 'Frame, packet, and segment (TCP) or datagram (UDP).'],
+            ['Which OSI layers does the TCP/IP application layer cover?', 'Application, presentation and session.'],
+            ['At which layer does a router operate?', 'Layer 3, the network layer.'],
           ],
-          prereqs: ["Foundational topic 2 for Computer Networks"]
+          prereqs: ['Circuit switching and packet switching'],
         },
         {
-          title: 'Foundational topic 4 for Computer Networks',
-          description: 'A comprehensive exploration of foundational concepts in Computer Networks, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding foundational fundamentals part 4',
-            'Applying Computer Networks techniques in practice part 1-4',
-            'Advanced usage patterns and performance part 1-4'
-          ],
+          title: 'Delay, bandwidth and throughput',
+          description: 'End-to-end delay is the sum of processing, queuing, transmission (L/R) and propagation (d/s) delays; throughput is capped by the bottleneck link, and the bandwidth-delay product sets how much data must be in flight to fill a path.',
+          concepts: ['Transmission versus propagation delay', 'Queuing and processing delay', 'Bottleneck throughput', 'Bandwidth-delay product'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 1-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the transmission delay of a 1,500-byte packet on a 100 Mbps link?', '12,000 bits / 10^8 bps = 120 µs.'],
+            ['What does propagation delay depend on?', 'Distance and signal speed in the medium, not packet size.'],
+            ['What does the bandwidth-delay product tell you?', 'How many bits can be in flight on the path, which is the window needed to keep it full.'],
           ],
-          prereqs: ["Foundational topic 3 for Computer Networks"]
+          prereqs: ['Circuit switching and packet switching'],
         },
         {
-          title: 'Foundational topic 5 for Computer Networks',
-          description: 'A comprehensive exploration of foundational concepts in Computer Networks, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding foundational fundamentals part 5',
-            'Applying Computer Networks techniques in practice part 1-5',
-            'Advanced usage patterns and performance part 1-5'
-          ],
+          title: 'Network devices and collision and broadcast domains',
+          description: 'Repeaters and hubs work at layer 1, bridges and switches at layer 2, routers at layer 3; each device either extends or splits collision and broadcast domains, which is a favourite way interviewers check layer understanding.',
+          concepts: ['Hubs and repeaters', 'Switches and bridges', 'Routers and layer-3 switches', 'Collision and broadcast domains'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 1-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Does a switch split broadcast domains?', 'No, only collision domains; routers or VLANs split broadcast domains.'],
+            ['How many collision domains does a 24-port switch create?', '24, one per port.'],
+            ['How does a hub differ from a switch?', 'A hub repeats every frame to all ports; a switch forwards to the port where the destination MAC was learned.'],
           ],
-          prereqs: ["Foundational topic 4 for Computer Networks"]
-        }]
+          prereqs: ['OSI and TCP/IP reference models'],
+        },
+      ],
     },
-
     {
-      title: 'Intermediate Concepts in Computer Networks',
-      description: 'Master the core intermediate ideas and workflows used by professionals.',
+      title: 'Physical and Data Link Layers',
+      description: 'Getting bits across a link, framing them, detecting errors and sharing the medium.',
       topics: [
         {
-          title: 'Intermediate topic 1 for Computer Networks',
-          description: 'A comprehensive exploration of intermediate concepts in Computer Networks, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding intermediate fundamentals part 1',
-            'Applying Computer Networks techniques in practice part 2-1',
-            'Advanced usage patterns and performance part 2-1'
-          ],
+          title: 'Physical layer: media, encoding and channel capacity',
+          description: 'Bits travel over twisted pair, fibre or radio using line codes such as NRZ and Manchester; Nyquist and Shannon bound the data rate of a channel, and the two formulas appear in most GATE papers.',
+          concepts: ['Guided and unguided media', 'NRZ and Manchester encoding', 'Nyquist rate for noiseless channels', 'Shannon capacity with noise'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 2-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the Shannon capacity formula?', 'C = B·log2(1 + S/N), with S/N as a ratio, not in dB.'],
+            ['What is the Nyquist rate for a noiseless channel with L levels?', '2B·log2(L) bits per second.'],
+            ['Why is Manchester encoding self-clocking?', 'Every bit has a mid-bit transition the receiver uses to stay synchronised.'],
           ],
-          prereqs: []
+          prereqs: ['Delay, bandwidth and throughput'],
         },
         {
-          title: 'Intermediate topic 2 for Computer Networks',
-          description: 'A comprehensive exploration of intermediate concepts in Computer Networks, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding intermediate fundamentals part 2',
-            'Applying Computer Networks techniques in practice part 2-2',
-            'Advanced usage patterns and performance part 2-2'
-          ],
+          title: 'Framing and error detection',
+          description: 'The data link layer marks frame boundaries with byte or bit stuffing and detects corruption with parity, checksums and CRC; Hamming codes go further and correct errors, with Hamming distance setting what is possible.',
+          concepts: ['Byte and bit stuffing', 'Parity and Internet checksum', 'CRC polynomial division', 'Hamming distance and correction'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 2-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['With minimum Hamming distance d, how many bit errors can be detected and corrected?', 'Detect d − 1; correct ⌊(d − 1)/2⌋.'],
+            ['Which errors does an r-bit CRC always detect?', 'All single-bit errors and all burst errors of length r or less.'],
+            ['In HDLC bit stuffing, when is a 0 inserted?', 'After every five consecutive 1s in the data.'],
           ],
-          prereqs: ["Intermediate topic 1 for Computer Networks"]
+          prereqs: ['Physical layer: media, encoding and channel capacity'],
         },
         {
-          title: 'Intermediate topic 3 for Computer Networks',
-          description: 'A comprehensive exploration of intermediate concepts in Computer Networks, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding intermediate fundamentals part 3',
-            'Applying Computer Networks techniques in practice part 2-3',
-            'Advanced usage patterns and performance part 2-3'
-          ],
+          title: 'Flow control: stop-and-wait, Go-Back-N and Selective Repeat',
+          description: 'Sliding-window ARQ protocols keep a link busy while recovering from loss; stop-and-wait wastes long links, Go-Back-N resends everything after a loss and Selective Repeat only the missing frames, with window limits set by sequence bits.',
+          concepts: ['Stop-and-wait efficiency', 'Go-Back-N with cumulative ACKs', 'Selective Repeat buffering', 'Window size and sequence bits'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 2-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is stop-and-wait efficiency?', '1 / (1 + 2a), where a = propagation delay / transmission delay.'],
+            ['What is the maximum sender window for Go-Back-N with m-bit sequence numbers?', '2^m − 1.'],
+            ['What is the maximum window for Selective Repeat?', '2^(m − 1).'],
           ],
-          prereqs: ["Intermediate topic 2 for Computer Networks"]
+          prereqs: ['Framing and error detection'],
         },
         {
-          title: 'Intermediate topic 4 for Computer Networks',
-          description: 'A comprehensive exploration of intermediate concepts in Computer Networks, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding intermediate fundamentals part 4',
-            'Applying Computer Networks techniques in practice part 2-4',
-            'Advanced usage patterns and performance part 2-4'
-          ],
+          title: 'Media access control: ALOHA, CSMA/CD and CSMA/CA',
+          description: 'Stations sharing a medium need rules to avoid or recover from collisions: ALOHA transmits freely, CSMA/CD in classic Ethernet listens and aborts on collision, and Wi-Fi uses CSMA/CA with backoff and optional RTS/CTS.',
+          concepts: ['Pure and slotted ALOHA', 'CSMA/CD and minimum frame size', 'Binary exponential backoff', 'CSMA/CA and hidden terminals'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 2-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What are the maximum throughputs of pure and slotted ALOHA?', 'About 18.4% (1/2e) and 36.8% (1/e).'],
+            ['Why does Wi-Fi use CSMA/CA rather than CSMA/CD?', 'A radio cannot reliably detect collisions while sending, and hidden terminals cannot hear each other.'],
+            ['What must hold for CSMA/CD to detect every collision?', 'Frame transmission time must be at least twice the maximum propagation delay.'],
           ],
-          prereqs: ["Intermediate topic 3 for Computer Networks"]
+          prereqs: ['Flow control: stop-and-wait, Go-Back-N and Selective Repeat'],
         },
         {
-          title: 'Intermediate topic 5 for Computer Networks',
-          description: 'A comprehensive exploration of intermediate concepts in Computer Networks, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding intermediate fundamentals part 5',
-            'Applying Computer Networks techniques in practice part 2-5',
-            'Advanced usage patterns and performance part 2-5'
-          ],
+          title: 'Ethernet switching, VLANs and spanning tree',
+          description: 'Switches learn MAC addresses from source fields, forward known destinations and flood unknown ones; 802.1Q VLANs split one switch into several broadcast domains, and Spanning Tree blocks redundant links to stop broadcast storms.',
+          concepts: ['Ethernet frame and MAC addresses', 'MAC learning and flooding', '802.1Q VLAN tagging', 'Spanning Tree Protocol'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 2-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What does a switch do with a frame for an unknown MAC address?', 'Floods it out of every port except the one it arrived on.'],
+            ['Why is Spanning Tree needed?', 'Redundant links form loops in which broadcasts circulate forever; STP blocks ports to make a loop-free tree.'],
+            ['How many bits is an 802.1Q VLAN ID?', '12 bits, giving 4094 usable VLANs.'],
           ],
-          prereqs: ["Intermediate topic 4 for Computer Networks"]
-        }]
+          prereqs: ['Media access control: ALOHA, CSMA/CD and CSMA/CA', 'Network devices and collision and broadcast domains'],
+        },
+        {
+          title: 'ARP and address resolution',
+          description: 'ARP maps an IPv4 address to a MAC address on the local link with a broadcast request and a unicast reply, cached for reuse; for remote destinations a host resolves its default gateway, which is also what ARP spoofing abuses.',
+          concepts: ['ARP request and reply', 'ARP cache and timeouts', 'Resolving the default gateway', 'Gratuitous ARP'],
+          quiz: [
+            ['Whose MAC does a host resolve to reach a server on another network?', 'Its default gateway\'s.'],
+            ['Is an ARP request broadcast or unicast?', 'Broadcast; the reply is normally unicast.'],
+            ['How do you view the neighbour (ARP) cache on Linux?', 'ip neigh (or the older arp -n).'],
+          ],
+          prereqs: ['Ethernet switching, VLANs and spanning tree'],
+        },
+      ],
     },
-
     {
-      title: 'Advanced Concepts in Computer Networks',
-      description: 'Master the core advanced ideas and workflows used by professionals.',
+      title: 'Network Layer and IP Addressing',
+      description: 'IPv4 and IPv6 addressing, subnetting, NAT and the protocols that configure and diagnose hosts.',
       topics: [
         {
-          title: 'Advanced topic 1 for Computer Networks',
-          description: 'A comprehensive exploration of advanced concepts in Computer Networks, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding advanced fundamentals part 1',
-            'Applying Computer Networks techniques in practice part 3-1',
-            'Advanced usage patterns and performance part 3-1'
-          ],
+          title: 'IPv4 addressing and address classes',
+          description: 'An IPv4 address is 32 bits split into network and host parts; the old class A to E scheme still shows up in interviews, along with special addresses such as loopback, network and broadcast and the 2^h − 2 usable-host rule.',
+          concepts: ['Dotted-decimal notation', 'Classes A to E ranges', 'Network, broadcast and loopback addresses', 'Usable hosts per network'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 3-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Which class is 172.16.5.4?', 'Class B (first octet 128–191).'],
+            ['How many usable hosts are in a /24?', '254: 256 minus the network and broadcast addresses.'],
+            ['What is 127.0.0.1?', 'The loopback address; traffic to it never leaves the host.'],
           ],
-          prereqs: []
+          prereqs: ['OSI and TCP/IP reference models'],
         },
         {
-          title: 'Advanced topic 2 for Computer Networks',
-          description: 'A comprehensive exploration of advanced concepts in Computer Networks, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding advanced fundamentals part 2',
-            'Applying Computer Networks techniques in practice part 3-2',
-            'Advanced usage patterns and performance part 3-2'
-          ],
+          title: 'Subnetting and CIDR',
+          description: 'CIDR replaces classes with a prefix length, letting a block be split into subnets of the right size (VLSM) or combined into a shorter prefix for aggregation; finding network, broadcast and host ranges quickly is a core skill.',
+          concepts: ['Prefix length and subnet mask', 'Block size method for subnets', 'Variable-length subnet masks', 'Route aggregation (supernetting)'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 3-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What are the network and broadcast addresses of 10.1.1.77/27?', 'Network 10.1.1.64, broadcast 10.1.1.95 (block size 32).'],
+            ['What is the longest prefix that holds 500 hosts?', '/23, which has 510 usable addresses.'],
+            ['What does CIDR aggregation do?', 'Combines contiguous prefixes into one shorter prefix, e.g. two adjacent /24s into a /23, to shrink routing tables.'],
           ],
-          prereqs: ["Advanced topic 1 for Computer Networks"]
+          prereqs: ['IPv4 addressing and address classes'],
         },
         {
-          title: 'Advanced topic 3 for Computer Networks',
-          description: 'A comprehensive exploration of advanced concepts in Computer Networks, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding advanced fundamentals part 3',
-            'Applying Computer Networks techniques in practice part 3-3',
-            'Advanced usage patterns and performance part 3-3'
-          ],
+          title: 'Private addressing and NAT',
+          description: 'RFC 1918 private ranges are reused inside every home and office, and NAT with port translation lets many hosts share one public address; it saved IPv4 but breaks end-to-end reachability, which is why inbound connections need port forwarding.',
+          concepts: ['RFC 1918 private ranges', 'Port address translation table', 'Port forwarding for inbound traffic', 'Carrier-grade NAT'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 3-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What are the three RFC 1918 ranges?', '10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16.'],
+            ['How does PAT let many hosts share one public IP?', 'It rewrites source ports and keeps a table mapping each public port to a private address and port.'],
+            ['Why can an outside client not reach a host behind NAT by default?', 'No translation entry exists until the inside host starts a connection; port forwarding is needed.'],
           ],
-          prereqs: ["Advanced topic 2 for Computer Networks"]
+          prereqs: ['Subnetting and CIDR'],
         },
         {
-          title: 'Advanced topic 4 for Computer Networks',
-          description: 'A comprehensive exploration of advanced concepts in Computer Networks, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding advanced fundamentals part 4',
-            'Applying Computer Networks techniques in practice part 3-4',
-            'Advanced usage patterns and performance part 3-4'
-          ],
+          title: 'DHCP',
+          description: 'DHCP configures a host that joins a network with an address lease, mask, gateway and DNS servers through the Discover, Offer, Request, Acknowledge exchange, and relay agents let one server cover many subnets.',
+          concepts: ['DORA message exchange', 'Leases and renewal', 'DHCP relay agents', 'Options: gateway, DNS, mask'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 3-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What are the four DHCP messages?', 'Discover, Offer, Request, Acknowledge (DORA).'],
+            ['Which ports does DHCP use?', 'UDP 67 on the server and 68 on the client.'],
+            ['How does DHCP work across subnets?', 'A relay agent on the router forwards client broadcasts as unicast to the server.'],
           ],
-          prereqs: ["Advanced topic 3 for Computer Networks"]
+          prereqs: ['Private addressing and NAT'],
         },
         {
-          title: 'Advanced topic 5 for Computer Networks',
-          description: 'A comprehensive exploration of advanced concepts in Computer Networks, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding advanced fundamentals part 5',
-            'Applying Computer Networks techniques in practice part 3-5',
-            'Advanced usage patterns and performance part 3-5'
-          ],
+          title: 'IPv4 header, fragmentation and ICMP',
+          description: 'The IPv4 header carries TTL, protocol and fragmentation fields; routers may fragment oversize packets, reassembly happens only at the destination, and ICMP reports errors and powers ping, traceroute and path MTU discovery.',
+          concepts: ['IPv4 header fields', 'Fragment offset and MF flag', 'TTL and loop prevention', 'ICMP messages, ping and traceroute'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 3-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['In what units is the fragment offset field measured?', '8-byte blocks.'],
+            ['How does traceroute discover each hop?', 'It sends packets with increasing TTL; each router that drops one at TTL 0 returns ICMP Time Exceeded.'],
+            ['Where are IPv4 fragments reassembled?', 'Only at the final destination.'],
           ],
-          prereqs: ["Advanced topic 4 for Computer Networks"]
-        }]
+          prereqs: ['IPv4 addressing and address classes'],
+        },
+        {
+          title: 'IPv6',
+          description: 'IPv6 uses 128-bit addresses, a fixed 40-byte header without checksum, source-only fragmentation, Neighbor Discovery instead of ARP and stateless autoconfiguration; it is usually deployed dual-stack alongside IPv4.',
+          concepts: ['IPv6 address notation', 'Fixed header and extension headers', 'Neighbor Discovery and SLAAC', 'Dual stack and transition'],
+          quiz: [
+            ['What are the sizes of an IPv6 address and base header?', '128 bits and 40 bytes.'],
+            ['Can routers fragment IPv6 packets?', 'No, only the source can, using path MTU discovery.'],
+            ['How many times may :: appear in an IPv6 address?', 'Once.'],
+          ],
+          prereqs: ['IPv4 header, fragmentation and ICMP'],
+        },
+      ],
     },
-
     {
-      title: 'Architecture Concepts in Computer Networks',
-      description: 'Master the core architecture ideas and workflows used by professionals.',
+      title: 'Routing',
+      description: 'How routers decide where packets go, inside an organisation and across the internet.',
       topics: [
         {
-          title: 'Architecture topic 1 for Computer Networks',
-          description: 'A comprehensive exploration of architecture concepts in Computer Networks, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding architecture fundamentals part 1',
-            'Applying Computer Networks techniques in practice part 4-1',
-            'Advanced usage patterns and performance part 4-1'
-          ],
+          title: 'Forwarding and longest-prefix match',
+          description: 'Routing protocols fill the forwarding table (control plane) while forwarding looks up each packet\'s destination by longest-prefix match (data plane); static routes and the default route cover most hosts and small networks.',
+          concepts: ['Control plane versus data plane', 'Longest-prefix match lookup', 'Static and default routes', 'Reading a routing table'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 4-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Routes 10.0.0.0/8 and 10.1.0.0/16 both match 10.1.2.3. Which is used?', '10.1.0.0/16, the longest matching prefix.'],
+            ['What is the difference between routing and forwarding?', 'Routing computes paths and fills the table; forwarding looks up each packet and sends it out an interface.'],
+            ['What is 0.0.0.0/0?', 'The default route, used when nothing more specific matches.'],
           ],
-          prereqs: []
+          prereqs: ['Subnetting and CIDR'],
         },
         {
-          title: 'Architecture topic 2 for Computer Networks',
-          description: 'A comprehensive exploration of architecture concepts in Computer Networks, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding architecture fundamentals part 2',
-            'Applying Computer Networks techniques in practice part 4-2',
-            'Advanced usage patterns and performance part 4-2'
-          ],
+          title: 'Distance-vector routing and RIP',
+          description: 'Distance-vector routers share their distance tables with neighbours and run Bellman-Ford; it is simple but converges slowly and can count to infinity, which split horizon and poison reverse mitigate, as RIP shows.',
+          concepts: ['Bellman-Ford updates between neighbours', 'Count-to-infinity problem', 'Split horizon and poison reverse', 'RIP hop limit and timers'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 4-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What hop count means unreachable in RIP?', '16.'],
+            ['What causes count-to-infinity?', 'Routers keep learning a dead route from each other, raising its cost step by step.'],
+            ['What does split horizon do?', 'A router does not advertise a route back out of the interface it learned it on.'],
           ],
-          prereqs: ["Architecture topic 1 for Computer Networks"]
+          prereqs: ['Forwarding and longest-prefix match'],
         },
         {
-          title: 'Architecture topic 3 for Computer Networks',
-          description: 'A comprehensive exploration of architecture concepts in Computer Networks, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding architecture fundamentals part 3',
-            'Applying Computer Networks techniques in practice part 4-3',
-            'Advanced usage patterns and performance part 4-3'
-          ],
+          title: 'Link-state routing and OSPF',
+          description: 'Link-state routers flood link advertisements so each builds the full topology and runs Dijkstra; OSPF adds areas around a backbone area 0 and bandwidth-based costs, converging faster than distance-vector protocols.',
+          concepts: ['Flooding link-state advertisements', 'Dijkstra shortest-path first', 'OSPF areas and backbone', 'Interface cost metrics'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 4-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Which algorithm does OSPF run?', 'Dijkstra\'s shortest-path-first.'],
+            ['What is OSPF area 0?', 'The backbone area that every other area must connect to.'],
+            ['How does link state differ from distance vector?', 'Link-state routers know the whole topology and compute paths themselves; distance-vector routers only see neighbours\' distance estimates.'],
           ],
-          prereqs: ["Architecture topic 2 for Computer Networks"]
+          prereqs: ['Distance-vector routing and RIP'],
         },
         {
-          title: 'Architecture topic 4 for Computer Networks',
-          description: 'A comprehensive exploration of architecture concepts in Computer Networks, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding architecture fundamentals part 4',
-            'Applying Computer Networks techniques in practice part 4-4',
-            'Advanced usage patterns and performance part 4-4'
-          ],
+          title: 'BGP and inter-domain routing',
+          description: 'BGP connects autonomous systems such as ISPs, clouds and large companies, advertising prefixes with full AS paths and choosing routes by policy rather than shortest distance; misconfigured BGP has caused some of the largest internet outages.',
+          concepts: ['Autonomous systems and AS numbers', 'Path-vector advertisements', 'eBGP and iBGP', 'Route leaks and hijacks'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 4-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Which transport does BGP use?', 'TCP, port 179.'],
+            ['Why is BGP called a path-vector protocol?', 'Advertisements carry the full AS path, which is also used to detect loops.'],
+            ['What happened in the October 2021 Facebook outage?', 'A faulty maintenance command cut its backbone; its DNS servers then withdrew their BGP routes, so its domains stopped resolving.'],
           ],
-          prereqs: ["Architecture topic 3 for Computer Networks"]
+          prereqs: ['Link-state routing and OSPF'],
         },
-        {
-          title: 'Architecture topic 5 for Computer Networks',
-          description: 'A comprehensive exploration of architecture concepts in Computer Networks, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding architecture fundamentals part 5',
-            'Applying Computer Networks techniques in practice part 4-5',
-            'Advanced usage patterns and performance part 4-5'
-          ],
-          quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 4-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-5?', 'When it introduces unnecessary complexity without measurable benefits.']
-          ],
-          prereqs: ["Architecture topic 4 for Computer Networks"]
-        }]
+      ],
     },
-
     {
-      title: 'Real-World Concepts in Computer Networks',
-      description: 'Master the core real-world ideas and workflows used by professionals.',
+      title: 'Transport Layer',
+      description: 'Process-to-process delivery: UDP, the full TCP machinery, QUIC and the sockets API.',
       topics: [
         {
-          title: 'Real-World topic 1 for Computer Networks',
-          description: 'A comprehensive exploration of real-world concepts in Computer Networks, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding real-world fundamentals part 1',
-            'Applying Computer Networks techniques in practice part 5-1',
-            'Advanced usage patterns and performance part 5-1'
-          ],
+          title: 'Ports, sockets and UDP',
+          description: 'Ports let the transport layer deliver to the right process, and a connection is identified by its 5-tuple; UDP adds only ports, length and a checksum to IP, which is why DNS, DHCP, voice, games and QUIC build on it.',
+          concepts: ['Port ranges and well-known ports', 'Five-tuple connection identity', 'UDP header fields', 'Connectionless delivery trade-offs'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 5-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How large is a UDP header?', '8 bytes.'],
+            ['What uniquely identifies a TCP connection?', 'The 5-tuple: protocol, source IP, source port, destination IP and destination port.'],
+            ['What is the default ephemeral port range on Linux?', '32768–60999 (net.ipv4.ip_local_port_range).'],
           ],
-          prereqs: []
+          prereqs: ['IPv4 header, fragmentation and ICMP'],
         },
         {
-          title: 'Real-World topic 2 for Computer Networks',
-          description: 'A comprehensive exploration of real-world concepts in Computer Networks, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding real-world fundamentals part 2',
-            'Applying Computer Networks techniques in practice part 5-2',
-            'Advanced usage patterns and performance part 5-2'
-          ],
+          title: 'TCP three-way handshake and connection teardown',
+          description: 'TCP opens with SYN, SYN-ACK, ACK to exchange initial sequence numbers and closes each direction with FIN and ACK; the side that closes first waits in TIME_WAIT, which matters for servers and clients making many short connections.',
+          concepts: ['SYN, SYN-ACK, ACK exchange', 'Initial sequence numbers', 'Four-way FIN teardown', 'TIME_WAIT and the TCP state machine'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 5-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why does TCP need three messages rather than two?', 'Both sides must send and acknowledge an initial sequence number, and it lets the server reject stale duplicate SYNs.'],
+            ['Which side enters TIME_WAIT?', 'The side that sends the first FIN (the active closer).'],
+            ['Why does TIME_WAIT exist?', 'To resend the final ACK if lost and let old segments expire before the same 4-tuple is reused.'],
           ],
-          prereqs: ["Real-World topic 1 for Computer Networks"]
+          prereqs: ['Ports, sockets and UDP'],
         },
         {
-          title: 'Real-World topic 3 for Computer Networks',
-          description: 'A comprehensive exploration of real-world concepts in Computer Networks, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding real-world fundamentals part 3',
-            'Applying Computer Networks techniques in practice part 5-3',
-            'Advanced usage patterns and performance part 5-3'
-          ],
+          title: 'TCP reliability: sequence numbers, ACKs and retransmission',
+          description: 'TCP numbers every byte, acknowledges cumulatively and retransmits on timeout or after three duplicate ACKs; the retransmission timer adapts to measured RTT, and SACK tells the sender exactly which ranges arrived.',
+          concepts: ['Byte sequence numbers and cumulative ACKs', 'Adaptive retransmission timeout', 'Fast retransmit on duplicate ACKs', 'Selective acknowledgements'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 5-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What triggers fast retransmit?', 'Three duplicate ACKs for the same sequence number.'],
+            ['What does Karn\'s algorithm say?', 'Ignore RTT samples from retransmitted segments and back off the timeout exponentially.'],
+            ['What do TCP sequence numbers count?', 'Bytes, not segments.'],
           ],
-          prereqs: ["Real-World topic 2 for Computer Networks"]
+          prereqs: ['TCP three-way handshake and connection teardown'],
         },
         {
-          title: 'Real-World topic 4 for Computer Networks',
-          description: 'A comprehensive exploration of real-world concepts in Computer Networks, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding real-world fundamentals part 4',
-            'Applying Computer Networks techniques in practice part 5-4',
-            'Advanced usage patterns and performance part 5-4'
-          ],
+          title: 'TCP flow control and window scaling',
+          description: 'The receiver advertises how much buffer space it has and the sender never exceeds it; the 16-bit window field caps this at 64 KB unless window scaling is negotiated, which long fat networks need to reach full speed.',
+          concepts: ['Receive window advertisement', 'Zero window and persist timer', 'Window scale option', 'Silly window syndrome'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 5-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What is the largest window without the scaling option?', '65,535 bytes (16-bit field).'],
+            ['What happens when the receiver advertises a zero window?', 'The sender stops and sends periodic window probes until the window opens.'],
+            ['How does flow control differ from congestion control?', 'Flow control protects the receiver (rwnd); congestion control protects the network (cwnd).'],
           ],
-          prereqs: ["Real-World topic 3 for Computer Networks"]
+          prereqs: ['TCP reliability: sequence numbers, ACKs and retransmission'],
         },
         {
-          title: 'Real-World topic 5 for Computer Networks',
-          description: 'A comprehensive exploration of real-world concepts in Computer Networks, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding real-world fundamentals part 5',
-            'Applying Computer Networks techniques in practice part 5-5',
-            'Advanced usage patterns and performance part 5-5'
-          ],
+          title: 'TCP congestion control',
+          description: 'TCP probes for bandwidth with slow start and additive increase, and backs off on loss with multiplicative decrease; Reno, CUBIC (the Linux default) and BBR differ in how they read the network, and the cwnd numericals are GATE favourites.',
+          concepts: ['Slow start and ssthresh', 'AIMD congestion avoidance', 'Fast recovery after duplicate ACKs', 'CUBIC and BBR'],
           quiz: [
-            ['What is the primary purpose of this concept in Computer Networks part 5-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How does cwnd grow in slow start?', 'Exponentially, roughly doubling every RTT.'],
+            ['What does TCP Reno do on a timeout?', 'Sets ssthresh to half the window, drops cwnd to 1 MSS and slow-starts again.'],
+            ['What is the default congestion control algorithm in Linux?', 'CUBIC.'],
           ],
-          prereqs: ["Real-World topic 4 for Computer Networks"]
-        }]
-    }
-  ]
+          prereqs: ['TCP flow control and window scaling'],
+        },
+        {
+          title: 'QUIC',
+          description: 'QUIC runs over UDP in user space, merges the transport and TLS 1.3 handshakes, carries independent streams so one loss does not stall the rest, and keeps connections alive across network changes; HTTP/3 runs on it.',
+          concepts: ['Transport built on UDP', 'Combined transport and TLS handshake', 'Independent streams without HOL blocking', 'Connection IDs and migration'],
+          quiz: [
+            ['Why is QUIC built on UDP?', 'Middleboxes and OS kernels make new transport protocols hard to deploy; UDP passes through and lets QUIC evolve in user space.'],
+            ['How does QUIC avoid TCP\'s head-of-line blocking?', 'Streams are independent, so a lost packet only stalls the streams whose data it carried.'],
+            ['What lets a QUIC connection survive a switch from Wi-Fi to mobile data?', 'Connection IDs that identify the connection independently of IP address and port.'],
+          ],
+          prereqs: ['TCP congestion control'],
+        },
+        {
+          title: 'Berkeley sockets API',
+          description: 'Servers call socket, bind, listen and accept while clients call socket and connect; knowing which call triggers the handshake, what the listen backlog holds and why SO_REUSEADDR matters explains most server start-up and connection errors.',
+          concepts: ['Server call sequence', 'Client connect and handshake', 'Listen backlog and accept queue', 'SO_REUSEADDR after restarts'],
+          quiz: [
+            ['Which call performs the three-way handshake on the client?', 'connect().'],
+            ['What does accept() return?', 'A new socket descriptor for the connection; the listening socket keeps listening.'],
+            ['Why set SO_REUSEADDR on a server socket?', 'So it can bind its port again while old connections are still in TIME_WAIT.'],
+          ],
+          prereqs: ['TCP three-way handshake and connection teardown'],
+        },
+      ],
+    },
+    {
+      title: 'Application Layer',
+      description: 'The protocols users actually touch; HTTP semantics and REST design live in track-rest-api.',
+      topics: [
+        {
+          title: 'DNS resolution and record types',
+          description: 'DNS turns names into records through a hierarchy of root, TLD and authoritative servers, queried by a recursive resolver that caches answers for their TTL; record types, caching and UDP-versus-TCP use come up constantly.',
+          concepts: ['Root, TLD and authoritative servers', 'Recursive and iterative resolution', 'A, AAAA, CNAME, MX and NS records', 'Caching and TTLs'],
+          quiz: [
+            ['How do recursive and iterative queries differ?', 'A recursive resolver returns the final answer; in iterative queries each server replies with a referral to the next server.'],
+            ['Which record maps a name to an IPv6 address?', 'AAAA.'],
+            ['When does DNS use TCP?', 'For responses too large for UDP (truncated replies) and for zone transfers.'],
+          ],
+          prereqs: ['Ports, sockets and UDP'],
+        },
+        {
+          title: 'HTTP/1.1, HTTP/2 and HTTP/3 on the wire',
+          description: 'HTTP/1.1 sends text requests over persistent connections one at a time, HTTP/2 multiplexes binary-framed streams over one TCP connection, and HTTP/3 moves those streams onto QUIC to escape TCP head-of-line blocking.',
+          concepts: ['Persistent connections in HTTP/1.1', 'HTTP/2 binary framing and multiplexing', 'Header compression with HPACK', 'HTTP/3 over QUIC'],
+          quiz: [
+            ['What problem does HTTP/2 multiplexing solve?', 'HTTP-level head-of-line blocking and the need for many parallel TCP connections.'],
+            ['Why can HTTP/2 still suffer head-of-line blocking?', 'All streams share one TCP connection, so one lost packet stalls them all until it is retransmitted.'],
+            ['Is HTTP stateful?', 'No; state is carried by cookies or tokens on each request.'],
+          ],
+          prereqs: ['QUIC'],
+        },
+        {
+          title: 'Email protocols: SMTP, POP3 and IMAP',
+          description: 'SMTP pushes mail from clients to servers and between servers found through MX records, while POP3 downloads mail and IMAP keeps it on the server; SPF, DKIM and DMARC are how receivers decide whether to trust the sender.',
+          concepts: ['SMTP submission and relay', 'POP3 versus IMAP', 'MX records and delivery', 'SPF, DKIM and DMARC'],
+          quiz: [
+            ['Which protocol sends mail and which retrieve it?', 'SMTP sends and relays; POP3 and IMAP retrieve.'],
+            ['How does POP3 differ from IMAP?', 'POP3 downloads mail to one client; IMAP keeps it on the server and syncs folders across devices.'],
+            ['Which DNS record tells senders where to deliver mail for a domain?', 'MX.'],
+          ],
+          prereqs: ['DNS resolution and record types'],
+        },
+        {
+          title: 'Remote access and file transfer: SSH, FTP and SFTP',
+          description: 'FTP uses a control connection on port 21 and separate data connections in active or passive mode, all in plaintext; SSH on port 22 gives encrypted shells, tunnels and SFTP, and has replaced Telnet and FTP for administration.',
+          concepts: ['FTP control and data connections', 'Active versus passive FTP', 'SSH keys and port forwarding', 'SFTP versus FTPS'],
+          quiz: [
+            ['Why does FTP use two kinds of connection?', 'The control connection (port 21) carries commands; separate data connections carry files and listings.'],
+            ['Why is passive FTP used behind NAT?', 'The client opens both connections, so the server never has to connect back through the client\'s NAT.'],
+            ['How does SFTP differ from FTPS?', 'SFTP is a separate protocol over SSH; FTPS is FTP wrapped in TLS.'],
+          ],
+          prereqs: ['Ports, sockets and UDP'],
+        },
+        {
+          title: 'Proxies, CDNs and web caching',
+          description: 'Forward proxies act for clients and reverse proxies for servers; CDNs place caching reverse proxies near users and often reach them by anycast, cutting latency and origin load, governed by the cache headers covered in track-rest-api.',
+          concepts: ['Forward and reverse proxies', 'CDN edge caching', 'Anycast routing to the nearest edge', 'Cache hits, misses and invalidation'],
+          quiz: [
+            ['How do forward and reverse proxies differ?', 'A forward proxy acts for clients going out; a reverse proxy receives requests on behalf of servers.'],
+            ['How does a CDN reduce latency?', 'It serves cached content from edge servers near the user, cutting round-trip time and origin load.'],
+            ['What is anycast?', 'Announcing the same IP prefix from many locations so routing delivers packets to the nearest one.'],
+          ],
+          prereqs: ['HTTP/1.1, HTTP/2 and HTTP/3 on the wire', 'BGP and inter-domain routing'],
+        },
+      ],
+    },
+    {
+      title: 'Network Security',
+      description: 'The cryptography behind secure channels, the boxes that filter traffic, and the attacks they defend against.',
+      topics: [
+        {
+          title: 'Cryptography building blocks for networks',
+          description: 'Secure protocols combine symmetric ciphers for bulk data, public-key cryptography and Diffie-Hellman for key agreement and signatures, hashes and MACs for integrity, and certificates signed by CAs to bind keys to names.',
+          concepts: ['Symmetric and asymmetric ciphers', 'Diffie-Hellman key exchange', 'Hashes, MACs and signatures', 'Certificates and chains of trust'],
+          quiz: [
+            ['Why do secure protocols use both asymmetric and symmetric cryptography?', 'Asymmetric cryptography authenticates and agrees keys; symmetric ciphers are far faster for bulk data.'],
+            ['What does a digital signature provide?', 'Integrity, authentication and non-repudiation: only the private-key holder could have produced it.'],
+            ['What does a certificate authority sign?', 'A certificate binding a public key to a domain name or identity.'],
+          ],
+          prereqs: ['OSI and TCP/IP reference models'],
+        },
+        {
+          title: 'TLS handshake and HTTPS',
+          description: 'TLS 1.3 agrees keys with ephemeral Diffie-Hellman in one round trip, authenticates the server with its certificate and encrypts everything after the hello messages; HTTPS is HTTP over that channel on port 443.',
+          concepts: ['ClientHello and ServerHello', 'Certificate verification by the client', 'Forward secrecy with ephemeral keys', 'Session resumption and 0-RTT'],
+          quiz: [
+            ['How many round trips does a full handshake take in TLS 1.3 and TLS 1.2?', 'One in TLS 1.3, two in TLS 1.2.'],
+            ['What is forward secrecy?', 'Stealing the server\'s private key later does not decrypt past sessions, because their keys came from ephemeral exchanges.'],
+            ['What is SNI for?', 'It tells the server which hostname the client wants, so one IP address can serve many certificates.'],
+          ],
+          prereqs: ['Cryptography building blocks for networks', 'TCP three-way handshake and connection teardown'],
+        },
+        {
+          title: 'Firewalls and packet filtering',
+          description: 'Stateless filters match each packet against rules, stateful firewalls track connections and admit return traffic, and application-layer firewalls inspect content; on Linux all of this is netfilter, configured with iptables or nftables.',
+          concepts: ['Stateless packet filters', 'Stateful connection tracking', 'Netfilter chains in Linux', 'DMZ network design'],
+          quiz: [
+            ['How does a stateful firewall differ from a stateless one?', 'It tracks connections and allows return traffic automatically; a stateless filter judges each packet alone.'],
+            ['Which kernel framework do iptables and nftables configure?', 'Netfilter.'],
+            ['What is a DMZ?', 'A separate segment for public-facing servers, isolated from the internal network by firewall rules.'],
+          ],
+          prereqs: ['Ports, sockets and UDP'],
+        },
+        {
+          title: 'VPNs, IPsec and tunnelling',
+          description: 'Tunnels wrap one packet inside another to carry private traffic across public networks; IPsec secures IP itself in transport or tunnel mode, while TLS VPNs and WireGuard run over UDP or TCP and are simpler to deploy.',
+          concepts: ['Encapsulation and tunnels', 'IPsec ESP and AH', 'Transport mode and tunnel mode', 'WireGuard and TLS VPNs'],
+          quiz: [
+            ['How do IPsec transport mode and tunnel mode differ?', 'Transport mode protects the payload; tunnel mode encapsulates the whole original IP packet in a new one.'],
+            ['Which IPsec protocol encrypts?', 'ESP; AH only authenticates.'],
+            ['Which transport does WireGuard use?', 'UDP.'],
+          ],
+          prereqs: ['TLS handshake and HTTPS', 'Private addressing and NAT'],
+        },
+        {
+          title: 'Common network attacks and defences',
+          description: 'SYN floods, reflection and amplification DDoS, ARP spoofing, DNS cache poisoning and man-in-the-middle attacks each exploit a specific protocol weakness, and each has a standard defence worth explaining in an interview.',
+          concepts: ['SYN floods and SYN cookies', 'Reflection and amplification DDoS', 'ARP spoofing and man-in-the-middle', 'DNS cache poisoning'],
+          quiz: [
+            ['How do SYN cookies defend against SYN floods?', 'The server encodes connection state in its initial sequence number and allocates nothing until a valid ACK returns.'],
+            ['Why do amplification attacks use UDP services?', 'There is no handshake, so a spoofed source address makes servers send large replies to the victim.'],
+            ['What does ARP spoofing enable?', 'Redirecting a LAN host\'s traffic through the attacker by sending forged ARP replies.'],
+          ],
+          prereqs: ['ARP and address resolution', 'DNS resolution and record types'],
+        },
+      ],
+    },
+    {
+      title: 'Networking in Practice',
+      description: 'Load balancers, tuning, cloud networks and the tools used to debug real connectivity problems.',
+      topics: [
+        {
+          title: 'Load balancing at layer 4 and layer 7',
+          description: 'Layer-4 balancers spread TCP or UDP connections by address and port, layer-7 balancers read HTTP to route by host or path and terminate TLS; algorithms, health checks and session affinity decide how traffic lands on servers.',
+          concepts: ['L4 versus L7 balancing', 'Round robin and least connections', 'Consistent hashing for affinity', 'Health checks and draining'],
+          quiz: [
+            ['What can an L7 balancer do that an L4 one cannot?', 'Route on HTTP data such as host, path or headers, and terminate TLS.'],
+            ['Why use consistent hashing?', 'Adding or removing a server remaps only a small fraction of keys.'],
+            ['What are sticky sessions?', 'Sending a client\'s requests to the same backend, usually via a cookie or source-IP hash.'],
+          ],
+          prereqs: ['TCP three-way handshake and connection teardown', 'HTTP/1.1, HTTP/2 and HTTP/3 on the wire'],
+        },
+        {
+          title: 'Troubleshooting with ping, traceroute, dig, ss and tcpdump',
+          description: 'Debug layer by layer: ip and ss for local addresses, routes and sockets, ping and traceroute for reachability and path, dig for DNS, curl -v for the application, and tcpdump or Wireshark when you need to see the packets.',
+          concepts: ['Layer-by-layer debugging approach', 'Inspecting sockets with ss', 'Querying DNS with dig', 'Capturing packets with tcpdump'],
+          quiz: [
+            ['Which command lists listening TCP sockets with their processes?', 'ss -tlnp.'],
+            ['Ping to a site fails but the website loads. Why?', 'A firewall may block ICMP echo while allowing TCP 443.'],
+            ['How would you see what a name resolves to and its TTL?', 'dig example.com; the answer section shows each record with its TTL.'],
+          ],
+          prereqs: ['IPv4 header, fragmentation and ICMP', 'DNS resolution and record types'],
+        },
+        {
+          title: 'MTU, MSS and TCP tuning',
+          description: 'Ethernet\'s 1500-byte MTU sets TCP\'s maximum segment size; tunnels that shrink the MTU cause black holes when ICMP is filtered, and options such as Nagle\'s algorithm and keep-alives change latency for interactive traffic.',
+          concepts: ['MTU and MSS relationship', 'Path MTU discovery black holes', 'MSS clamping on tunnels', 'Nagle\'s algorithm and TCP_NODELAY'],
+          quiz: [
+            ['What is the typical MSS on Ethernet with IPv4?', '1460 bytes: 1500 minus 20 bytes of IP and 20 of TCP header.'],
+            ['What does Nagle\'s algorithm do?', 'Holds small segments while earlier data is unacknowledged, coalescing them; TCP_NODELAY disables it.'],
+            ['What is a PMTUD black hole?', 'Large packets with DF set are dropped and the ICMP "fragmentation needed" replies are filtered, so connections hang.'],
+          ],
+          prereqs: ['TCP flow control and window scaling', 'IPv4 header, fragmentation and ICMP'],
+        },
+        {
+          title: 'Cloud networks: VPCs, subnets and gateways',
+          description: 'Cloud providers give each account private networks (VPCs) carved into subnets; route tables decide whether a subnet is public via an internet gateway or private behind a NAT gateway, with stateful security groups around instances.',
+          concepts: ['VPC address planning', 'Public and private subnets', 'Internet and NAT gateways', 'Security groups and network ACLs'],
+          quiz: [
+            ['What makes an AWS subnet public?', 'Its route table has a route to an internet gateway.'],
+            ['How do instances in a private subnet reach the internet?', 'Outbound only, through a NAT gateway in a public subnet.'],
+            ['Are AWS security groups stateful?', 'Yes, return traffic is allowed automatically; network ACLs are stateless.'],
+          ],
+          prereqs: ['Private addressing and NAT', 'Firewalls and packet filtering'],
+        },
+      ],
+    },
+    {
+      title: 'Networking Interview Questions',
+      description: 'The questions asked in almost every campus and product-company round, with the numericals to practise by hand.',
+      style: 'reading',
+      topics: [
+        {
+          title: 'What happens when you type a URL into a browser',
+          description: 'Walk through the full path: URL parsing and caches, DNS resolution, ARP for the gateway, TCP and TLS handshakes, the HTTP request through load balancers to a server, and the response being parsed and rendered.',
+          concepts: ['Browser and OS cache checks', 'DNS lookup chain', 'Connection setup: TCP then TLS', 'Request, response and rendering'],
+          quiz: [
+            ['What is checked before a DNS query leaves the machine?', 'The browser cache, OS resolver cache and hosts file.'],
+            ['In what order do handshakes happen for an HTTPS page over HTTP/2?', 'DNS resolution, TCP three-way handshake, TLS handshake, then the HTTP request.'],
+            ['How does the first packet leave the local network?', 'The host uses ARP to find its default gateway\'s MAC and sends the frame to that router.'],
+          ],
+          prereqs: ['DNS resolution and record types', 'TLS handshake and HTTPS'],
+        },
+        {
+          title: 'TCP vs UDP and connection lifecycle questions',
+          description: 'Compare TCP and UDP on reliability, ordering, overhead and latency, pick the right one for chat, video, DNS or file transfer, and explain the handshake, teardown and TIME_WAIT without notes.',
+          concepts: ['TCP and UDP comparison', 'Choosing a transport for a scenario', 'Handshake and teardown walk-through', 'TIME_WAIT and port exhaustion'],
+          quiz: [
+            ['Why do video calls and games prefer UDP?', 'Late data is useless; retransmission and head-of-line blocking hurt more than occasional loss.'],
+            ['Why does DNS usually run over UDP?', 'Queries and answers usually fit in one packet, so skipping a handshake saves a round trip.'],
+            ['When do many TIME_WAIT sockets become a problem?', 'On clients opening many short outbound connections to one destination, which can exhaust ephemeral ports.'],
+          ],
+          prereqs: ['TCP congestion control'],
+        },
+        {
+          title: 'OSI vs TCP/IP: placing protocols and devices on layers',
+          description: 'Map common protocols (Ethernet, IP, ICMP, TCP, UDP, DNS, HTTP, TLS) and devices (hub, switch, router, load balancer) to layers, and use the layers as a checklist when troubleshooting a broken connection.',
+          concepts: ['Mapping protocols to layers', 'Mapping devices to layers', 'Encapsulation walk-through', 'Layered troubleshooting checklist'],
+          quiz: [
+            ['At which layers do IP, TCP and Ethernet sit?', 'IP at the network layer, TCP at transport, Ethernet at data link and physical.'],
+            ['Which common device operates at layer 2?', 'A switch.'],
+            ['Which OSI layer is responsible for encryption and data formats in the model?', 'The presentation layer (layer 6).'],
+          ],
+          prereqs: ['Network devices and collision and broadcast domains'],
+        },
+        {
+          title: 'Subnetting and CIDR numericals',
+          description: 'Practise finding network, broadcast and host ranges, splitting a block for given host counts with VLSM, converting prefixes to masks, and deciding whether two hosts share a subnet.',
+          concepts: ['Network and broadcast address problems', 'Splitting a block with VLSM', 'Prefix-to-mask conversion', 'Same-subnet checks'],
+          quiz: [
+            ['Are 192.168.1.130/25 and 192.168.1.120/25 on the same subnet?', 'No: .130 is in 192.168.1.128/25 and .120 is in 192.168.1.0/25.'],
+            ['What is the subnet mask for /20?', '255.255.240.0.'],
+            ['How many /26 subnets fit in a /24, and how many usable hosts does each have?', 'Four subnets of 62 usable hosts each.'],
+          ],
+          prereqs: ['Subnetting and CIDR'],
+        },
+        {
+          title: 'Sliding window, CSMA/CD and CRC numericals',
+          description: 'Practise link-utilisation and window-size problems for stop-and-wait, Go-Back-N and Selective Repeat, minimum frame sizes for CSMA/CD, and CRC remainders computed by modulo-2 division.',
+          concepts: ['Link utilisation calculations', 'Sequence bits for a window', 'Minimum frame size calculations', 'CRC remainder by hand'],
+          quiz: [
+            ['Tt = 1 ms and Tp = 2 ms. What is stop-and-wait efficiency?', 'a = 2, so 1 / (1 + 4) = 20%.'],
+            ['What window size gives 100% utilisation?', '1 + 2a frames.'],
+            ['What is the minimum frame for 10 Mbps with a 51.2 µs round-trip time?', '512 bits (64 bytes).'],
+          ],
+          prereqs: ['Flow control: stop-and-wait, Go-Back-N and Selective Repeat', 'Media access control: ALOHA, CSMA/CD and CSMA/CA'],
+        },
+        {
+          title: 'DNS, DHCP and ARP: how a host joins a network',
+          description: 'Explain what happens from connecting a laptop to Wi-Fi to loading a page: DHCP lease, ARP for the gateway, DNS resolution, and how to reason about failures such as a 169.254 address or working IPs with broken names.',
+          concepts: ['Joining a network step by step', 'Resolver configuration on hosts', 'Link-local fallback addresses', 'Diagnosing no-internet reports'],
+          quiz: [
+            ['A laptop gets a 169.254.x.x address. What failed?', 'DHCP: no server answered, so the OS self-assigned a link-local address.'],
+            ['You can ping 8.8.8.8 but not google.com. What is the likely cause?', 'DNS resolution is failing.'],
+            ['What does DHCP supply besides an IP address?', 'Subnet mask, default gateway, DNS servers and lease time.'],
+          ],
+          prereqs: ['DHCP', 'ARP and address resolution'],
+        },
+        {
+          title: 'HTTP vs HTTPS, TLS and certificate questions',
+          description: 'Explain what HTTPS protects and what it leaves visible, how a browser validates a certificate chain, why a man-in-the-middle cannot simply present its own certificate, and how session keys are derived.',
+          concepts: ['What HTTPS hides and reveals', 'Certificate chain validation', 'Man-in-the-middle and trust stores', 'Deriving session keys'],
+          quiz: [
+            ['What does HTTPS hide from a network observer?', 'The URL path, headers and body; IP addresses and usually the hostname remain visible.'],
+            ['What does a browser check on a server certificate?', 'The chain to a trusted root, validity dates, hostname match and revocation status.'],
+            ['Why can a man-in-the-middle not just present its own certificate?', 'It is not signed by a CA the browser trusts for that domain, so validation fails.'],
+          ],
+          prereqs: ['TLS handshake and HTTPS'],
+        },
+      ],
+    },
+  ],
 })
