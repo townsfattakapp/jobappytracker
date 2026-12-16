@@ -24,9 +24,9 @@ export default function GoalCurriculumEditor({ goal, customTracks, onCustomTrack
   const useTemplate = (pathId: string) => {
     const path = careerPathById(pathId)
     if (!path) return
-    const { trackById } = getCurriculum()
+    const { listedIds } = getCurriculum()
     const existing = new Set(selection.map((t) => t.trackId))
-    const additions = path.tracks.filter((t) => trackById.has(t.trackId) && !existing.has(t.trackId)).map((t, i) => ({ trackId: t.trackId, priority: t.priority, order: selection.length + i }))
+    const additions = path.tracks.filter((t) => listedIds.has(t.trackId) && !existing.has(t.trackId)).map((t, i) => ({ trackId: t.trackId, priority: t.priority, order: selection.length + i }))
     setSelection([...selection, ...additions])
   }
 

@@ -178,7 +178,7 @@ function trackEntryTopic(query: string, trackId: string): TopicRef | null {
 }
 
 export function resolveTopic(query: string, trackIds: string[]): TopicPointer | null {
-  const existing = trackIds.filter((id) => findTrack(id))
+  const existing = trackIds.filter((id) => getCurriculum().listedIds.has(id))
   if (!existing.length) return null
   for (const id of existing) {
     const entry = trackEntryTopic(query, id)

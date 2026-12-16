@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import { careerPaths } from '../../data/careerPaths'
 import { api, ApiError } from '../../lib/adminClient'
-import { findTrack } from '../../lib/curriculum/registry'
+import { findTrack, getCurriculum } from '../../lib/curriculum/registry'
 import { dateKey } from '../../lib/learningPlan'
 import { REGION_PREFERENCES, ROLE_CATEGORIES, WORK_MODES, type RegionPreference, type WorkMode } from '../../lib/jobs/taxonomy'
 import { uploadResume } from '../../lib/resume/client'
@@ -62,7 +62,7 @@ export default function OnboardingFlow({ userName, hasGoal, canUploadResume, onC
   const step = STEPS[index]
   const category = ROLE_CATEGORIES.find((c) => c.id === roleCategory) ?? null
   const path = useMemo(() => (category ? careerPaths.find((p) => category.careerPathIds.includes(p.id)) ?? null : null), [category])
-  const pathTracks = useMemo(() => (path ? path.tracks.map((t) => ({ ...t, track: findTrack(t.trackId) })).filter((t) => t.track) : []), [path])
+  const pathTracks = useMemo(() => (path ? path.tracks.filter((t) => getCurriculum().listedIds.has(t.trackId)).map((t) => ({ ...t, track: findTrack(t.trackId) })).filter((t) => t.track) : []), [path])
   const skills = skillsText.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 40)
 
   const finish = (extraSkipped: string[] = []) => onComplete({ completedAt: new Date().toISOString(), skippedSteps: Array.from(new Set([...skipped, ...extraSkipped])), careerPathId: path?.id ?? null, roleCategory: roleCategory || null, experienceLevel: roleCategory ? level : null, hoursPerDay: hours })

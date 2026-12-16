@@ -2,6 +2,7 @@ import type { CurriculumCategory, CurriculumLevel, CurriculumModule, CurriculumS
 import { coreCurriculums } from '../../data/curriculum/core'
 import { libraryManifestTracks } from '../../data/curriculum/manifest'
 import { loadLibraryTrack } from '../../data/curriculum/loaders'
+import { isPlaceholderTrack } from './placeholders'
 
 /**
  * The single place the app reads learning tracks from. It composes:
@@ -26,11 +27,15 @@ export interface TopicRef {
 
 export interface CurriculumSnapshot {
   version: number
+  /** Tracks a learner can browse and plan with (unwritten placeholder tracks are left out). */
   tracks: CurriculumTrack[]
+  /** Every track by id, including unwritten ones, so saved plans and links still resolve. */
   trackById: Map<string, CurriculumTrack>
-  /** Every topic in every track, in curriculum order. */
+  /** Ids of the listed tracks: use this, not trackById, to decide what to suggest or add. */
+  listedIds: Set<string>
+  /** Every topic in every listed track, in curriculum order. */
   topics: TopicRef[]
-  /** Topic and concept ids → ref. */
+  /** Topic and concept ids → ref, for every track. */
   byId: Map<string, TopicRef>
 }
 
@@ -59,6 +64,8 @@ function build(): CurriculumSnapshot {
     }
   }
   const trackById = new Map(tracks.map((t) => [t.id, t]))
+  // A learner's own tracks are always theirs to see; library tracks that are still placeholders are not listed.
+  const hidden = new Set(tracks.filter((t) => t.source !== 'personal' && isPlaceholderTrack(t)).map((t) => t.id))
   const topics: TopicRef[] = []
   const byId = new Map<string, TopicRef>()
   for (const track of tracks)
@@ -67,11 +74,12 @@ function build(): CurriculumSnapshot {
         for (const module of category.modules || [])
           for (const topic of module.topics || []) {
             const ref: TopicRef = { track, level, category, module, topic }
-            topics.push(ref)
+            if (!hidden.has(track.id)) topics.push(ref)
             if (!byId.has(topic.id)) byId.set(topic.id, ref)
             for (const subtopic of topic.subtopics || []) if (!byId.has(subtopic.id)) byId.set(subtopic.id, { ...ref, subtopic })
           }
-  return { version, tracks, trackById, topics, byId }
+  const listed = tracks.filter((t) => !hidden.has(t.id))
+  return { version, tracks: listed, trackById, listedIds: new Set(listed.map((t) => t.id)), topics, byId }
 }
 
 
@@ -160,7 +168,17 @@ export function findTrack(id: string | undefined | null): CurriculumTrack | unde
 
 /** Topics of a track in curriculum order, optionally limited to a category. */
 export function trackTopics(trackId: string, categoryId?: string): TopicRef[] {
-  return getCurriculum().topics.filter((t) => t.track.id === trackId && (!categoryId || t.category.id === categoryId))
+  const snap = getCurriculum()
+  const track = snap.trackById.get(trackId)
+  if (!track) return []
+  // Read the track itself so an unlisted (placeholder) track a learner already saved still opens.
+  const out: TopicRef[] = []
+  for (const level of track.levels || [])
+    for (const category of level.categories || [])
+      if (!categoryId || category.id === categoryId)
+        for (const module of category.modules || [])
+          for (const topic of module.topics || []) out.push(snap.byId.get(topic.id)?.track.id === trackId ? snap.byId.get(topic.id)! : { track, level, category, module, topic })
+  return out
 }
 
 export function trackCategories(track: CurriculumTrack): CurriculumCategory[] {
