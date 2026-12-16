@@ -9,7 +9,9 @@ function classify(status: number, text: string): AiError {
   if (status === 429) return new AiError('rate_limit', 'provider is rate limiting', status, retryAfter ? Number(retryAfter[1]) * 1000 : null)
   if (status === 408 || status === 504) return new AiError('timeout', `provider timed out (${status})`, status)
   if (status >= 500) return new AiError('server', `provider error ${status}`, status)
-  if ((status === 400 || status === 404) && (/model/i.test(text) || /not_found/i.test(text))) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
+  // A retired or unknown model (404 not found, Groq's model_decommissioned, OpenAI's model_not_found), not a bad request.
+  if ((status === 400 || status === 404) && /model/i.test(text) && /not[ _]found|does not exist|decommissioned|deprecated|no longer (available|supported)|unknown model|invalid model|is not supported/i.test(text)) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
+  if (status === 404 && /not[ _]found/i.test(text)) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
   return new AiError('server', `provider responded ${status}: ${text.slice(0, 160)}`, status)
 }
 
@@ -54,7 +56,8 @@ function openAiCompatible(id: AiProviderId, label: string, url: string, envKey: 
 export const geminiAdapter: AiAdapter = {
   id: 'gemini',
   label: 'Google Gemini',
-  models: ['gemini-2.0-flash', 'gemini-1.5-flash'],
+  // gemini-2.0-flash was shut down on 2026-06-01 and gemini-2.5-flash on 2026-12-01.
+  models: ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'],
   keyFromEnv: () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim(),
   isConfigured() {
     return Boolean(this.keyFromEnv())
@@ -84,10 +87,12 @@ export const geminiAdapter: AiAdapter = {
   },
 }
 
-export const groqAdapter = openAiCompatible('groq', 'Groq', 'https://api.groq.com/openai/v1/chat/completions', 'GROQ_API_KEY', ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])
+// Model ids checked against each provider's models and deprecations pages on 2026-12-16. A model a provider
+// later retires is skipped automatically (see markModelGone in gateway.ts); keep the cheapest good one first.
+export const groqAdapter = openAiCompatible('groq', 'Groq', 'https://api.groq.com/openai/v1/chat/completions', 'GROQ_API_KEY', ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'])
 export const mistralAdapter = openAiCompatible('mistral', 'Mistral', 'https://api.mistral.ai/v1/chat/completions', 'MISTRAL_API_KEY', ['mistral-small-latest', 'open-mistral-nemo'])
 export const openRouterAdapter = openAiCompatible('openrouter', 'OpenRouter', (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '') + '/chat/completions', 'OPENROUTER_API_KEY', [(process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct').trim()], { 'HTTP-Referer': 'https://prep.evolw.in', 'X-Title': 'JobAppy' })
-export const openAiAdapter = openAiCompatible('openai', 'OpenAI', 'https://api.openai.com/v1/chat/completions', 'OPENAI_API_KEY', ['gpt-4o-mini', 'gpt-4.1-mini'])
+export const openAiAdapter = openAiCompatible('openai', 'OpenAI', 'https://api.openai.com/v1/chat/completions', 'OPENAI_API_KEY', ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-4o-mini'])
 
 /**
  * Deterministic fixture for tests and development without keys. Enabled by

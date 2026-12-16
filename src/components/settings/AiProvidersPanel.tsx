@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AppUser } from '../../lib/cloudSync'
-import { invalidateAiStatus } from '../../lib/aiGatewayClient'
+import { getAiStatus, invalidateAiStatus } from '../../lib/aiGatewayClient'
 import { AiProviderVector, CardWatermark } from './SettingsVectorArt'
 
 export type AiProvider = 'groq' | 'openai' | 'gemini' | 'mistral' | 'openrouter'
@@ -27,7 +27,7 @@ export const PROVIDER_META: Record<
     badge: 'Recommended · fastest',
     placeholder: 'gsk_••••••••••••••••••••••••',
     consoleUrl: 'https://console.groq.com/keys',
-    models: 'GPT-OSS 120B · Qwen3 · Llama 3.3 70B',
+    models: 'GPT-OSS 120B · GPT-OSS 20B · Qwen3.8 27B',
     blurb: 'Very fast answers on a free tier. Good for DSA hints, code reviews and mock interviews.',
     freeTier: 'Free tier with daily token limits per account; add keys from more than one account and Prep switches automatically when one runs out.',
     keyPrefix: 'gsk_',
@@ -44,7 +44,7 @@ export const PROVIDER_META: Record<
     badge: 'Paid · strong reasoning',
     placeholder: 'sk-proj-••••••••••••••••••••',
     consoleUrl: 'https://platform.openai.com/api-keys',
-    models: 'GPT-4o mini · GPT-4.1 mini',
+    models: 'GPT-6 Luna · GPT-5.6 Luna',
     blurb: 'Consistent quality for architecture feedback and detailed code critiques.',
     freeTier: 'Pay as you go; new accounts may get trial credit. Usage is billed to your OpenAI account.',
     keyPrefix: 'sk-',
@@ -61,9 +61,9 @@ export const PROVIDER_META: Record<
     badge: 'Generous free tier',
     placeholder: 'AIza••••••••••••••••••••••••',
     consoleUrl: 'https://aistudio.google.com/app/apikey',
-    models: 'Gemini 2.0 Flash · Gemini 1.5 Flash',
+    models: 'Gemini 3.5 Flash-Lite · Gemini 3.6 Flash',
     blurb: 'Fast models with a large context window from Google AI Studio.',
-    freeTier: 'Free tier with per-minute and per-day request limits; no card needed.',
+    freeTier: 'Free tier with per-minute and per-day request limits; no card needed. On the free tier Google may use what you send to improve its products.',
     keyPrefix: 'AIza',
     steps: [
       'Open aistudio.google.com/app/apikey and sign in with a Google account.',
@@ -128,6 +128,19 @@ export default function AiProvidersPanel({ user, onSignIn, onToast }: { user: Ap
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [stepsOpen, setStepsOpen] = useState(true)
+  // Whether Prep runs AI on its own provider keys, so a personal key is optional.
+  const [included, setIncluded] = useState(false)
+  const [showOwnKey, setShowOwnKey] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    getAiStatus()
+      .then((s) => !cancelled && setIncluded(s.serverConfigured))
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [user])
 
   const savedProvider = keys[0]?.provider ?? null
   const meta = PROVIDER_META[provider]
@@ -198,11 +211,17 @@ export default function AiProvidersPanel({ user, onSignIn, onToast }: { user: Ap
       <div className="surface p-6 rounded-2xl border border-border flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
         <CardWatermark variant="ai" />
         <div className="flex flex-col gap-2 z-10">
-          <span className="text-xs font-bold text-primary uppercase tracking-wider">Bring your own key</span>
+          <span className="text-xs font-bold text-primary uppercase tracking-wider">{included ? 'Included with Prep' : 'Bring your own key'}</span>
           <h2 className="text-xl font-bold text-foreground">AI providers</h2>
-          <p className="text-sm text-muted-foreground max-w-xl">
-            The tutor, code reviews, system-design grading, mock-interview follow-ups and resume-versus-job insights run on your own API key. Keys are encrypted at rest and only ever sent to the provider you chose. Several keys of the same provider form a pool: when one is rate limited or out of quota, the next one is used automatically.
-          </p>
+          {included ? (
+            <p className="text-sm text-muted-foreground max-w-xl">
+              AI is included: the tutor, quiz grading, code and system design reviews, mock interviews and resume insights work with no setup and no API key. Adding your own key is optional; Prep then uses your provider account first and its own when yours is rate limited.
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground max-w-xl">
+              The tutor, code reviews, system-design grading, mock-interview follow-ups and resume-versus-job insights run on your own API key. Keys are encrypted at rest and only ever sent to the provider you chose. Several keys of the same provider form a pool: when one is rate limited or out of quota, the next one is used automatically.
+            </p>
+          )}
         </div>
         <div className="hidden md:flex shrink-0 opacity-90 hover:opacity-100 transition-opacity z-10">
           <AiProviderVector />
@@ -259,6 +278,20 @@ export default function AiProvidersPanel({ user, onSignIn, onToast }: { user: Ap
             </section>
           )}
 
+          {included && !keys.length && !showOwnKey ? (
+            <section className="surface p-5 rounded-2xl border border-border flex flex-wrap items-center justify-between gap-4" aria-label="Your own key">
+              <div className="flex flex-col gap-1 max-w-xl">
+                <h3 className="text-sm font-bold text-foreground">You don&apos;t need a key</h3>
+                <p className="text-xs text-muted-foreground">
+                  Only add one if you want AI to run on your own Groq, OpenAI, Gemini, Mistral or OpenRouter account. Keys are encrypted at rest and only ever sent to that provider.
+                </p>
+              </div>
+              <button type="button" className="btn btn-ghost border border-border text-xs" onClick={() => setShowOwnKey(true)}>
+                Use my own key
+              </button>
+            </section>
+          ) : (
+          <>
           <div className="flex flex-col gap-3">
             <label className="text-sm font-bold text-foreground">Choose a provider</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -374,6 +407,8 @@ export default function AiProvidersPanel({ user, onSignIn, onToast }: { user: Ap
             )}
             {error && <p className="text-xs text-destructive bg-destructive/10 p-2.5 rounded-lg border border-destructive/20">⚠️ {error}</p>}
           </section>
+          </>
+          )}
         </div>
       )}
     </div>

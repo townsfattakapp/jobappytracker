@@ -66,6 +66,34 @@ export interface Candidate {
   own: boolean
   /** Id of the learner's pooled key behind apiKey, when it came from the pool. */
   keyId?: string
+  /** Other models of the same provider, tried only when `model` turns out to be retired or unknown. */
+  alternates?: string[]
+}
+
+/**
+ * Providers retire models (Gemini 2.0 Flash in June 2026, GPT-4o mini in January 2027).
+ * A model the provider reports as missing is skipped for a while, so every request
+ * does not pay for a failing call, and the provider's next model answers instead.
+ */
+const MODEL_GONE_MS = 6 * 60 * 60 * 1000
+const goneModels = new Map<string, number>()
+const goneKey = (provider: AiProviderId, model: string) => `${provider}:${model}`
+export function markModelGone(provider: AiProviderId, model: string, at: number) {
+  goneModels.set(goneKey(provider, model), at + MODEL_GONE_MS)
+}
+export function isModelGone(provider: AiProviderId, model: string, at: number) {
+  const until = goneModels.get(goneKey(provider, model))
+  if (until === undefined) return false
+  if (until > at) return true
+  goneModels.delete(goneKey(provider, model))
+  return false
+}
+export function resetModelHealth() {
+  goneModels.clear()
+}
+/** A provider answer that means the model itself does not exist (any more), not that the request was bad. */
+export function isModelUnavailable(e: { kind: string; message: string }) {
+  return e.kind === 'validation' && /^model unavailable/.test(e.message)
 }
 
 export function resolveCandidates(req: AiRequest, deps: GatewayDeps): Candidate[] {
@@ -77,8 +105,13 @@ export function resolveCandidates(req: AiRequest, deps: GatewayDeps): Candidate[
     const adapter = deps.adapters.find((a) => a.id === id)
     if (!adapter || !apiKey) return
     if (out.some((o) => o.adapter.id === id && (!own || o.apiKey === apiKey))) return
-    const model = fp?.models[id] || adapter.models[0]
-    out.push({ adapter, model, apiKey, own, ...(keyId ? { keyId } : {}) })
+    const at = (deps.now ?? Date.now)()
+    const preferred = [fp?.models[id], ...adapter.models].filter((m): m is string => Boolean(m))
+    const ordered = Array.from(new Set(preferred))
+    const live = ordered.filter((m) => !isModelGone(id, m, at))
+    // When every model is marked gone, try them all again rather than give up on the provider.
+    const [model, ...alternates] = live.length ? live : ordered
+    out.push({ adapter, model, apiKey, own, ...(keyId ? { keyId } : {}), ...(alternates.length ? { alternates } : {}) })
   }
   // The learner's own keys first (one provider, every key of the pool in rotation order), then platform keys in policy order.
   const own = req.userKeys?.keys.length ? req.userKeys : req.userKey ? { provider: req.userKey.provider, keys: [{ id: '', key: req.userKey.key }] } : null
@@ -124,52 +157,63 @@ export async function runGateway<T = Record<string, unknown>>(req: AiRequest, de
   let lastKind: AiGatewayError['kind'] = 'server'
   let lastMessage = 'no provider answered'
   for (const c of candidates) {
-    let nudged = false
-    let messages = req.messages
-    for (let attempt = 0; attempt <= deps.policy.maxRetries; attempt++) {
-      const t0 = now()
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), deps.policy.timeoutMs)
-      try {
-        const reply = await c.adapter.call({ model: c.model, messages, temperature, json: Boolean(req.json), maxTokens, signal: controller.signal, fetchImpl }, c.apiKey)
-        clearTimeout(timer)
-        const latencyMs = now() - t0
-        let data: T | null = null
-        if (req.json) {
-          const parsed = extractJsonObject(reply.content)
-          const valid = parsed ? (validate ? validate(parsed) : (parsed as unknown as T)) : null
-          if (!valid) {
-            attempts.push({ provider: c.adapter.id, model: c.model, status: 'error', errorKind: parsed ? 'validation' : 'malformed', latencyMs })
-            lastKind = parsed ? 'validation' : 'malformed'
-            lastMessage = parsed ? 'provider JSON did not match the expected shape' : 'provider did not return JSON'
-            if (!nudged && attempt < deps.policy.maxRetries) {
-              nudged = true
-              messages = [...req.messages, { role: 'user', content: 'Your previous reply was not a valid JSON object of the requested shape. Reply with only the JSON object.' }]
-              continue
+    for (const model of [c.model, ...(c.alternates ?? [])]) {
+      let modelGone = false
+      let nudged = false
+      let messages = req.messages
+      for (let attempt = 0; attempt <= deps.policy.maxRetries; attempt++) {
+        const t0 = now()
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), deps.policy.timeoutMs)
+        try {
+          const reply = await c.adapter.call({ model, messages, temperature, json: Boolean(req.json), maxTokens, signal: controller.signal, fetchImpl }, c.apiKey)
+          clearTimeout(timer)
+          const latencyMs = now() - t0
+          let data: T | null = null
+          if (req.json) {
+            const parsed = extractJsonObject(reply.content)
+            const valid = parsed ? (validate ? validate(parsed) : (parsed as unknown as T)) : null
+            if (!valid) {
+              attempts.push({ provider: c.adapter.id, model, status: 'error', errorKind: parsed ? 'validation' : 'malformed', latencyMs })
+              lastKind = parsed ? 'validation' : 'malformed'
+              lastMessage = parsed ? 'provider JSON did not match the expected shape' : 'provider did not return JSON'
+              if (!nudged && attempt < deps.policy.maxRetries) {
+                nudged = true
+                messages = [...req.messages, { role: 'user', content: 'Your previous reply was not a valid JSON object of the requested shape. Reply with only the JSON object.' }]
+                continue
+              }
+              break
             }
+            data = valid
+          }
+          attempts.push({ provider: c.adapter.id, model, status: 'ok', latencyMs })
+          if (c.keyId && deps.onKeyOutcome) await deps.onKeyOutcome(c.keyId, 'ok', {}).catch(() => undefined)
+          const usage: AiUsage = reply.usage
+          await deps.record({ requestId, userId: req.userId, feature: req.feature, provider: c.adapter.id, model: reply.model, status: 'ok', errorKind: null, errorId: null, promptChars, promptTokens: usage.promptTokens, completionTokens: usage.completionTokens, latencyMs: now() - started, attempts: attempts.length, sensitivity: req.sensitivity })
+          return { ok: true, result: { content: reply.content, data, provider: c.adapter.id, model: reply.model, usage, latencyMs: now() - started, attempts, requestId } }
+        } catch (error) {
+          clearTimeout(timer)
+          const e = error instanceof AiError || (error && typeof error === 'object' && (error as { name?: string }).name === 'AiError' && 'kind' in error) ? (error as AiError) : new AiError('server', (error as Error)?.message || 'provider failure')
+          attempts.push({ provider: c.adapter.id, model, status: 'error', errorKind: e.kind, latencyMs: now() - t0 })
+          lastKind = e.kind
+          lastMessage = e.message
+          if (isModelUnavailable(e)) {
+            markModelGone(c.adapter.id, model, now())
+            logEvent('warn', 'ai.model_unavailable', { requestId, provider: c.adapter.id, model, message: e.message })
+            modelGone = true
             break
           }
-          data = valid
+          if (c.keyId && deps.onKeyOutcome && (e.kind === 'auth' || e.kind === 'rate_limit')) {
+            // A pooled learner key that is rejected or rate limited is set aside and the next key of the pool is tried at once.
+            await deps.onKeyOutcome(c.keyId, e.kind, { message: e.message, retryAfterMs: e.retryAfterMs ?? null }).catch(() => undefined)
+            break
+          }
+          if (e.kind === 'auth' || !RETRYABLE.has(e.kind)) break
+          if (attempt < deps.policy.maxRetries) await sleep(Math.min(e.retryAfterMs ?? 500 * 2 ** attempt, 5000))
         }
-        attempts.push({ provider: c.adapter.id, model: c.model, status: 'ok', latencyMs })
-        if (c.keyId && deps.onKeyOutcome) await deps.onKeyOutcome(c.keyId, 'ok', {}).catch(() => undefined)
-        const usage: AiUsage = reply.usage
-        await deps.record({ requestId, userId: req.userId, feature: req.feature, provider: c.adapter.id, model: reply.model, status: 'ok', errorKind: null, errorId: null, promptChars, promptTokens: usage.promptTokens, completionTokens: usage.completionTokens, latencyMs: now() - started, attempts: attempts.length, sensitivity: req.sensitivity })
-        return { ok: true, result: { content: reply.content, data, provider: c.adapter.id, model: reply.model, usage, latencyMs: now() - started, attempts, requestId } }
-      } catch (error) {
-        clearTimeout(timer)
-        const e = error instanceof AiError || (error && typeof error === 'object' && (error as { name?: string }).name === 'AiError' && 'kind' in error) ? (error as AiError) : new AiError('server', (error as Error)?.message || 'provider failure')
-        attempts.push({ provider: c.adapter.id, model: c.model, status: 'error', errorKind: e.kind, latencyMs: now() - t0 })
-        lastKind = e.kind
-        lastMessage = e.message
-        if (c.keyId && deps.onKeyOutcome && (e.kind === 'auth' || e.kind === 'rate_limit')) {
-          // A pooled learner key that is rejected or rate limited is set aside and the next key of the pool is tried at once.
-          await deps.onKeyOutcome(c.keyId, e.kind, { message: e.message, retryAfterMs: e.retryAfterMs ?? null }).catch(() => undefined)
-          break
-        }
-        if (e.kind === 'auth' || !RETRYABLE.has(e.kind)) break
-        if (attempt < deps.policy.maxRetries) await sleep(Math.min(e.retryAfterMs ?? 500 * 2 ** attempt, 5000))
       }
+      // A retired model moves on to the provider's next model; anything else moves on to the next candidate.
+      if (!modelGone) break
     }
     // Next candidate: another key of the learner's pool, or the next provider (sensitive requests stay on one provider).
   }

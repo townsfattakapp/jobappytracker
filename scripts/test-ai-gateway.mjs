@@ -19,7 +19,7 @@ await build({
   external: ['drizzle-orm', 'drizzle-orm/*', 'pg', 'next/*'],
   logLevel: 'silent',
 })
-const { runGateway, resolveCandidates, extractJsonObject } = await import('../scratch/ai-tests/gateway.mjs')
+const { runGateway, resolveCandidates, extractJsonObject, resetModelHealth } = await import('../scratch/ai-tests/gateway.mjs')
 const adapters = await import('../scratch/ai-tests/adapters.mjs')
 const { DEFAULT_AI_POLICY, normalizeAiPolicy } = await import('../scratch/ai-tests/policy.mjs')
 const v = await import('../scratch/ai-tests/validators.mjs')
@@ -258,4 +258,56 @@ test('validators keep AI output subordinate to the deterministic facts', () => {
   assert.equal(v.validateRefinedDraft('Hi there, I am applying for the Backend Engineer role at Acme with 3 years of Java experience.', original, ['[Name]']), null, 'placeholder removed')
   assert.equal(v.validateRefinedDraft('Hi [Name], I am applying for the Backend Engineer role at Acme with 5 years of Java experience. Thank you.', original, ['[Name]']), null, 'new number invented')
   assert.equal(v.validateRefinedDraft('Hi [Name], as discussed when we met, I am applying for the Backend Engineer role at Acme with 3 years of Java experience. Thank you.', original, ['[Name]']), null, 'invented relationship')
+})
+
+test('a retired model falls through to the provider\'s next model, is remembered, and a bad request is not mistaken for one', async () => {
+  resetModelHealth()
+  const gone = { kind: 'error', error: 'validation' }
+  const retired = (id, models, steps) => {
+    const a = scripted(id, steps, models)
+    const call = a.call.bind(a)
+    // Scripted errors carry "<id> <kind>" as the message; a retired model's message comes from classify().
+    a.call = async (input) => {
+      if (steps[0] === gone) {
+        steps.shift()
+        a.calls.push(input)
+        throw new AiError('validation', `model unavailable: The model ${input.model} has been decommissioned`, 400)
+      }
+      return call(input)
+    }
+    return a
+  }
+  const groq = retired('groq', ['old-model', 'new-model'], [gone, { kind: 'ok', content: 'new model answered' }])
+  const d = deps([groq])
+  const out = await runGateway(req(), d)
+  assert.equal(out.ok, true)
+  assert.equal(out.result.content, 'new model answered')
+  assert.deepEqual(groq.calls.map((c) => c.model), ['old-model', 'new-model'])
+  // The next request goes straight to the model that works.
+  const again = await runGateway(req(), d)
+  assert.equal(again.ok, true)
+  assert.deepEqual(groq.calls.map((c) => c.model), ['old-model', 'new-model', 'new-model'])
+  assert.equal(resolveCandidates(req(), d)[0].model, 'new-model')
+
+  // Every model of a provider retired: the next provider answers.
+  resetModelHealth()
+  const dead = retired('groq', ['a', 'b'], [gone, gone])
+  const backup = scripted('openai', [{ kind: 'ok', content: 'backup answered' }])
+  const out2 = await runGateway(req(), deps([dead, backup]))
+  assert.equal(out2.result.provider, 'openai')
+  assert.deepEqual(dead.calls.map((c) => c.model), ['a', 'b'])
+
+  // Real provider responses are classified: retired or unknown models, but not an over-long prompt.
+  const respond = (status, body) => async () => new Response(body, { status })
+  const call = (fetchImpl) => adapters.openAiAdapter.call({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'hi' }], temperature: 0, json: false, maxTokens: 10, signal: new AbortController().signal, fetchImpl }, 'k')
+  await assert.rejects(call(respond(404, '{"error":{"message":"The model `gpt-4o-mini` does not exist or you do not have access to it.","code":"model_not_found"}}')), (e) => /^model unavailable/.test(e.message))
+  await assert.rejects(call(respond(400, '{"error":{"message":"The model `llama-3.1-8b-instant` has been decommissioned and is no longer supported.","code":"model_decommissioned"}}')), (e) => /^model unavailable/.test(e.message))
+  await assert.rejects(call(respond(400, '{"error":{"message":"This model\'s maximum context length is 128000 tokens.","code":"context_length_exceeded"}}')), (e) => !/^model unavailable/.test(e.message))
+  resetModelHealth()
+})
+
+test('every built-in provider lists current models first', () => {
+  assert.equal(adapters.geminiAdapter.models.includes('gemini-2.0-flash'), false, 'gemini-2.0-flash was shut down on 2026-06-01')
+  assert.equal(adapters.openAiAdapter.models[0] === 'gpt-4o-mini', false, 'gpt-4o-mini shuts down on 2027-01-14')
+  assert.equal(adapters.groqAdapter.models[0], 'openai/gpt-oss-120b')
 })

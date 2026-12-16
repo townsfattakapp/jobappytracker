@@ -79,6 +79,9 @@ export default function PrivacyPage() {
         </p>
         <ul>
           <li>
+            <strong>Included AI:</strong> Unless you add your own key, AI requests are processed by the AI providers Prep uses (such as Groq and OpenAI), on paid API plans whose terms do not let the provider train models on your content.
+          </li>
+          <li>
             <strong>Bring-Your-Own-Key (BYOK):</strong> Learners may supply their own API keys (e.g., Groq, OpenAI). Learner keys are encrypted at rest with AES-256 and sent strictly to the designated provider for that learner&rsquo;s requests.
           </li>
           <li>
@@ -112,6 +115,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Cloud Hosting &amp; Compute:</strong> Vercel Inc. and PostgreSQL Cloud Provider for hosting, serverless functions, and database storage.
+          </li>
+          <li>
+            <strong>AI Processing:</strong> The AI providers that run included AI features (such as Groq and OpenAI), which receive only the text needed for each request.
           </li>
           <li>
             <strong>Transactional Email:</strong> Transactional mail infrastructure (such as Resend or SMTP provider) for account confirmation and security notifications.
