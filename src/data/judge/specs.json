@@ -1,0 +1,718 @@
+{
+ "dsa-two-sum": {
+  "compare": "sorted",
+  "fn": "twoSum",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ],
+   [
+    "target",
+    "int"
+   ]
+  ],
+  "returns": "int[]"
+ },
+ "dsa-valid-anagram": {
+  "compare": "exact",
+  "fn": "isAnagram",
+  "params": [
+   [
+    "s",
+    "string"
+   ],
+   [
+    "t",
+    "string"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-group-anagrams": {
+  "compare": "nested",
+  "fn": "groupAnagrams",
+  "params": [
+   [
+    "strs",
+    "string[]"
+   ]
+  ],
+  "returns": "string[][]"
+ },
+ "dsa-top-k-frequent-elements": {
+  "compare": "sorted",
+  "fn": "topKFrequent",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ],
+   [
+    "k",
+    "int"
+   ]
+  ],
+  "returns": "int[]"
+ },
+ "dsa-product-of-array-except-self": {
+  "compare": "exact",
+  "fn": "productExceptSelf",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int[]"
+ },
+ "dsa-longest-consecutive-sequence": {
+  "compare": "exact",
+  "fn": "longestConsecutive",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-valid-palindrome": {
+  "compare": "exact",
+  "fn": "isPalindrome",
+  "params": [
+   [
+    "s",
+    "string"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-two-sum-ii": {
+  "compare": "exact",
+  "fn": "twoSum",
+  "params": [
+   [
+    "numbers",
+    "int[]"
+   ],
+   [
+    "target",
+    "int"
+   ]
+  ],
+  "returns": "int[]"
+ },
+ "dsa-3sum": {
+  "compare": "nested",
+  "fn": "threeSum",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int[][]"
+ },
+ "dsa-container-with-most-water": {
+  "compare": "exact",
+  "fn": "maxArea",
+  "params": [
+   [
+    "height",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-trapping-rain-water": {
+  "compare": "exact",
+  "fn": "trap",
+  "params": [
+   [
+    "height",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-best-time-to-buy-and-sell-stock": {
+  "compare": "exact",
+  "fn": "maxProfit",
+  "params": [
+   [
+    "prices",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-longest-substring-without-repeating-characters": {
+  "compare": "exact",
+  "fn": "lengthOfLongestSubstring",
+  "params": [
+   [
+    "s",
+    "string"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-longest-repeating-character-replacement": {
+  "compare": "exact",
+  "fn": "characterReplacement",
+  "params": [
+   [
+    "s",
+    "string"
+   ],
+   [
+    "k",
+    "int"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-minimum-window-substring": {
+  "compare": "exact",
+  "fn": "minWindow",
+  "params": [
+   [
+    "s",
+    "string"
+   ],
+   [
+    "t",
+    "string"
+   ]
+  ],
+  "returns": "string"
+ },
+ "dsa-linked-list-cycle": {
+  "compare": "exact",
+  "fn": "hasCycle",
+  "params": [
+   [
+    "head",
+    "CycleList"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-find-the-duplicate-number": {
+  "compare": "exact",
+  "fn": "findDuplicate",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-binary-search": {
+  "compare": "exact",
+  "fn": "search",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ],
+   [
+    "target",
+    "int"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-search-in-rotated-sorted-array": {
+  "compare": "exact",
+  "fn": "search",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ],
+   [
+    "target",
+    "int"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-find-minimum-in-rotated-sorted-array": {
+  "compare": "exact",
+  "fn": "findMin",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-valid-parentheses": {
+  "compare": "exact",
+  "fn": "isValid",
+  "params": [
+   [
+    "s",
+    "string"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-daily-temperatures": {
+  "compare": "exact",
+  "fn": "dailyTemperatures",
+  "params": [
+   [
+    "temperatures",
+    "int[]"
+   ]
+  ],
+  "returns": "int[]"
+ },
+ "dsa-reverse-linked-list": {
+  "compare": "exact",
+  "fn": "reverseList",
+  "params": [
+   [
+    "head",
+    "ListNode"
+   ]
+  ],
+  "returns": "ListNode"
+ },
+ "dsa-merge-two-sorted-lists": {
+  "compare": "exact",
+  "fn": "mergeTwoLists",
+  "params": [
+   [
+    "list1",
+    "ListNode"
+   ],
+   [
+    "list2",
+    "ListNode"
+   ]
+  ],
+  "returns": "ListNode"
+ },
+ "dsa-invert-binary-tree": {
+  "compare": "exact",
+  "fn": "invertTree",
+  "params": [
+   [
+    "root",
+    "TreeNode"
+   ]
+  ],
+  "returns": "TreeNode"
+ },
+ "dsa-maximum-depth-of-binary-tree": {
+  "compare": "exact",
+  "fn": "maxDepth",
+  "params": [
+   [
+    "root",
+    "TreeNode"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-diameter-of-binary-tree": {
+  "compare": "exact",
+  "fn": "diameterOfBinaryTree",
+  "params": [
+   [
+    "root",
+    "TreeNode"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-validate-binary-search-tree": {
+  "compare": "exact",
+  "fn": "isValidBST",
+  "params": [
+   [
+    "root",
+    "TreeNode"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-number-of-islands": {
+  "compare": "exact",
+  "fn": "numIslands",
+  "params": [
+   [
+    "grid",
+    "char[][]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-clone-graph": {
+  "compare": "exact",
+  "fn": "cloneGraph",
+  "params": [
+   [
+    "node",
+    "Graph"
+   ]
+  ],
+  "returns": "Graph",
+  "label": "adjList"
+ },
+ "dsa-course-schedule": {
+  "compare": "exact",
+  "fn": "canFinish",
+  "params": [
+   [
+    "numCourses",
+    "int"
+   ],
+   [
+    "prerequisites",
+    "int[][]"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-climbing-stairs": {
+  "compare": "exact",
+  "fn": "climbStairs",
+  "params": [
+   [
+    "n",
+    "int"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-coin-change": {
+  "compare": "exact",
+  "fn": "coinChange",
+  "params": [
+   [
+    "coins",
+    "int[]"
+   ],
+   [
+    "amount",
+    "int"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-unique-paths": {
+  "compare": "exact",
+  "fn": "uniquePaths",
+  "params": [
+   [
+    "m",
+    "int"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-longest-common-subsequence": {
+  "compare": "exact",
+  "fn": "longestCommonSubsequence",
+  "params": [
+   [
+    "text1",
+    "string"
+   ],
+   [
+    "text2",
+    "string"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-maximum-subarray": {
+  "compare": "exact",
+  "fn": "maxSubArray",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-merge-intervals": {
+  "compare": "sorted",
+  "fn": "merge",
+  "params": [
+   [
+    "intervals",
+    "int[][]"
+   ]
+  ],
+  "returns": "int[][]"
+ },
+ "dsa-single-number": {
+  "compare": "exact",
+  "fn": "singleNumber",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-min-stack": {
+  "compare": "exact",
+  "design": {
+   "cls": "MinStack",
+   "ctor": [],
+   "methods": {
+    "push": [
+     [
+      "int"
+     ],
+     "void"
+    ],
+    "pop": [
+     [],
+     "void"
+    ],
+    "top": [
+     [],
+     "int"
+    ],
+    "getMin": [
+     [],
+     "int"
+    ]
+   }
+  }
+ },
+ "dsa-largest-rectangle-in-histogram": {
+  "compare": "exact",
+  "fn": "largestRectangleArea",
+  "params": [
+   [
+    "heights",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-remove-nth-node-from-end-of-list": {
+  "compare": "exact",
+  "fn": "removeNthFromEnd",
+  "params": [
+   [
+    "head",
+    "ListNode"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ],
+  "returns": "ListNode"
+ },
+ "dsa-lru-cache": {
+  "compare": "exact",
+  "design": {
+   "cls": "LRUCache",
+   "ctor": [
+    "int"
+   ],
+   "methods": {
+    "get": [
+     [
+      "int"
+     ],
+     "int"
+    ],
+    "put": [
+     [
+      "int",
+      "int"
+     ],
+     "void"
+    ]
+   }
+  }
+ },
+ "dsa-binary-tree-level-order-traversal": {
+  "compare": "exact",
+  "fn": "levelOrder",
+  "params": [
+   [
+    "root",
+    "TreeNode"
+   ]
+  ],
+  "returns": "int[][]"
+ },
+ "dsa-implement-trie-prefix-tree": {
+  "compare": "exact",
+  "design": {
+   "cls": "Trie",
+   "ctor": [],
+   "methods": {
+    "insert": [
+     [
+      "string"
+     ],
+     "void"
+    ],
+    "search": [
+     [
+      "string"
+     ],
+     "bool"
+    ],
+    "startsWith": [
+     [
+      "string"
+     ],
+     "bool"
+    ]
+   }
+  }
+ },
+ "dsa-subsets": {
+  "compare": "nested",
+  "fn": "subsets",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int[][]"
+ },
+ "dsa-house-robber": {
+  "compare": "exact",
+  "fn": "rob",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-kth-largest-element-in-an-array": {
+  "compare": "exact",
+  "fn": "findKthLargest",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ],
+   [
+    "k",
+    "int"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-find-median-from-data-stream": {
+  "compare": "exact",
+  "design": {
+   "cls": "MedianFinder",
+   "ctor": [],
+   "methods": {
+    "addNum": [
+     [
+      "int"
+     ],
+     "void"
+    ],
+    "findMedian": [
+     [],
+     "double"
+    ]
+   }
+  }
+ },
+ "dsa-combination-sum": {
+  "compare": "nested",
+  "fn": "combinationSum",
+  "params": [
+   [
+    "candidates",
+    "int[]"
+   ],
+   [
+    "target",
+    "int"
+   ]
+  ],
+  "returns": "int[][]"
+ },
+ "dsa-word-search": {
+  "compare": "exact",
+  "fn": "exist",
+  "params": [
+   [
+    "board",
+    "char[][]"
+   ],
+   [
+    "word",
+    "string"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-rotting-oranges": {
+  "compare": "exact",
+  "fn": "orangesRotting",
+  "params": [
+   [
+    "grid",
+    "int[][]"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-jump-game": {
+  "compare": "exact",
+  "fn": "canJump",
+  "params": [
+   [
+    "nums",
+    "int[]"
+   ]
+  ],
+  "returns": "bool"
+ },
+ "dsa-number-of-1-bits": {
+  "compare": "exact",
+  "fn": "hammingWeight",
+  "params": [
+   [
+    "n",
+    "uint32"
+   ]
+  ],
+  "returns": "int"
+ },
+ "dsa-redundant-connection": {
+  "compare": "exact",
+  "fn": "findRedundantConnection",
+  "params": [
+   [
+    "edges",
+    "int[][]"
+   ]
+  ],
+  "returns": "int[]"
+ }
+}

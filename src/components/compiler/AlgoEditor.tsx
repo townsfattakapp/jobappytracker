@@ -9,15 +9,30 @@ import {
   type RunnerLanguage,
   type RunResult,
 } from "../../lib/codeRunner";
+import {
+  judgeSolution,
+  type JudgeMode,
+  type JudgeResponse,
+} from "../../lib/judge/client";
+import JudgeResults from "./JudgeResults";
 
 interface AlgoEditorProps {
   initialLanguage?: string;
   initialCode?: string;
   onCodeChange?: (code: string) => void;
-  onLanguageChange?: (language: string) => void;
+  /** Return false to refuse the switch (e.g. the learner kept their code). */
+  onLanguageChange?: (language: string) => boolean | void;
   readOnly?: boolean;
   /** Total component height (CSS length). */
   height?: string;
+  /**
+   * Coding-problem mode: "Run" checks the problem's examples and "Submit" runs
+   * every test, as on LeetCode, instead of a free-form run with stdin.
+   */
+  judge?: {
+    problemId: string;
+    onResult?: (report: JudgeResponse, language: RunnerLanguage, code: string) => void;
+  };
 }
 
 type Status = "idle" | "running" | "ok" | "error";
@@ -29,6 +44,7 @@ export default function AlgoEditor({
   onLanguageChange,
   readOnly = false,
   height = "600px",
+  judge,
 }: AlgoEditorProps) {
   const [code, setCode] = useState(initialCode);
   const [language, setLanguage] = useState<RunnerLanguage>(() =>
@@ -40,6 +56,8 @@ export default function AlgoEditor({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [consoleOpen, setConsoleOpen] = useState(true);
+  const [judgeMode, setJudgeMode] = useState<JudgeMode>("run");
+  const [report, setReport] = useState<JudgeResponse | null>(null);
   const isDark = useIsDark();
   const runRef = useRef<() => void>(() => {});
   const outputRef = useRef<HTMLDivElement>(null);
@@ -59,8 +77,9 @@ export default function AlgoEditor({
   };
 
   const changeLanguage = (next: RunnerLanguage) => {
+    if (onLanguageChange?.(next) === false) return;
     setLanguage(next);
-    onLanguageChange?.(next);
+    setReport(null);
     setResult(null);
     setError(null);
     setStatus("idle");
@@ -98,17 +117,46 @@ export default function AlgoEditor({
       setStatus("error");
     }
   };
-  runRef.current = () => void run();
+  const runTests = async (mode: JudgeMode) => {
+    if (!judge || status === "running") return;
+    if (!code.trim()) {
+      setError("Nothing to run yet. Write your solution first.");
+      setStatus("error");
+      setConsoleOpen(true);
+      return;
+    }
+    setJudgeMode(mode);
+    setStatus("running");
+    setError(null);
+    setConsoleOpen(true);
+    try {
+      const res = await judgeSolution(judge.problemId, language, code, mode);
+      setReport(res);
+      setStatus(res.verdict === "Accepted" ? "ok" : "error");
+      judge.onResult?.(res, language, code);
+    } catch (err) {
+      setReport(null);
+      setError(err instanceof Error ? err.message : "The code runner failed");
+      setStatus("error");
+    }
+  };
+  runRef.current = () => void (judge ? runTests("run") : run());
+  const submitRef = useRef<() => void>(() => {});
+  submitRef.current = () => void runTests("submit");
 
   const onMount: OnMount = (editor, monaco) => {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () =>
       runRef.current(),
     );
+    editor.addCommand(
+      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
+      () => submitRef.current(),
+    );
   };
 
   useEffect(() => {
     if (outputRef.current) outputRef.current.scrollTop = 0;
-  }, [result, error]);
+  }, [result, error, report]);
 
   const isEmpty = !code.trim();
   const hasOutput = Boolean(
@@ -116,7 +164,11 @@ export default function AlgoEditor({
   );
 
   return (
-    <div className="runner" style={{ height }} data-status={status}>
+    <div
+      className={`runner ${judge ? "is-judge" : ""}`}
+      style={{ height }}
+      data-status={status}
+    >
       {/* Toolbar */}
       <div className="runner-toolbar">
         <label className="runner-lang">
@@ -142,10 +194,43 @@ export default function AlgoEditor({
               : "Runs on a remote sandbox"
           }
         >
-          {language === "javascript" ? "Runs in browser" : "Runs in sandbox"}
+          {judge
+            ? "Checked against tests"
+            : language === "javascript"
+              ? "Runs in browser"
+              : "Runs in sandbox"}
         </span>
         <div className="ml-auto flex items-center gap-1.5">
-          {!readOnly && (
+          {!readOnly && judge && (
+            <>
+              <button
+                type="button"
+                onClick={() => void runTests("run")}
+                disabled={status === "running"}
+                className="runner-tool"
+                title="Run the examples (Ctrl+Enter)"
+              >
+                {status === "running" && judgeMode === "run" ? "Running…" : "Run"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void runTests("submit")}
+                disabled={status === "running"}
+                className="runner-run"
+                title="Run every test, hidden ones included (Ctrl+Shift+Enter)"
+              >
+                {status === "running" && judgeMode === "submit" ? (
+                  <>
+                    <span className="runner-spinner" aria-hidden="true" />{" "}
+                    Judging
+                  </>
+                ) : (
+                  "Submit"
+                )}
+              </button>
+            </>
+          )}
+          {!readOnly && !judge && (
             <>
               <button
                 type="button"
@@ -280,18 +365,26 @@ export default function AlgoEditor({
               >
                 ▸
               </span>
-              Output
-              {status === "ok" && result && (
+              {judge ? "Test results" : "Output"}
+              {judge && status !== "running" && report && (
+                <span
+                  className={`runner-badge ${report.verdict === "Accepted" ? "is-ok" : "is-err"}`}
+                >
+                  {report.verdict === "Accepted" ? "✓" : "✕"} {report.passed}/
+                  {report.total}
+                </span>
+              )}
+              {!judge && status === "ok" && result && (
                 <span className="runner-badge is-ok">
                   ✓ Exit 0 · {result.timeMs} ms
                 </span>
               )}
-              {status === "error" && result && (
+              {!judge && status === "error" && result && (
                 <span className="runner-badge is-err">
                   ✕ Exit {result.exitCode}
                 </span>
               )}
-              {status === "error" && !result && (
+              {status === "error" && !result && !report && (
                 <span className="runner-badge is-err">✕ Failed</span>
               )}
               {status === "running" && (
@@ -302,7 +395,7 @@ export default function AlgoEditor({
               {result?.engine && (
                 <span className="hidden sm:inline">{result.engine}</span>
               )}
-              {(hasOutput || error) && (
+              {(hasOutput || error || report) && (
                 <span
                   role="button"
                   tabIndex={0}
@@ -310,6 +403,7 @@ export default function AlgoEditor({
                   onClick={(e) => {
                     e.stopPropagation();
                     setResult(null);
+                    setReport(null);
                     setError(null);
                     setStatus("idle");
                   }}
@@ -318,6 +412,7 @@ export default function AlgoEditor({
                       e.preventDefault();
                       e.stopPropagation();
                       setResult(null);
+                      setReport(null);
                       setError(null);
                       setStatus("idle");
                     }
@@ -328,7 +423,17 @@ export default function AlgoEditor({
               )}
             </span>
           </button>
-          {consoleOpen && (
+          {consoleOpen && judge && (
+            <div className="runner-output" ref={outputRef} aria-live="polite">
+              <JudgeResults
+                report={report}
+                running={status === "running"}
+                runningMode={judgeMode}
+                error={status !== "running" ? error : null}
+              />
+            </div>
+          )}
+          {consoleOpen && !judge && (
             <div className="runner-output" ref={outputRef} aria-live="polite">
               {status === "running" && (
                 <p className="runner-muted">Compiling and running your code…</p>

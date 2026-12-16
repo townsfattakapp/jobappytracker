@@ -570,6 +570,8 @@ export interface DsaAttempt {
   outcome: 'Solved' | 'Solved with Hints' | 'Failed'
   confidence: 1 | 2 | 3 | 4 | 5
   mistakesOrNotes?: string
+  /** Set when the attempt was checked by the judge (Submit). */
+  tests?: { verdict: string; passed: number; total: number }
 }
 
 export interface RevisionItem {

@@ -1737,7 +1737,7 @@ export default function App() {
                     setDsaProblems((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
                   }}
                   onSaveAttempt={(summary, newStatus) => {
-                    setDsaAttemptSummaries((prev) => [summary, ...prev])
+                    setDsaAttemptSummaries((prev) => [summary, ...prev.filter((s) => s.id !== summary.id)])
                     setDsaProblems((prev) => prev.map((p) => (p.id === selectedProblem.id ? { ...p, status: newStatus } : p)))
                     showToast('Attempt saved')
                   }}
