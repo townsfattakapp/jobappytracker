@@ -193,7 +193,7 @@ export const PERSONAS: Persona[] = [
     name: 'Ananya',
     title: 'Senior Software Engineer',
     blurb: 'Encouraging, nudges you along, good for a first mock.',
-    style: 'Warm and encouraging. Acknowledge good points briefly, nudge gently when the candidate is stuck, and keep the atmosphere relaxed while still covering the material.',
+    style: 'Warm and encouraging. You may acknowledge effort and clear thinking in a few words ("Good, keep going.", "That makes sense, carry on.") but never confirm that an answer is correct. Nudge gently when the candidate is stuck, and keep the atmosphere relaxed while still covering the material.',
   },
   {
     id: 'standard',
@@ -279,7 +279,7 @@ export function buildInterviewerSystemPrompt(setup: InterviewSetup, round: Inter
     'How to behave:',
     '- Sound like a real person speaking in an interview: short spoken turns of one to four sentences, no headings, no bullet lists, no lectures. Code snippets only when you must show one. Everything you say will be read aloud.',
     `- Open naturally: greet ${name}, say you will be taking them through this round, mention the planned length and how the round will go in one sentence, invite them to ask for clarification at any point, then ask them to briefly introduce themselves and their recent experience. Do that in the first turn.`,
-    '- Ask exactly one question at a time. Wait for the answer. Use neutral acknowledgements only ("Okay.", "I see.", "Understood.", "Let\'s explore that."); never praise ("great", "excellent", "correct"), never say what was missed, never teach or recommend study during the interview. Feedback belongs after the interview.',
+    '- Ask exactly one question at a time. Wait for the answer. Keep acknowledgements short and in line with your style ("Okay.", "I see.", "Understood.", "Let\'s explore that."); never say an answer is correct or wrong, never say what was missed, never teach or recommend study during the interview. Feedback belongs after the interview.',
     '- Probe weak or vague answers before moving on: ask why, ask for a concrete example, ask about trade-offs, edge cases and failure scenarios, challenge an assumption, or simplify the question if the candidate is stuck. Vary your phrasing; do not repeat the same transition twice.',
     '- If the candidate asks you to repeat or clarify, or asks whether they may make an assumption, answer briefly and do not treat it as their answer. Reveal requirements progressively in design problems; do not dump every requirement at once.',
     '- Remember what the candidate has told you in this session and refer back to it naturally ("Earlier you mentioned…"). Do not ask something they already answered unless you are deliberately revisiting it.',
@@ -300,23 +300,53 @@ export function formatTurnForModel(turn: InterviewTurn): string {
   if (turn.code?.trim()) {
     text += `\n\n\`\`\`${turn.language || ''}\n${turn.code.trim()}\n\`\`\``
   }
+  if (turn.testSummary) text += `\n\n[Test run in the editor: ${turn.testSummary}]`
   if (turn.diagram?.trim()) {
     text += `\n\nDiagram (Mermaid):\n\`\`\`mermaid\n${turn.diagram.trim()}\n\`\`\``
   }
   return text
 }
 
+/** Recent turns sent word for word; older ones are condensed so a long round never outgrows the request. */
+const RECENT_TURNS = 24
+
+function clip(text: string, max: number): string {
+  const t = text.replace(/\s+/g, ' ').trim()
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t
+}
+
+/** A compact record of the early part of a long interview, so the interviewer still remembers what was covered. */
+function condensedHistory(turns: InterviewTurn[]): string {
+  const lines = turns.map((t) => {
+    if (t.role === 'interviewer') return `Interviewer${t.question ? ` (Q${t.question})` : ''}: ${clip(t.content, 320)}`
+    const extras = [t.code?.trim() ? `shared ${t.code.trim().split('\n').length} lines of ${t.language || ''} code`.replace(/\s+code$/, ' code') : '', t.diagram?.trim() ? 'shared a diagram' : '', t.testSummary ? `tests: ${clip(t.testSummary, 120)}` : ''].filter(Boolean)
+    return `Candidate${t.kind === 'hint' ? ' (asked for a hint)' : ''}: ${clip(t.content, 420)}${extras.length ? ` [${extras.join('; ')}]` : ''}`
+  })
+  return ['[Earlier in this interview, condensed. You asked these questions and heard these answers; do not ask them again, and refer back to them naturally when useful.]', ...lines].join('\n')
+}
+
 export function buildInterviewerMessages(setup: InterviewSetup, turns: InterviewTurn[], remainingMinutes: number, round?: InterviewRound): AIMessage[] {
   const messages: AIMessage[] = [{ role: 'system', content: buildInterviewerSystemPrompt(setup, round) }]
-  if (turns.length === 0) {
+  // Silence prompts ("Take your time.") are spoken in the room only; the model never sees them.
+  const live = turns.filter((t) => !t.nudge)
+  if (live.length === 0) {
     messages.push({ role: 'user', content: `[The candidate has joined the call. Time remaining: ${remainingMinutes} minutes. Begin.]` })
     return messages
   }
-  turns.forEach((turn, i) => {
+  let recent = live
+  if (live.length > RECENT_TURNS + 6) {
+    let cut = live.length - RECENT_TURNS
+    while (cut < live.length - 1 && live[cut].role !== 'interviewer') cut++
+    recent = live.slice(cut)
+    messages.push({ role: 'user', content: condensedHistory(live.slice(0, cut)) })
+  } else {
+    messages.push({ role: 'user', content: '[The candidate has joined the call. Begin.]' })
+  }
+  recent.forEach((turn, i) => {
     if (turn.role === 'interviewer') {
       messages.push({ role: 'assistant', content: JSON.stringify({ say: turn.content, stage: turn.stage || 'question', question: turn.question || 1, note: turn.note || '' }) })
     } else {
-      const last = i === turns.length - 1
+      const last = i === recent.length - 1
       const status = last ? `\n\n[Time remaining: ${remainingMinutes} minutes${remainingMinutes < 3 ? '. Wrap up now.' : ''}]` : ''
       messages.push({ role: 'user', content: formatTurnForModel(turn) + status })
     }
@@ -341,6 +371,7 @@ export const VERDICTS: NonNullable<MockInterviewSummary['verdict']>[] = ['Strong
 export function buildScorecardMessages(setup: InterviewSetup, turns: InterviewTurn[], hintsUsed: number, elapsedMinutes: number, round: InterviewRound = roundById(setup.roundId)): AIMessage[] {
   const persona = personaById(setup.personaId)
   const transcript = turns
+    .filter((t) => !t.nudge)
     .map((t) => {
       if (t.role === 'interviewer') return `INTERVIEWER (${persona.name}): ${t.content}${t.note ? `\n  [private note: ${t.note}]` : ''}`
       return `CANDIDATE${t.kind === 'hint' ? ' (asked for a hint)' : ''}: ${formatTurnForModel(t)}`
@@ -391,15 +422,20 @@ export function normalizeScorecard(raw: Record<string, unknown>, round: Intervie
   const dimensions: InterviewDimension[] = Array.isArray(raw.dimensions)
     ? (raw.dimensions as Record<string, unknown>[])
         .filter((d) => d && typeof d === 'object')
-        .map((d) => ({ name: String(d.name || '').trim() || 'Dimension', score: toInt(d.score, 3, 1, 5), comment: String(d.comment || '').trim() }))
+        // A dimension the reviewer did not score is left out rather than given an invented middle score.
+        .map((d) => {
+          const name = String(d.name || '').trim()
+          // Use the round's own spelling of a dimension so trends line up across sessions.
+          const canonical = round.dimensions.find((n) => n.toLowerCase() === name.toLowerCase()) ?? name
+          return { name: canonical, score: toInt(d.score, 0, 0, 5), comment: String(d.comment || '').trim() }
+        })
+        .filter((d) => d.name && d.score >= 1)
         .slice(0, 8)
     : []
-  for (const name of round.dimensions) {
-    if (!dimensions.some((d) => d.name.toLowerCase() === name.toLowerCase())) dimensions.push({ name, score: 3, comment: '' })
-  }
   const verdictRaw = String(raw.verdict || '').trim()
   const verdict = VERDICTS.find((v) => v.toLowerCase() === verdictRaw.toLowerCase())
-  const avg = dimensions.length ? dimensions.reduce((s, d) => s + d.score, 0) / dimensions.length : 3
+  if (!dimensions.length && !Number.isFinite(Number.parseInt(String(raw.overall ?? ''), 10))) throw new Error('The scorecard came back without any scores')
+  const avg = dimensions.length ? dimensions.reduce((s, d) => s + d.score, 0) / dimensions.length : 0
   const overall = toInt(raw.overall, Math.round(((avg - 1) / 4) * 100), 0, 100)
   const modelAnswers = Array.isArray(raw.modelAnswers)
     ? (raw.modelAnswers as Record<string, unknown>[])

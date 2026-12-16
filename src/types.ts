@@ -786,6 +786,10 @@ export interface InterviewTurn {
   stage?: 'intro' | 'question' | 'follow_up' | 'closing' | 'done'
   question?: number
   note?: string
+  /** Interviewer turns: a spoken silence prompt ("Take your time."), shown in the transcript but never sent to the model. */
+  nudge?: boolean
+  /** Candidate code turns: the result of running the code against the problem's tests, shared with the interviewer. */
+  testSummary?: string
   /** Milliseconds since the session started. */
   at?: number
 }

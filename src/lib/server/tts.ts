@@ -65,7 +65,7 @@ export interface VoicePolicy {
   enabled: boolean
 }
 
-export const DEFAULT_VOICE_POLICY: VoicePolicy = { providerOrder: ['openai', 'google', 'elevenlabs', 'fixture'], voices: {}, rate: 0.95, locale: 'en-IN', silenceThinkingSec: 25, silenceClarifySec: 60, endOfSpeechSec: 4, timeoutMs: 15_000, enabled: true }
+export const DEFAULT_VOICE_POLICY: VoicePolicy = { providerOrder: ['openai', 'google', 'elevenlabs', 'fixture'], voices: {}, rate: 0.95, locale: 'en-IN', silenceThinkingSec: 25, silenceClarifySec: 60, endOfSpeechSec: 7, timeoutMs: 15_000, enabled: true }
 
 const num = (v: unknown, fallback: number, min: number, max: number) => {
   const n = typeof v === 'number' ? v : Number(v)

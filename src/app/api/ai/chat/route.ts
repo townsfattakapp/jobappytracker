@@ -11,7 +11,7 @@ import { rateLimited } from '../../../../lib/server/rateLimit'
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
 
-const MAX_MESSAGES = 60
+const MAX_MESSAGES = 80
 const MAX_TOTAL_CHARS = 120_000
 const NO_KEY_MESSAGE = 'Add your Groq, Gemini, Mistral, OpenRouter or OpenAI API key in Settings to enable AI features.'
 

@@ -27,7 +27,7 @@ export interface VoiceSettings {
   endOfSpeechSec: number
 }
 
-export const DEFAULT_VOICE_SETTINGS: VoiceSettings = { enabled: true, rate: 0.95, voiceId: null, captions: true, autoSend: true, silenceThinkingSec: 25, silenceClarifySec: 60, endOfSpeechSec: 4 }
+export const DEFAULT_VOICE_SETTINGS: VoiceSettings = { enabled: true, rate: 0.95, voiceId: null, captions: true, autoSend: true, silenceThinkingSec: 25, silenceClarifySec: 60, endOfSpeechSec: 7 }
 
 const SETTINGS_KEY = 'prep-interview-voice'
 

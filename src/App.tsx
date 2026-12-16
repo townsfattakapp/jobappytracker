@@ -1527,7 +1527,8 @@ export default function App() {
                       setSelectedLabId(task.linkedActivityId)
                       setView('labs')
                     } else if (task.activity === 'Take Mock Interview') {
-                      setActiveInterview({ roundId: roundForTrack(info?.track.title), level: 'Medium', minutes: 30, personaId: 'standard', voice: true, candidateName: user?.name || undefined })
+                      // The free plan runs Easy 20-minute rounds; a pass gets the realistic Medium 30-minute default.
+                      setActiveInterview({ roundId: roundForTrack(info?.track.title), level: onFreePlan ? 'Easy' : 'Medium', minutes: onFreePlan ? 20 : 30, personaId: 'standard', voice: true, candidateName: user?.name || undefined })
                       setView('mock')
                     } else if (task.curriculumTaskId && task.curriculumTaskId.startsWith('q-')) {
                       setSelectedTopicId(task.curriculumTaskId)
@@ -1836,6 +1837,7 @@ export default function App() {
                   openReportId={openReportId}
                   onReportClosed={() => setOpenReportId(null)}
                   onDeleteInterview={(id) => setMockInterviewSummaries((prev) => prev.filter((s) => s.id !== id))}
+                  onUpdateInterview={(summary) => setMockInterviewSummaries((prev) => prev.map((s) => (s.id === summary.id ? summary : s)))}
                 />
               )
             ) : view === 'topicWorkspace' && selectedTopicId ? (

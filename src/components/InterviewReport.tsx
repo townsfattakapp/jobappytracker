@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { InterviewSessionTranscript, MockInterviewSummary } from '../types'
 import { getInterviewSessionTranscript } from '../db'
-import { personaById, verdictTone } from '../lib/interview/config'
+import { LEVELS, personaById, verdictTone, type InterviewSetup } from '../lib/interview/config'
+import { countHints, requestScorecard } from '../lib/interview/scoring'
 import { useRoundById } from '../lib/interview/hooks'
 import { renderMarkdownRich } from '../lib/markdown'
 import AnswerRetrySection from './AnswerRetrySection'
@@ -11,6 +12,8 @@ interface InterviewReportProps {
   summary: MockInterviewSummary
   onClose: () => void
   onRetake?: () => void
+  /** Saves a scorecard produced again for a round whose feedback failed the first time. */
+  onUpdate?: (summary: MockInterviewSummary) => void
 }
 
 export function VerdictBadge({ verdict, size = 'sm' }: { verdict: MockInterviewSummary['verdict']; size?: 'sm' | 'lg' }) {
@@ -35,10 +38,11 @@ export function ScoreRing({ score, size = 72 }: { score: number; size?: number }
 }
 
 /** Full scorecard for a finished mock interview, with the transcript underneath. */
-export default function InterviewReport({ summary, onClose, onRetake }: InterviewReportProps) {
+export default function InterviewReport({ summary, onClose, onRetake, onUpdate }: InterviewReportProps) {
   const [transcript, setTranscript] = useState<InterviewSessionTranscript | null | undefined>(undefined)
   const [showTranscript, setShowTranscript] = useState(false)
   const [openAnswer, setOpenAnswer] = useState<number | null>(0)
+  const [regen, setRegen] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
   const round = useRoundById(summary.roundId)
   const persona = personaById(summary.personaId)
 
@@ -68,6 +72,21 @@ export default function InterviewReport({ summary, onClose, onRetake }: Intervie
 
   const turns = transcript?.transcript || []
   const scored = typeof summary.overallScore === 'number' && !summary.incomplete
+  const canRegenerate = Boolean(onUpdate && summary.incomplete && summary.roundId && turns.some((t) => t.role === 'candidate'))
+
+  const regenerate = async () => {
+    if (!onUpdate || regen.busy) return
+    setRegen({ busy: true, error: null })
+    try {
+      const level = (LEVELS.some((l) => l.id === summary.difficulty) ? summary.difficulty : 'Medium') as InterviewSetup['level']
+      const setup: InterviewSetup = { roundId: round.id, level, minutes: (summary.plannedMinutes || 30) as InterviewSetup['minutes'], personaId: persona.id, voice: false }
+      const card = await requestScorecard(setup, turns, summary.hintsUsed ?? countHints(turns), summary.durationMinutes, round)
+      onUpdate({ ...summary, incomplete: false, strengths: card.strengths, improvementAreas: card.improvements, recommendedRevisionTopics: card.recommendedTopics, overallScore: card.overall, verdict: card.verdict, summary: card.summary, dimensions: card.dimensions, modelAnswers: card.modelAnswers, nextSteps: card.nextSteps, rating: (Math.min(5, Math.max(1, Math.round(card.overall / 20))) || 1) as 1 | 2 | 3 | 4 | 5 })
+      setRegen({ busy: false, error: null })
+    } catch (err) {
+      setRegen({ busy: false, error: err instanceof Error ? err.message : 'The scorecard could not be generated. Try again in a minute.' })
+    }
+  }
 
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade">
@@ -98,6 +117,15 @@ export default function InterviewReport({ summary, onClose, onRetake }: Intervie
 
         <div className="iv-report-body">
           {summary.summary && <p className={`iv-report-summary ${summary.incomplete ? 'is-muted' : ''}`}>{summary.summary}</p>}
+          {canRegenerate && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void regenerate()} disabled={regen.busy}>
+                {regen.busy ? 'Writing your scorecard…' : 'Generate the scorecard again'}
+              </button>
+              <span className="text-xs text-muted-foreground">Uses the saved transcript of this round; nothing is lost.</span>
+              {regen.error && <p className="w-full text-sm text-destructive" role="alert">{regen.error}</p>}
+            </div>
+          )}
 
           {summary.dimensions && summary.dimensions.length > 0 && (
             <section>

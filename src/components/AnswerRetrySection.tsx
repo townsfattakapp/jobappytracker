@@ -60,11 +60,14 @@ ${answer}`
       // Clean JSON if wrapped in markdown code blocks
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '').trim()
       const parsed = JSON.parse(cleaned) as ScoreResult
+      // Only show what the reviewer actually returned; an incomplete reply is an error, never an invented score.
+      const score = typeof parsed.score === 'number' ? parsed.score : Number.parseFloat(String(parsed.score ?? ''))
+      if (!Number.isFinite(score) || !parsed.verdict) throw new Error('The reviewer’s reply was incomplete. Try again.')
       setResult({
-        score: typeof parsed.score === 'number' ? Math.min(10, Math.max(1, parsed.score)) : 7.5,
-        verdict: parsed.verdict || 'Good revision attempt!',
-        highlights: Array.isArray(parsed.highlights) ? parsed.highlights : ['Addressed key parts of the question.'],
-        nextTip: parsed.nextTip || 'Keep practicing STAR-formatted answers with metrics.',
+        score: Math.min(10, Math.max(1, score)),
+        verdict: parsed.verdict,
+        highlights: Array.isArray(parsed.highlights) ? parsed.highlights.filter((h) => typeof h === 'string' && h.trim()) : [],
+        nextTip: typeof parsed.nextTip === 'string' ? parsed.nextTip : '',
       })
     } catch (err) {
       if (err instanceof AiRequestError && err.code === 'no_key') {
