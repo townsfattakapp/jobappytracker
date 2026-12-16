@@ -1340,6 +1340,14 @@ html:not(.dark) .lp-window { box-shadow: 0 40px 80px -42px rgba(38, 33, 29, 0.35
 .lp-window img, .lp-shot img { display: block; width: 100%; height: auto; }
 .lp-proof { padding: 0 0 1rem; }
 .lp-proof .lp-hiring-line { margin-top: 0; padding-top: 2rem; border-top: 1px solid var(--lp-border); }
+.lp-community { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; padding-top: 2rem; border-top: 1px solid var(--lp-border); }
+.lp-proof .lp-community + .lp-hiring-line { margin-top: 1.75rem; }
+.lp-community-figure { margin: 0; font-family: var(--font-display, var(--font-sans)); font-size: clamp(2rem, 4.2vw, 2.6rem); font-weight: 750; letter-spacing: -0.03em; line-height: 1; color: var(--lp-text); font-variant-numeric: tabular-nums; }
+.lp-community-text { flex: 1 1 20rem; max-width: 42rem; }
+.lp-community-claim, .lp-community-note { margin: 0; font-size: 0.9rem; line-height: 1.5; }
+.lp-community-claim { font-weight: 600; color: var(--lp-text); }
+.lp-community-claim a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.lp-community-note { margin-top: 0.15rem; color: var(--lp-muted); }
 
 .lp-head { max-width: 40rem; margin-bottom: clamp(2rem, 4.5vw, 3.25rem); }
 .lp-head h2 {
