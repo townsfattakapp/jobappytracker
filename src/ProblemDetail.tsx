@@ -100,7 +100,11 @@ export default function ProblemDetail({
   // Progressive hints reveal state
   const [revealedHints, setRevealedHints] = useState<number[]>([])
   const [showSolution, setShowSolution] = useState(false)
-  const [selectedSolutionLang, setSelectedSolutionLang] = useState<'Java' | 'Python' | 'TypeScript'>('Java')
+  const [selectedSolutionLang, setSelectedSolutionLang] = useState<string | null>(null)
+  const solutionLangs = ['Java', 'Python', 'C++', 'Go', 'TypeScript'].filter((l) => problem.solution?.code?.[l])
+  // Open the reference in the language the learner is writing, when there is one.
+  const shownSolutionLang =
+    selectedSolutionLang ?? (solutionLangs.includes(language) ? language : language === 'JavaScript' && solutionLangs.includes('TypeScript') ? 'TypeScript' : solutionLangs[0] ?? 'Java')
 
   // Practice Stopwatch
   const [timerSeconds, setTimerSeconds] = useState(0)
@@ -879,13 +883,13 @@ export default function ProblemDetail({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Verified Reference Code</span>
                       <div className="flex gap-1">
-                        {(['Java', 'Python', 'TypeScript'] as const).map(lang => (
+                        {solutionLangs.map(lang => (
                           <button
                             key={lang}
                             type="button"
                             onClick={() => setSelectedSolutionLang(lang)}
                             className={`text-xs px-2.5 py-1 rounded-md border font-semibold ${
-                              selectedSolutionLang === lang ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 border-border text-muted-foreground'
+                              shownSolutionLang === lang ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 border-border text-muted-foreground'
                             }`}
                           >
                             {lang}
@@ -894,7 +898,7 @@ export default function ProblemDetail({
                       </div>
                     </div>
                     <pre className="bg-muted p-4 rounded-xl text-xs font-mono overflow-x-auto text-foreground border border-border">
-                      {problem.solution.code[selectedSolutionLang] || problem.solution.code['Java'] || '// Solution in this language coming soon'}
+                      {problem.solution.code[shownSolutionLang] || problem.solution.code['Java']}
                     </pre>
                   </div>
 

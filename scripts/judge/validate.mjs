@@ -24,13 +24,6 @@ const seedText = readFileSync('src/data/javaDsaSeed.ts', 'utf8')
 const seed = JSON.parse(seedText.slice(seedText.indexOf('= [') + 2, seedText.lastIndexOf(']') + 1))
 
 const KEY = { java: 'Java', python: 'Python', typescript: 'TypeScript', javascript: 'TypeScript', cpp: 'C++', go: 'Go' }
-// C++ and Go solutions are written separately (scripts/judge/solutions-cpp-go.json) until they are merged into the seed.
-let extra = {}
-try {
-  extra = JSON.parse(readFileSync('scripts/judge/solutions-cpp-go.json', 'utf8'))
-} catch {
-  extra = {}
-}
 const work = mkdtempSync(join(tmpdir(), 'judge-'))
 
 function run(cmd, args, input, opts = {}) {
@@ -90,7 +83,7 @@ for (const lang of langs) {
   for (const p of seed) {
     if (only && !p.id.includes(only)) continue
     const spec = specs[p.id]
-    let code = mode === 'solutions' ? p.solution?.code?.[KEY[lang]] || extra[p.id]?.[KEY[lang]] : p.starterCode?.[KEY[lang]] || starterFor(lang, spec)
+    let code = mode === 'solutions' ? p.solution?.code?.[KEY[lang]] : p.starterCode?.[KEY[lang]] || starterFor(lang, spec)
     if (!code) continue
     if (lang === 'javascript' && mode === 'solutions') code = (await transform(code, { loader: 'ts' })).code
     if (lang === 'javascript' && mode === 'starters') code = starterFor('javascript', spec)
