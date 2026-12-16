@@ -116,15 +116,18 @@ const turns = [
   { role: 'candidate', content: 'Use a hash map.', kind: 'answer', code: 'return {}', language: 'java' },
 ]
 msgs = buildInterviewerMessages(setup, turns, 2)
-assert.equal(msgs.length, 3)
-assert.match(msgs[2].content, /```java/); assert.match(msgs[2].content, /Wrap up now/)
-assert.equal(JSON.parse(msgs[1].content).say, 'Hi Asha. Two Sum?')
+// An opening user turn comes first, so no provider ever sees an assistant turn straight after the system prompt.
+assert.equal(msgs.length, 4)
+assert.equal(msgs[1].role, 'user'); assert.match(msgs[1].content, /joined the call/)
+assert.match(msgs[3].content, /```java/); assert.match(msgs[3].content, /Wrap up now/)
+assert.equal(JSON.parse(msgs[2].content).say, 'Hi Asha. Two Sum?')
 const score = buildScorecardMessages(setup, turns, 1, 12)
 assert.match(score[0].content, /Hints requested: 1/); assert.match(score[1].content, /CANDIDATE/)
 const card = normalizeScorecard({ overall: '72', verdict: 'hire', summary: 'ok', dimensions: [{ name: 'Problem solving', score: 4, comment: 'good' }], strengths: ['x'], improvements: [], modelAnswers: [{ question: 'q', answer: 'a' }], recommendedTopics: ['Hashing'] }, roundById('dsa'))
-assert.equal(card.overall, 72); assert.equal(card.verdict, 'Hire'); assert.equal(card.dimensions.length, 5)
+// Only dimensions the reviewer actually scored are kept; none are padded with an invented score.
+assert.equal(card.overall, 72); assert.equal(card.verdict, 'Hire'); assert.equal(card.dimensions.length, 1)
 assert.equal(card.dimensions.find((d) => d.name === 'Problem solving').score, 4)
-const fallback = normalizeScorecard({}, roundById('behavioral'))
-assert.equal(fallback.dimensions.length, 5); assert.ok(fallback.verdict); assert.ok(fallback.overall >= 0 && fallback.overall <= 100)
+// A reply with no scores at all is an error (the room retries), never a made-up scorecard.
+assert.throws(() => normalizeScorecard({}, roundById('behavioral')), /without any scores/)
 console.log('PASS: interview prompts carry persona, code and time; scorecards normalise')
 console.log('Billing tests passed.')
