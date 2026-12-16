@@ -1162,7 +1162,7 @@ export default function App() {
           {user && billing?.entitlement && onFreePlan && !freeStripHidden && view !== 'mock' && (
             <div className="free-strip" role="status">
               <span>
-                <strong>Free plan.</strong> One 20-minute mock interview a day, the job tracker and a sample of live openings.
+                <strong>Free plan.</strong> One 20-minute mock interview and one full coding submission a day, the job tracker and a sample of live openings.
               </span>
               <span className="free-strip-actions">
                 <button type="button" className="free-strip-cta" onClick={() => setPaywallForced(true)}>

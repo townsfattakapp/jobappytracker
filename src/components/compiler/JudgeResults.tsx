@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { JudgeMode, JudgeResponse } from '../../lib/judge/client'
+import { BILLING_REQUIRED_EVENT } from '../../lib/aiGatewayClient'
 
 const VERDICT_TONE: Record<JudgeResponse['verdict'], 'ok' | 'err'> = {
   Accepted: 'ok',
@@ -12,6 +13,7 @@ const VERDICT_TONE: Record<JudgeResponse['verdict'], 'ok' | 'err'> = {
 
 function summaryLine(r: JudgeResponse): string {
   if (r.verdict === 'Compile Error') return 'Your code did not compile. Fix the first error below; later errors often disappear with it.'
+  if (r.lockedHidden && r.verdict === 'Accepted') return `All ${r.total} example${r.total === 1 ? '' : 's'} passed. ${r.lockedHidden} hidden tests with edge cases and large inputs have not run yet.`
   if (r.verdict === 'Accepted') {
     if (r.mode === 'submit') return `All ${r.total} tests passed, including ${r.hiddenTotal} hidden tests with edge cases and large inputs.${r.slowestMs !== null ? ` Slowest test: ${r.slowestMs < 1 ? '<1' : Math.round(r.slowestMs)} ms.` : ''}`
     return `All ${r.total} example${r.total === 1 ? '' : 's'} passed. Submit to run the hidden tests too: edge cases and large inputs.`
@@ -58,9 +60,21 @@ export default function JudgeResults({ report, running, runningMode, error }: { 
   return (
     <div className="judge">
       <div className={`judge-verdict is-${tone}`} role="status">
-        <strong>{report.verdict}</strong>
+        <strong>{report.lockedHidden && report.verdict === 'Accepted' ? 'Examples passed' : report.verdict}</strong>
         <span>{summaryLine(report)}</span>
       </div>
+      {Boolean(report.lockedHidden) && (
+        <div className="judge-locked" role="note">
+          <p>
+            <strong>Hidden tests catch what the examples miss</strong>: empty inputs, duplicates, the largest sizes. You have used today&apos;s free
+            submission, so only the examples ran. Your next free submission is tomorrow; a pass runs every test on every submission.
+          </p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => window.dispatchEvent(new Event(BILLING_REQUIRED_EVENT))}>
+            Run the hidden tests now
+          </button>
+        </div>
+      )}
+      {report.freePlan && report.mode === 'submit' && <p className="runner-muted judge-free-note">That was today&apos;s free full submission. Runs on the examples stay free.</p>}
       {report.verdict === 'Compile Error' && <pre className="runner-line is-err judge-compile">{report.compileError}</pre>}
       {report.verdict !== 'Compile Error' && report.cases.length > 0 && (
         <>

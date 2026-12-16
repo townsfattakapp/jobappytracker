@@ -8,11 +8,17 @@ import { useRoundById } from '../lib/interview/hooks'
 import { renderMarkdownRich } from '../lib/markdown'
 import { searchCurriculum } from '../lib/curriculum/registry'
 import AnswerRetrySection from './AnswerRetrySection'
+import { ArrowRight, Check } from 'lucide-react'
+import { usePricing } from '../lib/billing/usePricing'
+import { PLANS } from '../lib/billing/plan'
 
 interface InterviewReportProps {
   summary: MockInterviewSummary
   onClose: () => void
   onRetake?: () => void
+  /** False for accounts on the free plan: the report then shows what a pass adds for this learner. */
+  isPro?: boolean
+  onUpgrade?: () => void
   /** Saves a scorecard produced again for a round whose feedback failed the first time. */
   onUpdate?: (summary: MockInterviewSummary) => void
   /** Opens a learning topic; "Revise next" topics that match the curriculum become links. */
@@ -41,7 +47,52 @@ export function ScoreRing({ score, size = 72 }: { score: number; size?: number }
 }
 
 /** Full scorecard for a finished mock interview, with the transcript underneath. */
-export default function InterviewReport({ summary, onClose, onRetake, onUpdate, onOpenTopic }: InterviewReportProps) {
+/**
+ * Free plan: the moment after a scorecard is when a learner knows exactly what to work on. Name their weakest
+ * area and what a pass lets them do about it today, instead of a generic pitch.
+ */
+function NextStepForFree({ summary, onUpgrade }: { summary: MockInterviewSummary; onUpgrade: () => void }) {
+  const { pricing } = usePricing()
+  const fromPrice = pricing.plans[0]?.priceLabel ?? `₹${PLANS[0].priceInr}`
+  const weakest = [...(summary.dimensions ?? [])].sort((a, b) => a.score - b.score)[0]
+  const topics = summary.recommendedRevisionTopics.slice(0, 2)
+  const coding = /coding|dsa|machine/i.test(summary.roundId ?? '')
+  const title =
+    weakest && weakest.score <= 3
+      ? `${weakest.name} is what held this round back (${weakest.score}/5)`
+      : typeof summary.overallScore === 'number'
+        ? `You scored ${summary.overallScore}/100. Practise again while this is fresh`
+        : 'Practise again while this is fresh'
+  return (
+    <section className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card p-5" aria-label="Your next step">
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Your next step</p>
+      <h4 className="text-lg font-display font-bold mt-1 text-foreground leading-snug">{title}</h4>
+      <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
+        Scores move when you practise the same skill again while the feedback is fresh, at the level of the real interview. On the free plan your next round is tomorrow, at Easy level for 20 minutes.
+      </p>
+      <ul className="mt-3 space-y-1.5 text-sm">
+        {[
+          'Another round now, at Medium or Hard, for 30 to 60 minutes',
+          topics.length ? `Lessons, quizzes and revision for ${topics.join(' and ')}` : 'Every learning track, with quizzes and revision',
+          coding ? 'Coding problems checked against hidden tests, like the real round' : 'Your resume checked against the jobs you are applying for',
+        ].map((item) => (
+          <li key={item} className="flex items-start gap-2">
+            <Check size={15} className="text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" className="btn btn-primary inline-flex items-center gap-2" onClick={onUpgrade}>
+          Practise again now · from {fromPrice} <ArrowRight size={15} aria-hidden="true" />
+        </button>
+        <span className="text-xs text-muted-foreground">{PLANS[0].name} · one payment by UPI or card · never renews on its own</span>
+      </div>
+    </section>
+  )
+}
+
+export default function InterviewReport({ summary, onClose, onRetake, onUpdate, onOpenTopic, isPro = true, onUpgrade }: InterviewReportProps) {
   const [transcript, setTranscript] = useState<InterviewSessionTranscript | null | undefined>(undefined)
   const [showTranscript, setShowTranscript] = useState(false)
   const [openAnswer, setOpenAnswer] = useState<number | null>(0)
@@ -175,6 +226,8 @@ export default function InterviewReport({ summary, onClose, onRetake, onUpdate, 
             </div>
           )}
 
+          {!isPro && onUpgrade && scored && <NextStepForFree summary={summary} onUpgrade={onUpgrade} />}
+
           {summary.modelAnswers && summary.modelAnswers.length > 0 && (
             <section>
               <h3>Model answers</h3>
@@ -267,10 +320,16 @@ export default function InterviewReport({ summary, onClose, onRetake, onUpdate, 
         </div>
 
         <div className="iv-report-foot">
-          {onRetake && (
-            <button type="button" className="btn btn-primary" onClick={onRetake}>
-              Retake this round
+          {!isPro && onUpgrade && scored ? (
+            <button type="button" className="btn btn-primary" onClick={onUpgrade}>
+              Practise again now
             </button>
+          ) : (
+            onRetake && (
+              <button type="button" className="btn btn-primary" onClick={onRetake}>
+                Retake this round
+              </button>
+            )
           )}
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Close

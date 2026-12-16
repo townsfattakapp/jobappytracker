@@ -337,7 +337,7 @@ export default function Sidebar({
           <div className="p-3 rounded-xl border border-primary/30 bg-primary/10 space-y-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Free plan</span>
             <p className="text-[12px] text-muted-foreground leading-snug">
-              One 20-minute mock interview a day. A pass unlocks every round, the code runner and resume checks.
+              One 20-minute mock interview and one full coding submission a day. A pass unlocks every round, unlimited submissions and resume checks.
             </p>
             <button type="button" onClick={onUpgrade} className="btn btn-primary btn-sm w-full text-xs">
               See passes

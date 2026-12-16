@@ -6,7 +6,14 @@ import type { JudgeReport } from './verdict'
 export const JUDGE_SPECS = specsJson as unknown as Record<string, ProblemSpec>
 
 export type JudgeMode = 'run' | 'submit'
-export type JudgeResponse = JudgeReport & { mode: JudgeMode; timeMs: number }
+export type JudgeResponse = JudgeReport & {
+  mode: JudgeMode
+  timeMs: number
+  /** Free plan, daily submission used: the examples were checked and this many hidden tests were not run. */
+  lockedHidden?: number
+  /** The account has no pass (runs and submissions are metered per day). */
+  freePlan?: boolean
+}
 
 export class JudgeError extends Error {
   code: string

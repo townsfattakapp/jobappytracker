@@ -112,6 +112,21 @@ function fixtureReply(messages: AiMessage[], json: boolean): string {
     const original = last.split('Follow-up to rephrase:')[1]?.trim() ?? ''
     return `Thanks, that helps. ${original.replace(/\?$/, '')}?`
   }
+  if (/hiring committee reviewer/i.test(system) && json) {
+    // A plausible scorecard so development runs reach a complete report (dimension names come from the prompt).
+    const names = (/Score these dimensions from 1 to 5: ([^\n]+?)\./.exec(system)?.[1] ?? 'Problem solving; Communication').split(';').map((n) => n.trim()).filter(Boolean)
+    return JSON.stringify({
+      overall: 58,
+      verdict: 'Lean no hire',
+      summary: 'Fixture scorecard: you reached a working idea but explained it late and skipped edge cases.',
+      dimensions: names.map((name, i) => ({ name, score: i === 0 ? 2 : 3, comment: `Fixture comment on ${name.toLowerCase()}.` })),
+      strengths: ['Fixture: you asked a clarifying question before starting.'],
+      improvements: ['Fixture: state the complexity before you code.'],
+      modelAnswers: [{ question: 'Fixture question', answer: 'Fixture model answer.' }],
+      recommendedTopics: ['Hashing', 'Two pointers'],
+      nextSteps: ['Fixture: practise one more round on hashing.'],
+    })
+  }
   if (/interview coach/i.test(system)) return 'Fixture coach note: revisit the areas listed under needs improvement first, practise naming trade-offs out loud, and bring one concrete production example to each behavioural answer before your next attempt.'
   if (/resume-versus-job/i.test(system) && json) {
     try {

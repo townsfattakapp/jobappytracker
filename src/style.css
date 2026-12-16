@@ -5019,6 +5019,31 @@ button.fit-node:focus-visible { outline: 2px solid hsl(var(--ring)); outline-off
 .judge-verdict.is-err strong {
   color: hsl(4 75% 70%);
 }
+.judge-locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.6rem;
+  border: 1px solid hsl(38 60% 45% / 0.45);
+  background: hsl(38 60% 45% / 0.12);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: hsl(36 20% 82%);
+}
+.judge-locked p {
+  flex: 1 1 22rem;
+  margin: 0;
+}
+.judge-locked strong {
+  color: hsl(38 85% 70%);
+}
+.judge-free-note {
+  font-size: 0.75rem;
+}
 .judge-tabs {
   display: flex;
   flex-wrap: wrap;

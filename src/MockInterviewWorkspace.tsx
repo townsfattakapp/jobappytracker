@@ -646,6 +646,8 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
       {report && (
         <InterviewReport
           summary={report}
+          isPro={isPro}
+          onUpgrade={onUpgrade}
           onClose={closeReport}
           onUpdate={onUpdateInterview}
           onOpenTopic={onOpenTopic}

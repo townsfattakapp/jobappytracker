@@ -38,6 +38,7 @@ interface SystemDesignExerciseDetailProps {
 }
 
 type StudioTab = 'canvas' | 'brief' | 'blueprint' | 'review' | 'history'
+const FREE_SAMPLE_EXERCISE = 'sd-design-a-url-shortener'
 
 export default function SystemDesignExerciseDetail({
   exercise,
@@ -151,6 +152,9 @@ export default function SystemDesignExerciseDetail({
 
   const guide = systemDesignGuides[exercise.id]
   const referenceBlueprint = systemDesignReferenceBlueprints[exercise.id]
+  // One reference answer is free, so a learner sees the quality of all 19 before paying.
+  const freeSample = exercise.id === FREE_SAMPLE_EXERCISE
+  const canSeeBlueprint = isPro || freeSample
 
   // Check if current draft has any written content
   const hasContent = Boolean(
@@ -494,7 +498,8 @@ export default function SystemDesignExerciseDetail({
               }`}
             >
               <Layers size={14} aria-hidden="true" /> FAANG Blueprint
-              {!isPro && <Lock size={11} className="text-primary" aria-hidden="true" />}
+              {!canSeeBlueprint && <Lock size={11} className="text-primary" aria-hidden="true" />}
+              {!isPro && freeSample && <span className="ml-1 px-1.5 text-[10px] rounded-full bg-emerald-500/15 text-emerald-600 font-bold">Free</span>}
             </button>
           )}
           <button
@@ -825,15 +830,27 @@ export default function SystemDesignExerciseDetail({
       )}
 
       {/* TAB 3: FAANG REFERENCE BLUEPRINT */}
-      {activeTab === 'blueprint' && referenceBlueprint && !isPro && (
+      {activeTab === 'blueprint' && referenceBlueprint && !canSeeBlueprint && (
         <ProUpgradeGate
           title={`Unlock the FAANG Reference Blueprint for ${exercise.title}`}
-          description="Compare your draft against an L5/L6 gold-standard architecture diagram, schema, API spec, and scaling trade-offs."
+          description="Compare your draft against an L5/L6 gold-standard architecture diagram, schema, API spec, and scaling trade-offs. The URL Shortener answer is free to read, so you can see what you get."
           onUpgrade={onUpgrade}
         />
       )}
-      {activeTab === 'blueprint' && referenceBlueprint && isPro && (
+      {activeTab === 'blueprint' && referenceBlueprint && canSeeBlueprint && (
         <div className="flex flex-col gap-6">
+          {!isPro && (
+            <div className="surface p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-foreground max-w-2xl">
+                <strong>Free sample.</strong> Every one of the 19 design exercises has a reference answer like this one, with capacity maths, trade-offs and, for low-level designs, Java code that runs. A pass opens all of them and the strict AI review of your own design.
+              </p>
+              {onUpgrade && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={onUpgrade}>
+                  See passes
+                </button>
+              )}
+            </div>
+          )}
           <div className="surface p-6 rounded-2xl border border-border flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-3">
               <div>
