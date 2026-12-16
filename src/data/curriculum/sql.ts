@@ -32,13 +32,13 @@ export const tracksqlCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-8hnp7kbba',
-      title: `What exactly is SQL?`,
+      title: `What are DDL, DML, DCL and TCL commands in SQL?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `SQL commands are grouped by what they do. DDL builds or changes tables, DML adds, reads, changes or removes rows, DCL gives or takes away permissions, and TCL saves or undoes a group of changes.`,
+      detailedExplanation: `SQL (Structured Query Language) is the declarative language used to define and query relational databases, and its statements are commonly grouped into categories. Data Definition Language (DDL) changes the schema: CREATE, ALTER, DROP and TRUNCATE. Data Manipulation Language (DML) works on rows: INSERT, UPDATE, DELETE and, where supported, MERGE; SELECT is sometimes listed separately as Data Query Language (DQL) and sometimes grouped with DML. Data Control Language (DCL) manages permissions with GRANT and REVOKE. Transaction Control Language (TCL) groups changes into atomic units with COMMIT, ROLLBACK and SAVEPOINT, with BEGIN or START TRANSACTION to open one. Interviewers like to probe two practical differences. First, transactional behaviour: DML inside a transaction can be rolled back, while DDL commits implicitly in MySQL and Oracle but is transactional in PostgreSQL. Second, DELETE versus TRUNCATE versus DROP: DELETE removes the rows matching a WHERE clause and fires delete triggers, TRUNCATE empties the whole table quickly with no WHERE clause, and DROP removes the table definition itself along with its data.`,
+      interviewAnswer: `DDL defines structure with CREATE, ALTER, DROP and TRUNCATE. DML changes data with INSERT, UPDATE and DELETE, with SELECT either grouped there or called DQL. DCL controls access with GRANT and REVOKE, and TCL manages transactions with COMMIT, ROLLBACK and SAVEPOINT. One practical difference is that DML can be rolled back inside a transaction, whereas DDL commits implicitly in MySQL and Oracle, although PostgreSQL supports transactional DDL.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const tracksqlCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-7asjj3hiq',
-      title: `Where is SQL used?`,
+      title: `How do you find the second-highest salary in a table?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `Take the distinct salaries, sort them from highest to lowest and pick the second one. Interviewers then ask what happens with ties, with only one distinct salary, and for the Nth highest per department.`,
+      detailedExplanation: `There are several correct approaches, and interviewers mainly check how you handle ties and missing values. Subquery: SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees); duplicates of the top salary are skipped, and the result is NULL when no second value exists, because MAX over zero rows is NULL. Sorting: SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1 (LIMIT and OFFSET in PostgreSQL, MySQL and SQLite); DISTINCT matters, because without it two people sharing the top salary would make the top salary appear second, and this version returns no row rather than NULL when there is no second value. Window function: SELECT DISTINCT salary FROM (SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk FROM employees) t WHERE rnk = 2; this generalises to the Nth highest and, with PARTITION BY department_id, to each department. DENSE_RANK is the right choice because RANK leaves gaps after ties and ROW_NUMBER breaks ties arbitrarily. If the column allows NULLs, exclude them explicitly: MAX ignores NULLs, but PostgreSQL sorts NULLs first in descending order, so they would distort the sorting and DENSE_RANK versions.`,
+      interviewAnswer: `The simplest portable answer is SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees), which handles duplicate top salaries and returns NULL if there is no second value. For the Nth highest, or per department, I use DENSE_RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) in a subquery and filter on rank N, because DENSE_RANK handles ties without gaps. I would also confirm how NULL salaries should be treated.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const tracksqlCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-etuxbk8ej',
-      title: `How has it evolved?`,
+      title: `How do SQL dialects differ, and how portable is SQL?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `SQL has an official standard, but every database adds its own extras and small syntax differences. The core of SELECT, JOIN, GROUP BY, INSERT, UPDATE and DELETE works almost everywhere; limiting rows, generating ids and string functions vary.`,
+      detailedExplanation: `SQL began at IBM in the 1970s as SEQUEL, building on Edgar F. Codd's 1970 relational model, and became an ANSI standard in 1986 and an ISO standard in 1987. It has been revised many times since: SQL:1999 added recursive queries, SQL:2003 window functions and MERGE, SQL:2016 JSON support and SQL:2023 property graph queries. No database implements the whole standard, and each adds extensions. Common differences: limiting rows (LIMIT in PostgreSQL, MySQL and SQLite; TOP in SQL Server; FETCH FIRST n ROWS ONLY in the standard, PostgreSQL and Oracle 12c+); generated ids (GENERATED AS IDENTITY or serial in PostgreSQL, AUTO_INCREMENT in MySQL, IDENTITY in SQL Server); string concatenation (|| in PostgreSQL, Oracle and SQLite; CONCAT() in MySQL, where || means OR by default; + or CONCAT() in SQL Server); upserts (ON CONFLICT in PostgreSQL and SQLite, ON DUPLICATE KEY UPDATE in MySQL, MERGE in SQL Server and Oracle); and procedural languages (PL/pgSQL, T-SQL, PL/SQL). Interview questions can usually be answered in portable SQL, but say which dialect you are writing. To practise, run PostgreSQL locally, for example with docker run -e POSTGRES_PASSWORD=secret -p 5432:5432 postgres, and connect with psql, or use SQLite, which needs no server.`,
+      interviewAnswer: `SQL is an ISO standard, and the core of querying, joining, grouping and modifying data is portable, but each database adds extensions and differs in details. For example, PostgreSQL and MySQL use LIMIT, SQL Server uses TOP and the standard uses FETCH FIRST; ids come from IDENTITY or serial in PostgreSQL and AUTO_INCREMENT in MySQL; and upserts are ON CONFLICT in PostgreSQL versus ON DUPLICATE KEY UPDATE in MySQL. In an interview I write standard SQL where I can and name the dialect when I use something specific.`
   }
                       ]
                       }

@@ -20,6 +20,8 @@ import AITutor from './components/AITutor'
 import SystemDesignLearningGuide from './components/SystemDesignLearningGuide'
 import { systemDesignGuides } from './data/systemDesignGuides'
 import {
+  authoredDesign,
+  defaultDiagramFor,
   getExerciseScaffold,
   systemDesignReferenceBlueprints,
   evaluateSystemDesign
@@ -36,6 +38,7 @@ interface SystemDesignExerciseDetailProps {
 }
 
 type StudioTab = 'canvas' | 'brief' | 'blueprint' | 'review' | 'history'
+const FREE_SAMPLE_EXERCISE = 'sd-design-a-url-shortener'
 
 export default function SystemDesignExerciseDetail({
   exercise,
@@ -59,9 +62,7 @@ export default function SystemDesignExerciseDetail({
   )
   const [architectureDiagram, setArchitectureDiagram] = useLearningDraft(
     `SystemDesignExerciseDetail:${exercise.id}:architectureDiagram`,
-    exercise.type === 'HLD'
-      ? 'graph TD;\n  Client-->LB[Load Balancer];\n  LB-->APIGW[API Gateway];\n  APIGW-->ServiceA[Core Service];\n  ServiceA-->DB[(Database)];'
-      : 'classDiagram\n  Client --> Controller\n  Controller --> Service\n  Service --> Repository'
+    defaultDiagramFor(exercise.type)
   )
   const [dataModel, setDataModel] = useLearningDraft(
     `SystemDesignExerciseDetail:${exercise.id}:dataModel`,
@@ -151,6 +152,9 @@ export default function SystemDesignExerciseDetail({
 
   const guide = systemDesignGuides[exercise.id]
   const referenceBlueprint = systemDesignReferenceBlueprints[exercise.id]
+  // One reference answer is free, so a learner sees the quality of all 19 before paying.
+  const freeSample = exercise.id === FREE_SAMPLE_EXERCISE
+  const canSeeBlueprint = isPro || freeSample
 
   // Check if current draft has any written content
   const hasContent = Boolean(
@@ -160,6 +164,23 @@ export default function SystemDesignExerciseDetail({
       bottlenecks.trim() ||
       code.trim()
   )
+  // Whether any of it is the learner's own (scaffold and pasted reference lines earn no credit)
+  const authored = useMemo(
+    () =>
+      authoredDesign({
+        exerciseId: exercise.id,
+        exerciseTitle: exercise.title,
+        exerciseType: exercise.type,
+        requirements,
+        architectureDiagram,
+        dataModel,
+        apiDesign,
+        bottlenecks,
+        code
+      }),
+    [exercise.id, exercise.title, exercise.type, requirements, architectureDiagram, dataModel, apiDesign, bottlenecks, code]
+  )
+  const hasOwnWork = authored.wroteAnything
 
   // 1-Click Load Interview Starter Scaffold
   const handleLoadScaffold = () => {
@@ -184,7 +205,7 @@ export default function SystemDesignExerciseDetail({
     setBottlenecks(scaffold.bottlenecks)
     if (scaffold.code) setCode(scaffold.code)
 
-    onToast?.('Loaded interview scaffold & architecture template')
+    onToast?.('Scaffold loaded. Replace the example lines with your own design: template lines earn no credit in the review.')
     setActiveTab('canvas')
   }
 
@@ -199,9 +220,7 @@ export default function SystemDesignExerciseDetail({
       }
       setRequirements('')
       setArchitectureDiagram(
-        exercise.type === 'HLD'
-          ? 'graph TD;\n  Client-->LB[Load Balancer];\n  LB-->APIGW[API Gateway];\n  APIGW-->ServiceA[Core Service];\n  ServiceA-->DB[(Database)];'
-          : 'classDiagram\n  Client --> Controller\n  Controller --> Service\n  Service --> Repository'
+        defaultDiagramFor(exercise.type)
       )
       setDataModel('')
       setApiDesign('')
@@ -237,8 +256,8 @@ export default function SystemDesignExerciseDetail({
   const handleRunAiReview = async () => {
     setActiveTab('review')
 
-    if (!hasContent) {
-      onToast?.('Please write your design or load the scaffold first.')
+    if (!hasOwnWork) {
+      onToast?.('Write your own design first. The review scores only what you write, not the starter template or the reference answer.')
       return
     }
 
@@ -257,14 +276,15 @@ export default function SystemDesignExerciseDetail({
       })
 
       setAiReview(review)
-      if (review.overallScore >= 80) {
-        setOutcome('Solved')
-      } else {
-        setOutcome('Needs Review')
-      }
-      onToast?.(`AI Review Complete: Score ${review.overallScore}/100 (${review.levelRating})`)
+      // Only a real review can mark the problem solved; the keyword checklist never does.
+      setOutcome(review.source === 'ai' && review.overallScore >= 80 ? 'Solved' : 'Needs Review')
+      onToast?.(
+        review.source === 'ai'
+          ? `Review done: ${review.overallScore}/100 (${review.verdict})`
+          : `Keyword checklist only: ${review.overallScore}% of the usual topics mentioned`
+      )
     } catch {
-      onToast?.('Review generation encountered an issue; showing rubric check.')
+      onToast?.('The review could not run. Try again in a moment.')
     } finally {
       setIsEvaluating(false)
     }
@@ -298,7 +318,7 @@ export default function SystemDesignExerciseDetail({
       outcome,
       confidence,
       timeSpentMinutes: newDetail.timeSpentMinutes,
-      aiScore: aiReview?.overallScore
+      aiScore: aiReview?.source === 'ai' ? aiReview.overallScore : undefined
     }
 
     const newStatus = outcome === 'Solved' ? 'Solved' : 'Attempted'
@@ -478,7 +498,8 @@ export default function SystemDesignExerciseDetail({
               }`}
             >
               <Layers size={14} aria-hidden="true" /> FAANG Blueprint
-              {!isPro && <Lock size={11} className="text-primary" aria-hidden="true" />}
+              {!canSeeBlueprint && <Lock size={11} className="text-primary" aria-hidden="true" />}
+              {!isPro && freeSample && <span className="ml-1 px-1.5 text-[10px] rounded-full bg-emerald-500/15 text-emerald-600 font-bold">Free</span>}
             </button>
           )}
           <button
@@ -809,15 +830,27 @@ export default function SystemDesignExerciseDetail({
       )}
 
       {/* TAB 3: FAANG REFERENCE BLUEPRINT */}
-      {activeTab === 'blueprint' && referenceBlueprint && !isPro && (
+      {activeTab === 'blueprint' && referenceBlueprint && !canSeeBlueprint && (
         <ProUpgradeGate
           title={`Unlock the FAANG Reference Blueprint for ${exercise.title}`}
-          description="Compare your draft against an L5/L6 gold-standard architecture diagram, schema, API spec, and scaling trade-offs."
+          description="Compare your draft against an L5/L6 gold-standard architecture diagram, schema, API spec, and scaling trade-offs. The URL Shortener answer is free to read, so you can see what you get."
           onUpgrade={onUpgrade}
         />
       )}
-      {activeTab === 'blueprint' && referenceBlueprint && isPro && (
+      {activeTab === 'blueprint' && referenceBlueprint && canSeeBlueprint && (
         <div className="flex flex-col gap-6">
+          {!isPro && (
+            <div className="surface p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-foreground max-w-2xl">
+                <strong>Free sample.</strong> Every one of the 19 design exercises has a reference answer like this one, with capacity maths, trade-offs and, for low-level designs, Java code that runs. A pass opens all of them and the strict AI review of your own design.
+              </p>
+              {onUpgrade && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={onUpgrade}>
+                  See passes
+                </button>
+              )}
+            </div>
+          )}
           <div className="surface p-6 rounded-2xl border border-border flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-3">
               <div>
@@ -831,7 +864,7 @@ export default function SystemDesignExerciseDetail({
                 onClick={() => {
                   if (
                     window.confirm(
-                      'Copy this reference architecture into your canvas? Existing canvas content will be replaced.'
+                      'Copy this reference answer into your canvas? Your current canvas will be replaced, and copied lines earn no credit in a review: rewrite them in your own words to get scored.'
                     )
                   ) {
                     setArchitectureDiagram(referenceBlueprint.architectureDiagram)
@@ -899,6 +932,35 @@ export default function SystemDesignExerciseDetail({
                 ))}
               </ul>
             </div>
+
+            {/* Reference implementation (LLD) */}
+            {referenceBlueprint.code && (
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">Reference implementation (Java 17)</h3>
+                    <p className="text-xs text-muted-foreground">
+                      One file that compiles and runs as is; <code>Main.main</code> walks through the main scenarios.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard
+                        ?.writeText(referenceBlueprint.code ?? '')
+                        .then(() => onToast?.('Copied the reference code'))
+                        .catch(() => onToast?.('Could not copy: select the code and copy it instead'))
+                    }}
+                    className="btn btn-ghost border border-border text-xs"
+                  >
+                    Copy code
+                  </button>
+                </div>
+                <pre className="p-4 rounded-xl bg-muted/40 font-mono text-xs text-foreground overflow-auto border border-border max-h-[32rem]">
+                  {referenceBlueprint.code}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -921,7 +983,8 @@ export default function SystemDesignExerciseDetail({
                   <Bot size={18} className="text-primary" aria-hidden="true" /> AI Architectural Reviewer
                 </h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Evaluates your current design draft against Google/Meta Senior (L5) System Design Rubrics.
+                  A strict reviewer scores what you wrote on the five areas interviewers grade: scope and numbers,
+                  architecture, data model, APIs, and scale and failure handling. Lines from the starter scaffold or copied from the reference answer earn no credit.
                 </p>
               </div>
               <button
@@ -934,23 +997,34 @@ export default function SystemDesignExerciseDetail({
               </button>
             </div>
 
-            {!hasContent && !aiReview && (
+            {!hasOwnWork && !aiReview && (
               <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
-                  <AlertTriangle size={15} aria-hidden="true" /> Canvas is Currently Blank
+                  <AlertTriangle size={15} aria-hidden="true" /> {!hasContent ? 'Nothing written yet' : authored.copiedLines > 0 ? 'Only the reference answer so far' : 'Only the starter template so far'}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  The AI reviewer requires content to evaluate your architecture, data model, and trade-offs.
-                  Load the starter scaffold or begin typing in the Design Canvas to get a comprehensive review.
+                  The review scores only what you write yourself: starter-template lines and lines copied from the
+                  reference answer earn no credit. Write your requirements and numbers, components, schema, APIs and
+                  trade-offs in the Design Canvas, then run the review.
+                  {!hasContent && ' The scaffold gives you headings and example lines to replace.'}
                 </p>
-                <div>
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={handleLoadScaffold}
+                    onClick={() => setActiveTab('canvas')}
                     className="btn btn-primary text-xs inline-flex items-center gap-1.5"
                   >
-                    <Sparkles size={13} aria-hidden="true" /> Load Interview Scaffold First
+                    Go to the Design Canvas
                   </button>
+                  {!hasContent && (
+                    <button
+                      type="button"
+                      onClick={handleLoadScaffold}
+                      className="btn btn-ghost border border-border text-xs inline-flex items-center gap-1.5"
+                    >
+                      <Sparkles size={13} aria-hidden="true" /> Load the scaffold
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -964,29 +1038,48 @@ export default function SystemDesignExerciseDetail({
                 <div className="flex items-center gap-5">
                   <div
                     className={`w-20 h-20 rounded-2xl flex flex-col items-center justify-center font-display font-bold border ${
-                      aiReview.overallScore >= 80
+                      aiReview.source === 'checklist'
+                        ? 'bg-muted/40 text-foreground border-border'
+                        : aiReview.overallScore >= 80
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                         : aiReview.overallScore >= 65
                         ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
                         : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                     }`}
                   >
-                    <span className="text-2xl leading-none">{aiReview.overallScore}</span>
-                    <span className="text-[10px] text-muted-foreground font-mono mt-0.5">/ 100</span>
+                    <span className="text-2xl leading-none">
+                      {aiReview.overallScore}
+                      {aiReview.source === 'checklist' && '%'}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                      {aiReview.source === 'checklist' ? 'coverage' : '/ 100'}
+                    </span>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-foreground">{aiReview.levelRating}</span>
-                      <span
-                        className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
-                          aiReview.verdict === 'Pass'
-                            ? 'bg-emerald-500/20 text-emerald-400'
-                            : 'bg-amber-500/20 text-amber-400'
-                        }`}
-                      >
-                        {aiReview.verdict}
-                      </span>
-                    </div>
+                    {aiReview.source === 'checklist' ? (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-foreground">Keyword checklist</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-amber-500/20 text-amber-400">
+                          Not a review
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-foreground">{aiReview.levelRating}</span>
+                        <span
+                          className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                            aiReview.verdict === 'Pass'
+                              ? 'bg-emerald-500/20 text-emerald-400'
+                              : 'bg-amber-500/20 text-amber-400'
+                          }`}
+                        >
+                          {aiReview.verdict}
+                        </span>
+                        {!aiReview.source && (
+                          <span className="text-xs text-muted-foreground">Scored by an earlier version of the reviewer</span>
+                        )}
+                      </div>
+                    )}
                     <p className="text-xs text-muted-foreground max-w-xl">
                       {aiReview.executiveSummary}
                     </p>
@@ -1133,7 +1226,9 @@ export default function SystemDesignExerciseDetail({
                     <div className="flex items-center gap-2">
                       {att.aiReview && (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold border border-primary/20">
-                          AI: {att.aiReview.overallScore}/100
+                          {att.aiReview.source === 'checklist'
+                            ? `Checklist: ${att.aiReview.overallScore}%`
+                            : `AI: ${att.aiReview.overallScore}/100`}
                         </span>
                       )}
                       <button

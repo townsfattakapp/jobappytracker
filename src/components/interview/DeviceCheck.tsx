@@ -221,7 +221,7 @@ export default function DeviceCheck({ config, configError, settings, onSettings,
           <div className="admin-grid-3 mt-2">
             <label className="admin-field">
               <span>End of answer after silence (s)</span>
-              <input className="input-field" type="number" min={2} max={15} value={settings.endOfSpeechSec} onChange={(e) => set({ endOfSpeechSec: Math.min(15, Math.max(2, Number(e.target.value) || 4)) })} aria-label="End of answer pause seconds" />
+              <input className="input-field" type="number" min={2} max={15} value={settings.endOfSpeechSec} onChange={(e) => set({ endOfSpeechSec: Math.min(15, Math.max(2, Number(e.target.value) || 7)) })} aria-label="End of answer pause seconds" />
             </label>
             <label className="admin-field">
               <span>&ldquo;Take your time&rdquo; after (s, 0 = never)</span>

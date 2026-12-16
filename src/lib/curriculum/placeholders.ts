@@ -8,3 +8,25 @@ export const PLACEHOLDER_TOPIC = /^(foundational|intermediate|advanced|architect
 export function isPlaceholderTopic(title: string): boolean {
   return PLACEHOLDER_TOPIC.test(title)
 }
+
+interface TrackLike {
+  levels?: { categories?: { modules?: { topics?: { title: string }[] }[] }[] }[]
+}
+
+/**
+ * A track whose topics are mostly unwritten placeholders. Such tracks stay
+ * resolvable by id (saved plans keep working) but are left out of browsing,
+ * plans, search and counts until their content is written.
+ */
+export function isPlaceholderTrack(track: TrackLike): boolean {
+  let total = 0
+  let placeholders = 0
+  for (const level of track.levels || [])
+    for (const category of level.categories || [])
+      for (const module of category.modules || [])
+        for (const topic of module.topics || []) {
+          total += 1
+          if (isPlaceholderTopic(topic.title)) placeholders += 1
+        }
+  return total > 0 && placeholders * 2 >= total
+}

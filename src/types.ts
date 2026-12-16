@@ -570,6 +570,8 @@ export interface DsaAttempt {
   outcome: 'Solved' | 'Solved with Hints' | 'Failed'
   confidence: 1 | 2 | 3 | 4 | 5
   mistakesOrNotes?: string
+  /** Set when the attempt was checked by the judge (Submit). */
+  tests?: { verdict: string; passed: number; total: number }
 }
 
 export interface RevisionItem {
@@ -580,6 +582,11 @@ export interface RevisionItem {
   interval: number
   easeFactor: number
   topic?: string
+  /** The attempt that set this schedule, and the state before it, so re-saving that attempt does not advance twice. */
+  attemptId?: string
+  prevInterval?: number
+  prevEase?: number
+  lastOutcome?: string
 }
 
 export interface SystemDesignExercise {
@@ -609,6 +616,10 @@ export interface SystemDesignAiReview {
   criticalGaps: string[]
   recommendations: string[]
   reviewedAt: string
+  /** 'ai' = a reviewer read the design; 'checklist' = keyword coverage only, never a pass. Missing on reviews saved before this was tracked. */
+  source?: 'ai' | 'checklist'
+  /** Why a checklist was shown instead of a review. */
+  note?: string
 }
 
 export interface SystemDesignScaffold {
@@ -786,6 +797,10 @@ export interface InterviewTurn {
   stage?: 'intro' | 'question' | 'follow_up' | 'closing' | 'done'
   question?: number
   note?: string
+  /** Interviewer turns: a spoken silence prompt ("Take your time."), shown in the transcript but never sent to the model. */
+  nudge?: boolean
+  /** Candidate code turns: the result of running the code against the problem's tests, shared with the interviewer. */
+  testSummary?: string
   /** Milliseconds since the session started. */
   at?: number
 }

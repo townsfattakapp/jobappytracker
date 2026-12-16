@@ -139,7 +139,7 @@ export default function VoiceConfigForm({ policy, providers, availability, canEd
           </label>
           <label className="admin-field">
             <span>End of answer after silence (s)</span>
-            <input className="input-field" inputMode="decimal" value={draft.endOfSpeechSec} onChange={(e) => setDraft({ ...draft, endOfSpeechSec: Number(e.target.value) || 4 })} aria-label="End of speech seconds" />
+            <input className="input-field" inputMode="decimal" value={draft.endOfSpeechSec} onChange={(e) => setDraft({ ...draft, endOfSpeechSec: Number(e.target.value) || 7 })} aria-label="End of speech seconds" />
           </label>
         </div>
       </fieldset>

@@ -7,6 +7,46 @@ import AlgoEditor from './components/compiler/AlgoEditor'
 import type { DsaProblem, DsaAttempt, DsaAttemptSummary, LeetCodeConfig } from './types'
 import { getDsaAttempts, HISTORY_IMPORTED_EVENT, saveDsaAttempt } from './db'
 import { CODE_LANGUAGE_EVENT, getCodeLanguage, LANGUAGE_IDS, type CodeLanguage } from './lib/preferences'
+import { hasJudge, starterCodeFor, type JudgeResponse } from './lib/judge/client'
+import type { JudgeLanguage } from './lib/judge/spec'
+
+/** Display name ('C++') to the editor and judge id ('cpp'). */
+function judgeLanguage(display: string): JudgeLanguage {
+  return (LANGUAGE_IDS[display as CodeLanguage] ?? 'java') as JudgeLanguage
+}
+
+/** The problem beside the editor, as on LeetCode: statement, examples and constraints. */
+function ProblemBrief({ problem }: { problem: DsaProblem }) {
+  const usesNodes = /ListNode|TreeNode|Node\b/.test(Object.values(problem.starterCode ?? {}).join('\n'))
+  return (
+    <section aria-label="Problem" className="surface rounded-2xl border border-border p-4 sm:p-5 flex flex-col gap-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto">
+      <div className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">{problem.description || 'Read the problem on the Description tab.'}</div>
+      {problem.examples && problem.examples.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {problem.examples.map((ex, idx) => (
+            <div key={idx} className="rounded-xl border border-border bg-muted/30 p-3 text-xs">
+              <p className="font-bold text-foreground mb-1.5">Example {idx + 1}</p>
+              <p className="font-mono whitespace-pre-wrap break-words"><span className="font-sans font-semibold text-muted-foreground">Input: </span>{ex.input}</p>
+              <p className="font-mono whitespace-pre-wrap break-words mt-1"><span className="font-sans font-semibold text-muted-foreground">Output: </span>{ex.output}</p>
+              {ex.explanation && <p className="mt-1 text-muted-foreground">{ex.explanation}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+      {problem.constraints && problem.constraints.length > 0 && (
+        <div>
+          <p className="text-xs font-bold text-foreground mb-1.5">Constraints</p>
+          <ul className="list-disc pl-5 text-xs font-mono text-muted-foreground space-y-0.5">
+            {problem.constraints.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {usesNodes && <p className="text-xs text-muted-foreground">ListNode, TreeNode and Node are already defined for you, as on LeetCode. Don&apos;t define them again.</p>}
+    </section>
+  )
+}
 
 /** Editor ids ('cpp') back to display names ('C++'). */
 function displayLanguage(id: string) {
@@ -46,7 +86,7 @@ export default function ProblemDetail({
 
   // Code and Attempt Drafts
   const [language, setLanguage] = useLearningDraft<string>(`ProblemDetail:${problem.id}:language`, getCodeLanguage())
-  const initialStarter = problem.starterCode?.[language] || problem.starterCode?.['Java'] || ''
+  const initialStarter = starterCodeFor(problem, judgeLanguage(language))
   const [code, setCode] = useLearningDraft(`ProblemDetail:${problem.id}:code`, initialStarter)
   const [approach, setApproach] = useLearningDraft(`ProblemDetail:${problem.id}:approach`, '')
   const [timeSpent, setTimeSpent] = useLearningDraft(`ProblemDetail:${problem.id}:timeSpent`, '25')
@@ -60,7 +100,11 @@ export default function ProblemDetail({
   // Progressive hints reveal state
   const [revealedHints, setRevealedHints] = useState<number[]>([])
   const [showSolution, setShowSolution] = useState(false)
-  const [selectedSolutionLang, setSelectedSolutionLang] = useState<'Java' | 'Python' | 'TypeScript'>('Java')
+  const [selectedSolutionLang, setSelectedSolutionLang] = useState<string | null>(null)
+  const solutionLangs = ['Java', 'Python', 'C++', 'Go', 'TypeScript'].filter((l) => problem.solution?.code?.[l])
+  // Open the reference in the language the learner is writing, when there is one.
+  const shownSolutionLang =
+    selectedSolutionLang ?? (solutionLangs.includes(language) ? language : language === 'JavaScript' && solutionLangs.includes('TypeScript') ? 'TypeScript' : solutionLangs[0] ?? 'Java')
 
   // Practice Stopwatch
   const [timerSeconds, setTimerSeconds] = useState(0)
@@ -75,14 +119,14 @@ export default function ProblemDetail({
   useEffect(() => {
     const onChange = (e: Event) => {
       const nextLang = (e as CustomEvent<string>).detail
+      const pristine = !code.trim() || code.trim() === starterCodeFor(problem, judgeLanguage(language)).trim()
+      if (!pristine) return
       setLanguage(nextLang)
-      if (!code.trim() && problem.starterCode?.[nextLang]) {
-        setCode(problem.starterCode[nextLang])
-      }
+      setCode(starterCodeFor(problem, judgeLanguage(nextLang)))
     }
     window.addEventListener(CODE_LANGUAGE_EVENT, onChange)
     return () => window.removeEventListener(CODE_LANGUAGE_EVENT, onChange)
-  }, [setLanguage, code, problem.starterCode, setCode])
+  }, [setLanguage, code, language, problem, setCode])
 
   // Stopwatch effect
   useEffect(() => {
@@ -139,11 +183,46 @@ export default function ProblemDetail({
 
   // Reset to starter code
   const handleResetStarter = () => {
-    const starter = problem.starterCode?.[language] || problem.starterCode?.['Java'] || ''
-    if (starter) {
-      setCode(starter)
-      onToast?.(`Reset editor to ${language} starter template.`)
+    const starter = starterCodeFor(problem, judgeLanguage(language))
+    if (!starter) return
+    if (code.trim() && code.trim() !== starter.trim() && !window.confirm(`Replace your code with the ${language} starter? Your current code will be lost.`)) return
+    setCode(starter)
+    onToast?.(`Reset the editor to the ${language} starter code.`)
+  }
+
+  /** Switching language loads that language's starter; refuse if the learner would lose their code. */
+  const handleLanguageSwitch = (id: string): boolean => {
+    const next = displayLanguage(id)
+    if (next === language) return true
+    const current = starterCodeFor(problem, judgeLanguage(language))
+    const pristine = !code.trim() || code.trim() === current.trim()
+    if (!pristine && !window.confirm(`Switch to ${next}? Your ${language} code will be replaced with the ${next} starter. Copy it first if you want to keep it.`)) return false
+    setLanguage(next)
+    setCode(starterCodeFor(problem, id as JudgeLanguage))
+    return true
+  }
+
+  // Submissions checked by the judge: an Accepted submit is saved to the history straight away.
+  const [lastSubmission, setLastSubmission] = useState<{ verdict: JudgeResponse['verdict']; passed: number; total: number; language: string; attemptId: string | null } | null>(null)
+  const handleJudged = async (report: JudgeResponse, lang: string, submitted: string) => {
+    if (report.mode !== 'submit') return
+    const display = displayLanguage(lang)
+    if (report.verdict !== 'Accepted') {
+      setLastSubmission({ verdict: report.verdict, passed: report.passed, total: report.total, language: display, attemptId: null })
+      setOutcome('Failed')
+      return
     }
+    const hints = Math.max(parseInt(hintsUsed, 10) || 0, revealedHints.length)
+    const solvedOutcome = hints > 0 ? 'Solved with Hints' : 'Solved'
+    const minutes = timerSeconds > 0 ? Math.max(1, Math.round(timerSeconds / 60)) : parseInt(timeSpent, 10) || 1
+    const attempt: DsaAttempt = { id: uuidv4(), problemId: problem.id, date: new Date().toISOString(), language: display, code: submitted, approach, timeSpentMinutes: minutes, timeComplexity, spaceComplexity, hintsUsed: hints, outcome: solvedOutcome, confidence, mistakesOrNotes: mistakesNotes, tests: { verdict: report.verdict, passed: report.passed, total: report.total } }
+    await saveDsaAttempt(attempt)
+    setAttempts((prev) => [attempt, ...prev])
+    setTimerRunning(false)
+    setOutcome(solvedOutcome)
+    setLastSubmission({ verdict: report.verdict, passed: report.passed, total: report.total, language: display, attemptId: attempt.id })
+    onSaveAttempt({ id: attempt.id, problemId: problem.id, date: attempt.date, hintsUsed: hints, outcome: solvedOutcome, confidence, timeSpentMinutes: minutes, language: display }, 'Solved')
+    onToast?.(`Accepted: all ${report.total} tests passed. Saved to your history; add your approach notes below.`)
   }
 
   // Check LeetCode status for this problem
@@ -189,8 +268,10 @@ export default function ProblemDetail({
       ? Math.max(1, Math.round(timerSeconds / 60)) 
       : parseInt(timeSpent, 10) || 1
 
+    // After an Accepted submit, the form adds notes to that saved attempt instead of creating a second one.
+    const autoSaved = lastSubmission?.attemptId ? attempts.find((a) => a.id === lastSubmission.attemptId) : undefined
     const newAttempt: DsaAttempt = {
-      id: uuidv4(),
+      id: autoSaved?.id ?? uuidv4(),
       problemId: problem.id,
       date: new Date().toISOString(),
       language: language,
@@ -202,7 +283,8 @@ export default function ProblemDetail({
       hintsUsed: parseInt(hintsUsed, 10) || revealedHints.length,
       outcome,
       confidence,
-      mistakesOrNotes: mistakesNotes
+      mistakesOrNotes: mistakesNotes,
+      ...(autoSaved?.tests ? { tests: autoSaved.tests } : lastSubmission && !lastSubmission.attemptId ? { tests: { verdict: lastSubmission.verdict, passed: lastSubmission.passed, total: lastSubmission.total } } : {}),
     }
 
     await saveDsaAttempt(newAttempt)
@@ -219,7 +301,8 @@ export default function ProblemDetail({
     }
 
     const newStatus = outcome.startsWith('Solved') ? 'Solved' : 'Attempted'
-    setAttempts([newAttempt, ...attempts])
+    setAttempts([newAttempt, ...attempts.filter((a) => a.id !== newAttempt.id)])
+    setLastSubmission(null)
     setTimerRunning(false)
     
     onSaveAttempt(summary, newStatus)
@@ -448,13 +531,15 @@ export default function ProblemDetail({
 
       {/* 1. PRACTICE ARENA TAB */}
       {activeTab === 'workspace' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start">
+          <ProblemBrief problem={problem} />
+          <div className="flex flex-col gap-6 min-w-0">
           {/* Code Editor Column */}
           <div className="surface rounded-2xl p-4 sm:p-6 border border-border flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/50">
               <div className="flex items-center gap-3">
                 <span className="text-sm font-bold text-foreground">Interactive Editor</span>
-                <span className="text-xs text-muted-foreground">• Ctrl+Enter runs in compiler</span>
+                <span className="text-xs text-muted-foreground">{hasJudge(problem.id) ? '• Ctrl+Enter runs the examples · Ctrl+Shift+Enter submits' : '• Ctrl+Enter runs your code'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -474,7 +559,8 @@ export default function ProblemDetail({
                 initialCode={code}
                 height="540px"
                 onCodeChange={setCode}
-                onLanguageChange={(id) => setLanguage(displayLanguage(id))}
+                onLanguageChange={handleLanguageSwitch}
+                judge={hasJudge(problem.id) ? { problemId: problem.id, onResult: (report, lang, submitted) => void handleJudged(report, lang, submitted) } : undefined}
               />
             </div>
           </div>
@@ -485,6 +571,12 @@ export default function ProblemDetail({
               <h2 className="text-base font-bold text-foreground">Log Problem Attempt</h2>
               <span className="text-xs text-muted-foreground">Self-Evaluation & Tracking</span>
             </div>
+            {lastSubmission && (
+              <p className={`text-xs rounded-xl border p-3 ${lastSubmission.verdict === 'Accepted' ? 'border-emerald-500/30 bg-emerald-500/5 text-foreground' : 'border-amber-500/30 bg-amber-500/5 text-foreground'}`} role="status">
+                <strong>Last submission: {lastSubmission.verdict}</strong>, {lastSubmission.passed}/{lastSubmission.total} tests in {lastSubmission.language}.{' '}
+                {lastSubmission.attemptId ? 'It is saved in your history. Add how you approached it, so revision is quick later.' : 'Log it if you want to remember what went wrong, or fix it and submit again.'}
+              </p>
+            )}
 
             {/* Approach Notes */}
             <div className="flex flex-col gap-1.5">
@@ -607,9 +699,10 @@ export default function ProblemDetail({
             </div>
 
             <button type="submit" className="btn btn-primary w-full py-2.5 font-bold shadow-md shadow-primary/10 mt-1">
-              Save Attempt & Update Progress
+              {lastSubmission?.attemptId ? 'Save notes to this attempt' : 'Save Attempt & Update Progress'}
             </button>
           </form>
+          </div>
         </div>
       )}
 
@@ -790,13 +883,13 @@ export default function ProblemDetail({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Verified Reference Code</span>
                       <div className="flex gap-1">
-                        {(['Java', 'Python', 'TypeScript'] as const).map(lang => (
+                        {solutionLangs.map(lang => (
                           <button
                             key={lang}
                             type="button"
                             onClick={() => setSelectedSolutionLang(lang)}
                             className={`text-xs px-2.5 py-1 rounded-md border font-semibold ${
-                              selectedSolutionLang === lang ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 border-border text-muted-foreground'
+                              shownSolutionLang === lang ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 border-border text-muted-foreground'
                             }`}
                           >
                             {lang}
@@ -805,7 +898,7 @@ export default function ProblemDetail({
                       </div>
                     </div>
                     <pre className="bg-muted p-4 rounded-xl text-xs font-mono overflow-x-auto text-foreground border border-border">
-                      {problem.solution.code[selectedSolutionLang] || problem.solution.code['Java'] || '// Solution in this language coming soon'}
+                      {problem.solution.code[shownSolutionLang] || problem.solution.code['Java']}
                     </pre>
                   </div>
 
@@ -862,11 +955,16 @@ export default function ProblemDetail({
                       }`}>
                         {attempt.outcome}
                       </span>
+                      {attempt.tests && (
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${attempt.tests.verdict === 'Accepted' ? 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400' : 'border-rose-500/30 text-rose-600 dark:text-rose-400'}`}>
+                          {attempt.tests.verdict === 'Accepted' ? '✓ Passed' : attempt.tests.verdict} {attempt.tests.passed}/{attempt.tests.total} tests
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
-                          setCode(attempt.code)
                           setLanguage(attempt.language || 'Java')
+                          setCode(attempt.code)
                           setActiveTab('workspace')
                           onToast?.('Loaded attempt code into editor!')
                         }}

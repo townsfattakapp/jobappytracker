@@ -9,7 +9,9 @@ function classify(status: number, text: string): AiError {
   if (status === 429) return new AiError('rate_limit', 'provider is rate limiting', status, retryAfter ? Number(retryAfter[1]) * 1000 : null)
   if (status === 408 || status === 504) return new AiError('timeout', `provider timed out (${status})`, status)
   if (status >= 500) return new AiError('server', `provider error ${status}`, status)
-  if ((status === 400 || status === 404) && (/model/i.test(text) || /not_found/i.test(text))) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
+  // A retired or unknown model (404 not found, Groq's model_decommissioned, OpenAI's model_not_found), not a bad request.
+  if ((status === 400 || status === 404) && /model/i.test(text) && /not[ _]found|does not exist|decommissioned|deprecated|no longer (available|supported)|unknown model|invalid model|is not supported/i.test(text)) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
+  if (status === 404 && /not[ _]found/i.test(text)) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
   return new AiError('server', `provider responded ${status}: ${text.slice(0, 160)}`, status)
 }
 
@@ -54,7 +56,8 @@ function openAiCompatible(id: AiProviderId, label: string, url: string, envKey: 
 export const geminiAdapter: AiAdapter = {
   id: 'gemini',
   label: 'Google Gemini',
-  models: ['gemini-2.0-flash', 'gemini-1.5-flash'],
+  // gemini-2.0-flash was shut down on 2026-06-01 and gemini-2.5-flash on 2026-12-01.
+  models: ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'],
   keyFromEnv: () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim(),
   isConfigured() {
     return Boolean(this.keyFromEnv())
@@ -84,10 +87,12 @@ export const geminiAdapter: AiAdapter = {
   },
 }
 
-export const groqAdapter = openAiCompatible('groq', 'Groq', 'https://api.groq.com/openai/v1/chat/completions', 'GROQ_API_KEY', ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])
+// Model ids checked against each provider's models and deprecations pages on 2026-12-16. A model a provider
+// later retires is skipped automatically (see markModelGone in gateway.ts); keep the cheapest good one first.
+export const groqAdapter = openAiCompatible('groq', 'Groq', 'https://api.groq.com/openai/v1/chat/completions', 'GROQ_API_KEY', ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'])
 export const mistralAdapter = openAiCompatible('mistral', 'Mistral', 'https://api.mistral.ai/v1/chat/completions', 'MISTRAL_API_KEY', ['mistral-small-latest', 'open-mistral-nemo'])
 export const openRouterAdapter = openAiCompatible('openrouter', 'OpenRouter', (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '') + '/chat/completions', 'OPENROUTER_API_KEY', [(process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct').trim()], { 'HTTP-Referer': 'https://prep.evolw.in', 'X-Title': 'JobAppy' })
-export const openAiAdapter = openAiCompatible('openai', 'OpenAI', 'https://api.openai.com/v1/chat/completions', 'OPENAI_API_KEY', ['gpt-4o-mini', 'gpt-4.1-mini'])
+export const openAiAdapter = openAiCompatible('openai', 'OpenAI', 'https://api.openai.com/v1/chat/completions', 'OPENAI_API_KEY', ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-4o-mini'])
 
 /**
  * Deterministic fixture for tests and development without keys. Enabled by
@@ -107,6 +112,21 @@ function fixtureReply(messages: AiMessage[], json: boolean): string {
     const original = last.split('Follow-up to rephrase:')[1]?.trim() ?? ''
     return `Thanks, that helps. ${original.replace(/\?$/, '')}?`
   }
+  if (/hiring committee reviewer/i.test(system) && json) {
+    // A plausible scorecard so development runs reach a complete report (dimension names come from the prompt).
+    const names = (/Score these dimensions from 1 to 5: ([^\n]+?)\./.exec(system)?.[1] ?? 'Problem solving; Communication').split(';').map((n) => n.trim()).filter(Boolean)
+    return JSON.stringify({
+      overall: 58,
+      verdict: 'Lean no hire',
+      summary: 'Fixture scorecard: you reached a working idea but explained it late and skipped edge cases.',
+      dimensions: names.map((name, i) => ({ name, score: i === 0 ? 2 : 3, comment: `Fixture comment on ${name.toLowerCase()}.` })),
+      strengths: ['Fixture: you asked a clarifying question before starting.'],
+      improvements: ['Fixture: state the complexity before you code.'],
+      modelAnswers: [{ question: 'Fixture question', answer: 'Fixture model answer.' }],
+      recommendedTopics: ['Hashing', 'Two pointers'],
+      nextSteps: ['Fixture: practise one more round on hashing.'],
+    })
+  }
   if (/interview coach/i.test(system)) return 'Fixture coach note: revisit the areas listed under needs improvement first, practise naming trade-offs out loud, and bring one concrete production example to each behavioural answer before your next attempt.'
   if (/resume-versus-job/i.test(system) && json) {
     try {
@@ -121,6 +141,24 @@ function fixtureReply(messages: AiMessage[], json: boolean): string {
   }
   if (/application-guidance/i.test(system)) return 'Fixture guidance: lead with the skills the analysis marks as demonstrated, address the missing requirements honestly by pointing at what you are learning, and apply after the resume checklist is done. Then network with one engineer on the team, follow up once after a week, and prepare the interview priorities in the order listed.'
   if (/Polish the wording/i.test(system)) return last
+  if (/grade a learner's short written answer/i.test(system) && json) {
+    const answer = /Learner's answer: ([\s\S]*)$/.exec(last)?.[1]?.trim() ?? ''
+    return JSON.stringify(answer.length > 40 ? { verdict: 'correct', feedback: 'Fixture: the key idea is there; add a concrete example to make it interview-strong.' } : { verdict: 'partly', feedback: 'Fixture: on the right track but the key mechanism is missing.' })
+  }
+  if (/strict system design interviewer/i.test(system) && json) {
+    const ids = ['scope', 'architecture', 'data_model', 'api_design', 'resiliency']
+    return JSON.stringify({
+      categories: ids.map((id) => ({ id, score: 12, feedback: `Fixture feedback for ${id}: present but shallow; name the exact numbers and failure cases.` })),
+      executiveSummary: 'Fixture review: a reasonable start that needs concrete numbers and failure handling to reach a senior bar.',
+      strengths: ['Fixture strength: the main request path is clear.'],
+      criticalGaps: ['Fixture gap: no capacity maths behind the storage choice.'],
+      recommendations: ['Fixture: estimate peak reads per second and size the cache from it.'],
+    })
+  }
+  if (/strict senior engineer reviewing a bug-fix/i.test(system) && json) {
+    const ids = [...last.matchAll(/^- id ([^:]+):/gm)].map((m) => m[1])
+    return JSON.stringify({ results: ids.map((id) => ({ id, passed: true, reason: `Fixture: check ${id} is satisfied by the change.` })), summary: 'Fixture review: every check passes.' })
+  }
   if (/Use exactly these H2 sections/i.test(system)) {
     const topic = /"([^"]+)"/.exec(last)?.[1] ?? 'this topic'
     return [

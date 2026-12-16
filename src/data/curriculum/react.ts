@@ -32,13 +32,13 @@ export const trackreactCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-wp8bxf490',
-      title: `What exactly is React?`,
+      title: `What is React, and what does it mean that it is declarative?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `React is a JavaScript library for building user interfaces out of reusable pieces called components. Instead of changing the page by hand, you describe what it should look like for the current data, and React updates the screen when the data changes.`,
+      detailedExplanation: `React was created at Facebook and open-sourced in 2013. With plain DOM code you write imperative steps: find an element, change its text, add a class, remove a node, and keep all of it in sync with your data by hand. In React you write components, functions that take props and return a description of the UI, usually written in JSX. When a component's state or props change, React calls it again to get the new description, compares it with the previous one, and applies only the necessary changes to the real DOM. The UI becomes a function of state: the same state renders the same output, which makes behaviour easier to predict and test. Data flows one way, from parent to child through props, and children request changes by calling callbacks passed down to them. React itself covers only the view layer; routing, data fetching and server rendering come from libraries or from frameworks such as Next.js, and the same component model is used for mobile apps through React Native.`,
+      interviewAnswer: `React is a JavaScript library for building user interfaces from components. It is declarative: a component returns what the UI should look like for its current props and state, and when that state changes React re-renders the component, compares the result with the previous output and updates only the parts of the DOM that changed. Data flows one way through props, which keeps updates predictable, and because React handles only the view layer, frameworks like Next.js add routing and server rendering.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const trackreactCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-w88pg8q3a',
-      title: `Where is React used?`,
+      title: `How would you set up a new React project today?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `Use a tool that sets everything up for you. For a full web app with routing and server rendering, start with a framework like Next.js; for a simple client-side app, start with Vite and its React template.`,
+      detailedExplanation: `A React project needs more than the react package: JSX (and TypeScript, if used) must be compiled to JavaScript, modules must be bundled for the browser, and development needs a fast dev server with hot reloading. The React documentation recommends starting new apps with a framework that also provides routing, data fetching and server rendering, such as Next.js (npx create-next-app@latest) or React Router in framework mode. For a client-side single-page app, or when adding React to an existing setup, a build tool such as Vite (npm create vite@latest with the React template) gives a dev server and optimised production builds with little configuration. Create React App, the old default, was deprecated in February 2025 and should not be used for new projects. Most teams also add TypeScript, ESLint with the React hooks rules, and a formatter. Know the difference between the development server (unminified, with extra checks and warnings) and a production build (minified, optimised bundles), and measure performance only on the production build.`,
+      interviewAnswer: `For a production web app I would start with Next.js, because it adds routing, server rendering and data fetching on top of React, which is what the React docs now recommend. For a purely client-side app or a small internal tool I would use Vite with the React and TypeScript template. Create React App is deprecated, so I would not use it for anything new, and I would set up ESLint with the hooks rules from the start.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const trackreactCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-4t7w87o7y',
-      title: `How has it evolved?`,
+      title: `What changed in React 18 and React 19?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `React 18 changed how updates are scheduled, so React can batch more updates together and keep the page responsive during heavy rendering. React 19 added built-in tools for forms and async actions, and made Server Components stable.`,
+      detailedExplanation: `Hooks arrived in React 16.8 (2019) and let function components hold state and side effects, which is why modern code rarely uses classes. React 17 (2020) added no major developer-facing features but introduced the new JSX transform, so files no longer need to import React to use JSX, and attached event handlers to the root container instead of document. React 18 (March 2022) introduced the createRoot API and concurrent rendering: React can prepare a render, interrupt it for more urgent updates, and resume later. Features built on this include useTransition and useDeferredValue, automatic batching of state updates everywhere (including promises and timeouts), and streaming server rendering with Suspense. React 19 (December 2024) added Actions, async functions used in transitions and form actions that track pending state and errors, with the hooks useActionState and useOptimistic and useFormStatus from react-dom; the use API for reading promises and context during render; ref as a regular prop for function components; rendering title, meta and link tags from components; and stable Server Components and Server Functions, which frameworks such as Next.js build on. React 19 also removed legacy APIs such as ReactDOM.render and string refs.`,
+      interviewAnswer: `React 18 introduced createRoot and concurrent rendering, which lets React interrupt and prioritise renders; that powers useTransition, useDeferredValue, automatic batching of all state updates and streaming server rendering with Suspense. React 19 added Actions for async form handling with useActionState and useOptimistic, the use API for reading promises and context, ref as a normal prop, and stable Server Components. It also removed legacy APIs like ReactDOM.render.`
   }
                       ]
                       }

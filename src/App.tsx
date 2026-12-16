@@ -2,6 +2,7 @@ import { ChartNoAxesCombined, Mail, MessagesSquare, Trophy, TriangleAlert, X } f
 const LearningDayWorkspace = dynamic(() => import('./LearningDayWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Learning Day Workspace...</div> })
 import LearningTaskPicker, { type PickerContext } from './components/LearningTaskPicker'
 import { dateKey, dayDate, makeDay, allTopics } from './lib/learningPlan'
+import { scheduleRevision } from './lib/revision'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 const JobForm = dynamic(() => import('./JobForm'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Job Form...</div> })
@@ -1161,7 +1162,7 @@ export default function App() {
           {user && billing?.entitlement && onFreePlan && !freeStripHidden && view !== 'mock' && (
             <div className="free-strip" role="status">
               <span>
-                <strong>Free plan.</strong> One 20-minute mock interview a day, the job tracker and a sample of live openings.
+                <strong>Free plan.</strong> One 20-minute mock interview and one full coding submission a day, the job tracker and a sample of live openings.
               </span>
               <span className="free-strip-actions">
                 <button type="button" className="free-strip-cta" onClick={() => setPaywallForced(true)}>
@@ -1527,7 +1528,8 @@ export default function App() {
                       setSelectedLabId(task.linkedActivityId)
                       setView('labs')
                     } else if (task.activity === 'Take Mock Interview') {
-                      setActiveInterview({ roundId: roundForTrack(info?.track.title), level: 'Medium', minutes: 30, personaId: 'standard', voice: true, candidateName: user?.name || undefined })
+                      // The free plan runs Easy 20-minute rounds; a pass gets the realistic Medium 30-minute default.
+                      setActiveInterview({ roundId: roundForTrack(info?.track.title), level: onFreePlan ? 'Easy' : 'Medium', minutes: onFreePlan ? 20 : 30, personaId: 'standard', voice: true, candidateName: user?.name || undefined })
                       setView('mock')
                     } else if (task.curriculumTaskId && task.curriculumTaskId.startsWith('q-')) {
                       setSelectedTopicId(task.curriculumTaskId)
@@ -1595,6 +1597,17 @@ export default function App() {
                   onOpenJob={(id) => {
                     setSelectedJobId(id)
                     setView('jobDetail')
+                  }}
+                  onOpenRevision={(item) => {
+                    if (item.entityType === 'DSA') {
+                      setLearningReturn('dsa')
+                      setSelectedProblemId(item.entityId)
+                      setView('dsa')
+                    } else if (item.entityType === 'SystemDesign') {
+                      setLearningReturn('systemDesign')
+                      setSelectedSystemDesignId(item.entityId)
+                      setView('systemDesign')
+                    } else setView('today')
                   }}
                   onStartOnboarding={() => setOnboardingOpen(true)}
                   onSignIn={() => setAuthModalOpen(true)}
@@ -1736,8 +1749,19 @@ export default function App() {
                     setDsaProblems((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
                   }}
                   onSaveAttempt={(summary, newStatus) => {
-                    setDsaAttemptSummaries((prev) => [summary, ...prev])
+                    setDsaAttemptSummaries((prev) => [summary, ...prev.filter((s) => s.id !== summary.id)])
                     setDsaProblems((prev) => prev.map((p) => (p.id === selectedProblem.id ? { ...p, status: newStatus } : p)))
+                    setRevisionItems((prev) =>
+                      scheduleRevision(prev, {
+                        attemptId: summary.id,
+                        entityId: selectedProblem.id,
+                        entityType: 'DSA',
+                        topic: selectedProblem.title,
+                        outcome: summary.outcome,
+                        confidence: summary.confidence,
+                        date: summary.date,
+                      })
+                    )
                     showToast('Attempt saved')
                   }}
                   onCreateNote={() => {
@@ -1822,6 +1846,13 @@ export default function App() {
                 <MockInterviewWorkspace
                   summaries={mockInterviewSummaries}
                   jobInterviews={jobInterviews}
+                  onOpenTopic={(topicId) => {
+                    setLearningReturn('mock')
+                    setSelectedTopicId(topicId)
+                    setActivityTab('Concepts')
+                    setLearningActivity('')
+                    setView('topicWorkspace')
+                  }}
                   isPro={!onFreePlan}
                   onUpgrade={() => setPaywallForced(true)}
                   onOpenJob={(id) => {
@@ -1836,6 +1867,7 @@ export default function App() {
                   openReportId={openReportId}
                   onReportClosed={() => setOpenReportId(null)}
                   onDeleteInterview={(id) => setMockInterviewSummaries((prev) => prev.filter((s) => s.id !== id))}
+                  onUpdateInterview={(summary) => setMockInterviewSummaries((prev) => prev.map((s) => (s.id === summary.id ? summary : s)))}
                 />
               )
             ) : view === 'topicWorkspace' && selectedTopicId ? (
@@ -1924,8 +1956,19 @@ export default function App() {
                   }}
                   onToast={showToast}
                   onSaveAttempt={(summary, newStatus) => {
-                    setSystemDesignAttemptSummaries((prev) => [summary, ...prev])
+                    setSystemDesignAttemptSummaries((prev) => [summary, ...prev.filter((s) => s.id !== summary.id)])
                     setSystemDesignExercises((prev) => prev.map((e) => (e.id === selectedExercise.id ? { ...e, status: newStatus } : e)))
+                    setRevisionItems((prev) =>
+                      scheduleRevision(prev, {
+                        attemptId: summary.id,
+                        entityId: selectedExercise.id,
+                        entityType: 'SystemDesign',
+                        topic: selectedExercise.title,
+                        outcome: summary.outcome ?? 'Needs Review',
+                        confidence: summary.confidence,
+                        date: summary.date,
+                      })
+                    )
                   }}
                 />
               ) : (

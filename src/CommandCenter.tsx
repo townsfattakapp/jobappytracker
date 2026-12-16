@@ -8,6 +8,7 @@ import type { DashboardData } from './lib/server/dashboard'
 import type { ViewMode } from './Sidebar'
 import type { AppUser } from './lib/cloudSync'
 import type { Goal, JobApplication, KnowledgeWorkspace, MockInterviewSummary, OnboardingState, RevisionItem, RoadmapDay } from './types'
+import { dueRevisions } from './lib/revision'
 
 interface Props {
   user: AppUser | null
@@ -22,6 +23,8 @@ interface Props {
   features: string[]
   onNavigate: (view: ViewMode) => void
   onOpenJob: (jobId: string) => void
+  /** Opens the problem or design exercise a due revision points at. */
+  onOpenRevision?: (item: RevisionItem) => void
   onStartOnboarding: () => void
   onSignIn: () => void
   /** Views switched off by feature flags; their steps and cards are left out. */
@@ -71,7 +74,7 @@ function greeting(now: Date = new Date()): string {
  * something to say are shown: no wall of zeros. Every number comes from the
  * synced learning state or one server request; nothing is estimated.
  */
-export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspaces, applications, revisionItems, mockInterviewSummaries, onboarding, plan, onNavigate, onOpenJob, onStartOnboarding, onSignIn, hiddenViews = [] }: Props) {
+export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspaces, applications, revisionItems, mockInterviewSummaries, onboarding, plan, onNavigate, onOpenJob, onOpenRevision, onStartOnboarding, onSignIn, hiddenViews = [] }: Props) {
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(Boolean(user))
   const [error, setError] = useState<string | null>(null)
@@ -123,7 +126,9 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
   const upcoming = useMemo(() => goalDays.filter((d) => d.date.slice(0, 10) > today).flatMap((d) => d.tasks.filter((t) => t.status === 'Pending').map((t) => ({ ...t, date: d.date.slice(0, 10) }))).slice(0, 5), [goalDays, today])
   const goalTopicIds = useMemo(() => new Set(allTasks.map((t) => t.topicId).filter(Boolean)), [allTasks])
   const mastered = knowledgeWorkspaces.filter((w) => w.learningStatus === 'Mastered' && (goalTopicIds.size === 0 || goalTopicIds.has(w.topicId))).length
-  const revisionDue = revisionItems.filter((r) => r.dueDate.slice(0, 10) <= today).length + knowledgeWorkspaces.filter((w) => w.nextRevisionDate && w.nextRevisionDate.slice(0, 10) <= today).length
+  const dueItems = dueRevisions(revisionItems)
+  const notesDue = knowledgeWorkspaces.filter((w) => w.nextRevisionDate && w.nextRevisionDate.slice(0, 10) <= today).length
+  const revisionDue = dueItems.length + notesDue
   const activeApps = applications.filter((a) => ACTIVE.has(a.status))
   const interviewing = applications.filter((a) => a.status === 'Interview' || a.status === 'HR Round')
   const upcomingRounds = applications.flatMap((a) => a.interviewRounds.filter((r) => r.date && r.date.slice(0, 10) >= today).map((r) => ({ ...r, company: a.company, role: a.role }))).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')).slice(0, 3)
@@ -377,9 +382,28 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
       )}
 
       {revisionDue > 0 && (
-        <Card id="revision" title="Due for revision" action={{ label: 'Revise now', onClick: () => onNavigate('today') }}>
+        <Card id="revision" title="Due for revision" action={{ label: 'Revise now', onClick: () => (dueItems[0] && onOpenRevision ? onOpenRevision(dueItems[0]) : onNavigate('today')) }}>
           <p className="cc-big">{revisionDue}</p>
-          <p className="cc-text">items due today or earlier</p>
+          <p className="cc-text">
+            {revisionDue === 1 ? 'item' : 'items'} due today or earlier. Solving it again from memory is what makes it stick.
+          </p>
+          {dueItems.length > 0 && onOpenRevision && (
+            <ul className="cc-list">
+              {dueItems.slice(0, 5).map((r) => (
+                <li key={r.id}>
+                  <button type="button" className="cc-link" onClick={() => onOpenRevision(r)}>
+                    {r.topic || (r.entityType === 'DSA' ? 'Coding problem' : 'Design exercise')}
+                  </button>{' '}
+                  <span className="cc-text">
+                    · {r.entityType === 'DSA' ? 'coding problem' : r.entityType === 'SystemDesign' ? 'design' : 'concept'}
+                    {r.lastOutcome ? `, last time: ${r.lastOutcome.toLowerCase()}` : ''}
+                  </span>
+                </li>
+              ))}
+              {dueItems.length > 5 && <li className="cc-text">and {dueItems.length - 5} more</li>}
+              {notesDue > 0 && <li className="cc-text">{notesDue} {notesDue === 1 ? 'note' : 'notes'} to revise in Notes</li>}
+            </ul>
+          )}
         </Card>
       )}
 

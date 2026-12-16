@@ -32,13 +32,13 @@ export const tracknodeCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-603w8rnt0',
-      title: `What exactly is Node.js?`,
+      title: `What is Node.js, and how is it different from JavaScript in the browser?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `Node.js is a program that runs JavaScript on a computer or server instead of inside a web page. It uses the same V8 engine as Chrome, but swaps browser features like the page and its buttons for server features like files, network sockets and processes.`,
+      detailedExplanation: `Node.js, first released by Ryan Dahl in 2009, embeds Google's V8 JavaScript engine and adds libuv for asynchronous I/O plus a standard library of built-in modules. The language is the same as in the browser, but the host environment differs. Browsers provide the DOM, window, document, localStorage and other user-facing APIs, and sandbox code away from the file system. Node has none of those; instead it provides process (arguments, environment variables, exit codes, signals), Buffer for binary data, and modules such as fs, path, http, net, crypto, child_process and worker_threads, with access to the machine's files and network under the permissions of the user running it. Node supports both CommonJS (require) and ES modules (import). Recent versions also include many web-standard APIs, such as fetch, URL, AbortController, Web Streams and structuredClone, so some code runs unchanged in both places. Timers exist in both, but Node's setTimeout returns a Timeout object rather than a number, and its event loop has its own phases.`,
+      interviewAnswer: `Node.js is a JavaScript runtime built on Chrome's V8 engine and libuv, used to run JavaScript on servers and in command-line tools. Unlike the browser it has no DOM or window; instead it exposes process, Buffer and built-in modules like fs, http and crypto with direct access to files and the network. Its non-blocking, event-driven I/O suits APIs and real-time services that spend most of their time waiting on databases and other services.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const tracknodeCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-0o06b3a2n',
-      title: `Where is Node.js used?`,
+      title: `How do you build an HTTP server in Node.js without Express?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `Node has a built-in http module. You call http.createServer with a function that receives each request and a response object, write the response, and call listen on a port.`,
+      detailedExplanation: `http.createServer((req, res) => { ... }) creates a server whose callback runs once per request, and server.listen(3000) starts accepting connections. req is an http.IncomingMessage: it exposes req.method, req.url and req.headers, and the body arrives as a readable stream, so you collect the chunks (for example with for await (const chunk of req)) and then parse them, such as with JSON.parse after checking the Content-Type and enforcing a size limit. res is an http.ServerResponse: set the status and headers with res.writeHead, or with res.statusCode and res.setHeader, then send the body with res.end. Routing is up to you, typically by switching on req.method and the pathname from new URL(req.url, 'http://localhost'). Errors thrown inside an async handler are not turned into responses for you, so you must catch them and send a 500. Frameworks such as Express and Fastify add exactly the parts you would otherwise write by hand: a router with path parameters, middleware chains, body parsing, centralised error handling and helpers like res.json; Fastify also adds schema-based validation and fast serialisation.`,
+      interviewAnswer: `I would use http.createServer with a handler that receives an IncomingMessage and a ServerResponse, route on req.method and the parsed URL pathname, read the body by collecting the request stream and parsing JSON with a size limit, and reply with res.writeHead and res.end. That is enough for a tiny service, but Express or Fastify give me routing with parameters, middleware, body parsing and centralised error handling, which I would otherwise have to rebuild.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const tracknodeCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-imq1o2qd8',
-      title: `How has it evolved?`,
+      title: `Which Node.js version should a production service run, and how do you keep it consistent?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `Use a Long-Term Support (LTS) version, because it receives bug fixes and security patches for a long time. Write the version down in the project so every developer, CI job and server uses the same one.`,
+      detailedExplanation: `Each new Node.js major version starts as a Current release. Historically, even-numbered majors (18, 20, 22, 24) were promoted to Long-Term Support, first as Active LTS and then Maintenance LTS, and received fixes for about 30 months in total, while odd-numbered majors never became LTS. Production services should run an LTS line and move to a newer one before end-of-life, which is listed on nodejs.org; an end-of-life version gets no more security patches. To keep the version consistent, record it in .nvmrc (read by nvm and fnm), in the engines field of package.json, and in the Docker base image tag, for example node:24-slim. For dependencies, commit package-lock.json and use npm ci in CI and Docker builds: it installs exactly the locked versions and fails if the lockfile and package.json disagree. Recent Node versions also replace some tooling: node --watch restarts the process on file changes, --env-file loads a .env file, and node:test provides a built-in test runner.`,
+      interviewAnswer: `I run production on an LTS release line, because it gets security and bug fixes for a long period, and I plan upgrades before its end-of-life date. I pin the version in .nvmrc, the engines field and the Docker base image so local, CI and production match, and I commit package-lock.json and install with npm ci so builds are reproducible.`
   }
                       ]
                       }

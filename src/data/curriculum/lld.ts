@@ -32,13 +32,13 @@ export const tracklldCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-afg6bxyd9',
-      title: `What exactly is Low-Level Design?`,
+      title: `What is the difference between low-level design and high-level design?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `High-level design decides the big pieces of a system: which services, databases, caches and queues exist and how they communicate. Low-level design zooms into one piece and decides its classes, methods and how objects work together in code.`,
+      detailedExplanation: `High-level design (HLD) works with components spread across machines: services, databases, caches, queues, load balancers and CDNs, with concerns such as scalability, availability, consistency, latency and capacity. Its output is an architecture diagram, APIs and data flows. Low-level design (LLD), often called object-oriented design in interviews, works inside one service or application: the classes and interfaces, their attributes and methods, relationships such as composition and inheritance, how objects collaborate in each use case, error handling, and sometimes thread safety. Its output is a class diagram, method signatures and often runnable code. Typical LLD questions include a parking lot, elevator, Splitwise, library management, vending machine, rate limiter or in-memory cache, and they are judged on clear responsibilities, extensibility (can a new vehicle type or payment mode be added without rewriting existing classes?), sensible use of SOLID principles and design patterns, and correct handling of edge cases. The two connect: an HLD might contain a notification service, and the LLD of that service defines its channels, templates and retry logic.`,
+      interviewAnswer: `HLD decides the system's components and how they interact across machines, such as services, databases, caches and queues, with a focus on scale, availability and consistency. LLD designs the inside of one component: the classes, interfaces, relationships and method-level behaviour, with a focus on clear responsibilities, extensibility and correctness. For example, HLD places a notification service in the architecture, and LLD defines its Channel interface, its implementations and its retry logic.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const tracklldCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-yewz94c3a',
-      title: `Where is Low-Level Design used?`,
+      title: `How do you approach a machine-coding round?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `You get a problem such as building a simple Splitwise or parking lot, and you must write working, well-organised code in about two hours. Get the main features running first, keep classes small and separate, and leave time to demo and explain.`,
+      detailedExplanation: `A machine-coding round gives you a written problem statement with several features, often a cut-down version of a real product (expense sharing, a parking lot, snake and ladder, a rate limiter, a cab-booking service), and typically 90 minutes to 2 hours to implement it in your own IDE. Storage is usually in memory, and input comes from method calls, a simple console driver or test cases. Spend the first 10–15 minutes reading carefully, listing entities and operations, and noting assumptions. Then set up a small layered structure: models for entities, repository interfaces with in-memory implementations, services holding the business rules, and a thin driver or controller. Build the must-have features end to end before adding optional ones, and keep the code in a runnable state as you go. Evaluators look at whether it runs and handles the given cases, separation of concerns, naming and readability, extensibility (often tested by an extra requirement at the end), sensible handling of invalid input and errors, and sometimes concurrency or unit tests. Code that runs with three features beats elegant code with none, but code that puts everything in one class rarely passes.`,
+      interviewAnswer: `I spend the first few minutes clarifying requirements and listing the entities and operations, then set up models, repository interfaces with in-memory implementations, services for the business rules, and a thin driver. I get the core use cases working end to end first, then add optional features, keeping each class focused so a new requirement means adding code rather than rewriting it. I leave time at the end to run through the scenarios, handle invalid input and explain my design choices.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const tracklldCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-5e89wqpgj',
-      title: `How has it evolved?`,
+      title: `What steps do you follow to solve a low-level design problem?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `First pin down exactly what the system must do. Then pick out the main objects, decide what each one is responsible for and how they connect, and check the design by walking through a real scenario step by step.`,
+      detailedExplanation: `A reliable sequence: (1) Clarify requirements and scope: the actors, the core use cases, and what is explicitly out of scope; write them down. (2) Identify entities from the nouns in the requirements and give each one clear responsibilities and data, avoiding god classes that do everything. (3) Define relationships: composition versus association, inheritance only for genuine is-a relationships, and interfaces where behaviour varies or will be extended (payment methods, pricing rules, notification channels). (4) Sketch a class diagram with key attributes and method signatures, using enums for fixed sets of values such as statuses and types. (5) Walk through each main use case as a sequence of method calls; this reveals missing methods, wrong data ownership and awkward dependencies. (6) Apply design patterns only where a requirement calls for them, such as Strategy for interchangeable algorithms, State for lifecycle-dependent behaviour, Observer for notifications or Factory for creation logic. (7) Handle edge cases and concurrency: invalid input, failure paths, and shared resources that two users might claim at the same time. (8) If time allows, write the core classes and a driver. Explain trade-offs as you go, since interviewers grade your reasoning as much as the final diagram.`,
+      interviewAnswer: `I start by clarifying the actors, the core use cases and what is out of scope. Then I identify the main entities and their responsibilities, define relationships and put interfaces where behaviour can vary, and sketch the class diagram with key methods. I validate it by walking through the main use cases, add patterns only where a requirement needs them, and handle edge cases and concurrency, such as two users booking the same resource.`
   }
                       ]
                       }

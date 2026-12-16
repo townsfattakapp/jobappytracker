@@ -21,6 +21,8 @@ export interface UseInterviewVoiceArgs {
   questionKey: string | null
   /** Draft text typed by the learner; typing pauses silence nudges and cancels auto-send. */
   hasDraft: boolean
+  /** True while the learner is working quietly (editing code or a diagram); silence nudges wait. */
+  isBusy?: () => boolean
   onNudge?: (level: 1 | 2) => void
   onAutoSend?: (text: string) => void
 }
@@ -74,6 +76,8 @@ export function useInterviewVoice(args: UseInterviewVoiceArgs): UseInterviewVoic
   const onNudgeRef = useRef(onNudge)
   const onAutoSendRef = useRef(onAutoSend)
   onNudgeRef.current = onNudge
+  const isBusyRef = useRef(args.isBusy)
+  isBusyRef.current = args.isBusy
   onAutoSendRef.current = onAutoSend
 
   const compute = useCallback(() => {
@@ -213,7 +217,7 @@ export function useInterviewVoice(args: UseInterviewVoiceArgs): UseInterviewVoic
   useEffect(() => {
     if (!active) return
     const timer = window.setInterval(() => {
-      if (speakingRef.current || processing.current || hasDraft || autoSendTimer.current) {
+      if (speakingRef.current || processing.current || hasDraft || autoSendTimer.current || isBusyRef.current?.()) {
         silenceStart.current = Date.now()
         return
       }

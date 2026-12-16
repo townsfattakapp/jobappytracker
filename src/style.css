@@ -3749,6 +3749,17 @@ a {
   font-size: 0.8rem;
   font-weight: 700;
 }
+.iv-chip.is-link {
+  border: 1px solid hsl(var(--primary) / 0.3);
+  cursor: pointer;
+}
+.iv-chip.is-link:hover {
+  background: hsl(var(--primary) / 0.18);
+}
+.iv-chip.is-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.3);
+}
 .iv-answers {
   display: grid;
   gap: 0.5rem;
@@ -4976,3 +4987,127 @@ button.fit-node:focus-visible { outline: 2px solid hsl(var(--ring)); outline-off
 .plan-fix-options button:hover { border-color: hsl(var(--primary) / 0.55); }
 .plan-fix-options strong { font-size: 0.88rem; color: hsl(var(--foreground)); }
 .plan-fix-options span { font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
+
+/* Coding-problem judge: verdict, case tabs, inputs and outputs. */
+.runner.is-judge .runner-console {
+  max-height: 58%;
+}
+.runner.is-judge .runner-console.is-open {
+  min-height: 12rem;
+}
+.judge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.judge-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.82rem;
+  color: hsl(36 8% 78%);
+}
+.judge-verdict strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.judge-verdict.is-ok strong {
+  color: hsl(150 45% 62%);
+}
+.judge-verdict.is-err strong {
+  color: hsl(4 75% 70%);
+}
+.judge-locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.6rem;
+  border: 1px solid hsl(38 60% 45% / 0.45);
+  background: hsl(38 60% 45% / 0.12);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: hsl(36 20% 82%);
+}
+.judge-locked p {
+  flex: 1 1 22rem;
+  margin: 0;
+}
+.judge-locked strong {
+  color: hsl(38 85% 70%);
+}
+.judge-free-note {
+  font-size: 0.75rem;
+}
+.judge-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.judge-tab {
+  font: inherit;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.45rem;
+  border: 1px solid hsl(30 5% 22%);
+  background: hsl(30 5% 13%);
+  color: hsl(36 8% 75%);
+  cursor: pointer;
+}
+.judge-tab.is-ok > span:first-child {
+  color: hsl(150 45% 62%);
+}
+.judge-tab.is-err > span:first-child {
+  color: hsl(4 75% 70%);
+}
+.judge-tab.is-active {
+  background: hsl(30 5% 21%);
+  border-color: hsl(30 5% 34%);
+  color: #fff;
+}
+.judge-hidden {
+  margin-left: auto;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.75rem;
+  color: hsl(36 8% 62%);
+}
+.judge-case {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.judge-value {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.45rem;
+  background: hsl(30 5% 13%);
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: hsl(36 8% 86%);
+  max-height: 9rem;
+  overflow: auto;
+}
+.judge-value.is-ok {
+  color: hsl(150 40% 72%);
+}
+.judge-value.is-err {
+  color: hsl(4 72% 76%);
+}
+.judge-compile {
+  max-height: 14rem;
+  overflow: auto;
+}
+.judge-time {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.72rem;
+  color: hsl(36 8% 55%);
+}

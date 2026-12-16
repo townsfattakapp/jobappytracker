@@ -6,6 +6,9 @@ import { useInterviewRounds, useRoundById } from './lib/interview/hooks'
 import { sttSupported, ttsSupported } from './lib/interview/speech'
 import InterviewReport, { VerdictBadge } from './components/InterviewReport'
 import { deleteInterviewSessionTranscript } from './db'
+import DeviceCheck from './components/interview/DeviceCheck'
+import { loadVoiceSettings, saveVoiceSettings, type VoiceSettings } from './lib/interview/voice'
+import { fetchVoiceConfig, type VoiceConfig } from './lib/jobs/interviewClient'
 import { ArrowRight, Check, Code2, Search, Mic, Clock3, Lock } from 'lucide-react'
 import type { InterviewRound } from './lib/interview/config'
 import type { HistoryItem } from './lib/server/interviews'
@@ -18,6 +21,9 @@ interface MockInterviewWorkspaceProps {
   openReportId?: string | null
   onReportClosed?: () => void
   onDeleteInterview?: (id: string) => void
+  /** Replaces a stored scorecard (used when feedback is generated again). */
+  onUpdateInterview?: (summary: MockInterviewSummary) => void
+  onOpenTopic?: (topicId: string) => void
   /** Job-specific interview attempts (Phase 6), opened in the job workspace. */
   jobInterviews?: HistoryItem[]
   onOpenJob?: (jobId: string) => void
@@ -88,7 +94,7 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   'Learning tracks': 'Practise a focused interview based on a learning track.',
 }
 
-export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, jobInterviews = [], onOpenJob, isPro = true, onUpgrade }: MockInterviewWorkspaceProps) {
+export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, onUpdateInterview, onOpenTopic, jobInterviews = [], onOpenJob, isPro = true, onUpgrade }: MockInterviewWorkspaceProps) {
   const allRounds = useInterviewRounds()
   const groups = useMemo(() => Array.from(new Set(allRounds.map(categoryFor))), [allRounds])
 
@@ -148,16 +154,42 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
     setMinutes(FREE_MINUTES)
   }, [isPro, saved.level, saved.minutes])
 
+  const [deviceCheck, setDeviceCheck] = useState<InterviewSetup | null>(null)
+  const [voiceCfg, setVoiceCfg] = useState<VoiceConfig | null>(null)
+  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(() => loadVoiceSettings())
+
   const start = () => {
     if (!isPro && (isProRound || !freeRoundLeft)) {
       onUpgrade?.()
       return
     }
-    const setup: InterviewSetup = { roundId: round.id, level, minutes, personaId, voice, rotation: summaries.filter((s) => s.roundId === round.id).length }
+    const past = summaries.filter((s) => s.roundId === round.id)
+    // Questions from the last few sessions of this round, so a repeat session brings new ones.
+    const avoidQuestions = past
+      .slice()
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 4)
+      .flatMap((s) => (s.modelAnswers || []).map((m) => m.question))
+      .filter((q, i, all) => q && all.indexOf(q) === i)
+      .slice(0, 15)
+    const setup: InterviewSetup = { roundId: round.id, level, minutes, personaId, voice, rotation: past.length, avoidQuestions }
     try {
       localStorage.setItem(SETUP_KEY, JSON.stringify(setup))
     } catch {
       // ignore
+    }
+    // Voice rounds start with a microphone and speaker check, like joining a real call.
+    if (setup.voice && (sttSupported() || ttsSupported())) {
+      setDeviceCheck(setup)
+      setVoiceCfg(null)
+      fetchVoiceConfig()
+        .then((c) => setVoiceCfg(c))
+        .catch(() => {
+          // Without the voice settings the check cannot run; join straight away, the room still works in text.
+          setDeviceCheck(null)
+          onStartSession(setup)
+        })
+      return
     }
     onStartSession(setup)
   }
@@ -411,7 +443,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
             <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} />
             <span>Voice interview (the interviewer speaks; answer by microphone)</span>
           </label>
-          <p className="text-xs text-muted-foreground">{sttSupported() ? 'Voice, captions and text all work in the room; a device check runs there.' : ttsSupported() ? 'This browser can speak but not transcribe; you can type every answer.' : 'This browser has no speech support; the interview runs in text.'}</p>
+          <p className="text-xs text-muted-foreground">{sttSupported() ? 'Voice, captions and text all work in the room. You will test your microphone and speaker before joining.' : ttsSupported() ? 'This browser can speak but not transcribe; you can type every answer.' : 'This browser has no speech support; the interview runs in text.'}</p>
           {isPro || (!isProRound && freeRoundLeft) ? (
             <button type="button" className="btn btn-primary w-full mt-4 inline-flex items-center justify-center gap-2" onClick={start} disabled={aiStatus === undefined || setupProblem !== null}>
               <span>{aiStatus === undefined ? 'Checking availability…' : isPro ? 'Start interview' : 'Start free round'}</span>
@@ -572,10 +604,53 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
         )}
       </section>}
 
+      {deviceCheck && (
+        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade">
+          <button type="button" className="absolute inset-0 bg-black/55" aria-label="Close the device check" onClick={() => setDeviceCheck(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="device-check-title" className="relative surface rounded-t-2xl sm:rounded-2xl border border-border w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 animate-slide-up">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Before you join</p>
+                <h2 id="device-check-title" className="text-xl font-display font-bold">Check your microphone and speaker</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Thirty seconds now saves a broken first answer. Test both, then join. You can switch to typing at any point in the round.</p>
+              </div>
+              <button type="button" className="iv-icon-btn" onClick={() => setDeviceCheck(null)} aria-label="Close">
+                ✕
+              </button>
+            </div>
+            <div className="mt-4">
+              {voiceCfg ? (
+                <DeviceCheck
+                  config={voiceCfg}
+                  configError={null}
+                  settings={voiceSettings}
+                  onSettings={(next) => {
+                    setVoiceSettings(next)
+                    saveVoiceSettings(next)
+                  }}
+                  onStart={(mode) => {
+                    const setup = { ...deviceCheck, voice: mode === 'voice' }
+                    setDeviceCheck(null)
+                    onStartSession(setup)
+                  }}
+                  startLabel="Join the interview"
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">Loading the voice settings…</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {report && (
         <InterviewReport
           summary={report}
+          isPro={isPro}
+          onUpgrade={onUpgrade}
           onClose={closeReport}
+          onUpdate={onUpdateInterview}
+          onOpenTopic={onOpenTopic}
           onRetake={
             report.roundId
               ? () => {

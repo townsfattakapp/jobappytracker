@@ -11,9 +11,10 @@ import { rateLimited } from '../../../../lib/server/rateLimit'
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
 
-const MAX_MESSAGES = 60
+const MAX_MESSAGES = 80
 const MAX_TOTAL_CHARS = 120_000
-const NO_KEY_MESSAGE = 'Add your Groq, Gemini, Mistral, OpenRouter or OpenAI API key in Settings to enable AI features.'
+// AI is meant to be included: reaching this means the server has no provider key configured, which is not the learner's fault.
+const NO_KEY_MESSAGE = "AI isn't available on this site right now. Try again later, or add your own Groq, Gemini, Mistral, OpenRouter or OpenAI key in Settings to use it meanwhile."
 
 /** Tells the client whether AI can run for this account and why not otherwise. */
 export async function GET() {
@@ -87,7 +88,7 @@ export async function POST(req: Request) {
       if (metered) await releaseUsage(userId, PREVIEW_KEY).catch(() => undefined)
       const { kind, errorId, message } = outcome.error
       const friendly =
-        kind === 'auth' ? 'The AI provider rejected the API key. Update it in Settings.' : kind === 'rate_limit' ? 'The AI provider is rate limiting requests. Wait a moment and try again.' : kind === 'not_configured' ? NO_KEY_MESSAGE : kind === 'disabled' ? 'AI features are switched off right now.' : kind === 'timeout' ? 'The AI provider took too long to answer. Try again.' : 'The AI provider is unavailable right now.'
+        kind === 'auth' ? 'The AI provider rejected an API key. If you added your own key in Settings, check it there; otherwise try again in a few minutes.' : kind === 'rate_limit' ? 'The AI provider is rate limiting requests. Wait a moment and try again.' : kind === 'not_configured' ? NO_KEY_MESSAGE : kind === 'disabled' ? 'AI features are switched off right now.' : kind === 'timeout' ? 'The AI provider took too long to answer. Try again.' : 'The AI provider is unavailable right now.'
       return NextResponse.json({ error: `${friendly} (ref ${errorId})`, code: kind === 'not_configured' ? 'no_key' : kind, errorId, details: message }, { status: kind === 'not_configured' || kind === 'disabled' ? 400 : 502 })
     }
     return NextResponse.json({ content: outcome.result.content, provider: `${outcome.result.provider}/${outcome.result.model}`, requestId: outcome.result.requestId })

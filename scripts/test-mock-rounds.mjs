@@ -92,3 +92,71 @@ test('built-in rounds are unchanged and the catalogue offers 20 to 60 minutes', 
   assert.doesNotMatch(prompt, /Syllabus for this round/)
   assert.equal(rounds.filter((r) => r.group === 'Curriculum' && !r.syllabus).length, cur.tracks.filter((t) => !ROUNDS.some((r) => r.id === t.id || r.label === t.title)).length)
 })
+
+const { normalizeScorecard } = await import('../scratch/mock-round-tests/config.mjs')
+
+test('silence prompts are never sent to the interviewer model, and the history opens with a user turn', () => {
+  const dsa = ROUNDS.find((r) => r.id === 'dsa')
+  const setup = { roundId: 'dsa', level: 'Medium', minutes: 30, personaId: 'standard', voice: true }
+  const turns = [
+    { role: 'interviewer', content: 'Hi, tell me about yourself.', stage: 'intro', question: 1 },
+    { role: 'interviewer', content: 'Take your time.', stage: 'follow_up', question: 1, nudge: true },
+    { role: 'candidate', content: 'I am a backend engineer.' },
+  ]
+  const msgs = buildInterviewerMessages(setup, turns, 25, dsa)
+  assert.equal(msgs[1].role, 'user', 'the first message after the system prompt is from the user')
+  assert.ok(!msgs.some((m) => m.content.includes('Take your time.')), 'the nudge is not in the model history')
+  assert.deepEqual(msgs.map((m) => m.role), ['system', 'user', 'assistant', 'user'])
+})
+
+test('a 60-minute round stays under the chat limits by condensing early turns', () => {
+  const dsa = ROUNDS.find((r) => r.id === 'dsa')
+  const setup = { roundId: 'dsa', level: 'Medium', minutes: 60, personaId: 'standard', voice: false }
+  const turns = []
+  for (let i = 1; i <= 50; i++) {
+    turns.push({ role: 'interviewer', content: `Question ${i}: explain approach ${i}.`, stage: 'question', question: i })
+    turns.push({ role: 'candidate', content: `Answer ${i} `.repeat(40), code: i % 5 === 0 ? 'int x = 1;\n'.repeat(30) : undefined, language: 'java' })
+  }
+  const msgs = buildInterviewerMessages(setup, turns, 10, dsa)
+  assert.ok(msgs.length <= 40, `sent ${msgs.length} messages`)
+  assert.ok(msgs.reduce((n, m) => n + m.content.length, 0) < 120_000, 'under the character limit')
+  assert.match(msgs[1].content, /Earlier in this interview, condensed/)
+  assert.match(msgs[1].content, /Question 1: explain approach 1/)
+  assert.equal(msgs[2].role, 'assistant', 'the verbatim window starts at an interviewer turn')
+  assert.match(msgs.at(-1).content, /Answer 50/)
+  assert.match(msgs.at(-1).content, /Time remaining: 10 minutes/)
+})
+
+test('the scorecard never invents a score the reviewer did not give', () => {
+  const dsa = ROUNDS.find((r) => r.id === 'dsa')
+  const card = normalizeScorecard({ overall: 62, verdict: 'Lean hire', dimensions: [{ name: dsa.dimensions[0].toUpperCase(), score: 4, comment: 'Clear.' }, { name: 'Testing', score: 'n/a' }] }, dsa)
+  assert.deepEqual(card.dimensions.map((d) => [d.name, d.score]), [[dsa.dimensions[0], 4]])
+  assert.throws(() => normalizeScorecard({ summary: 'cut off' }, dsa), /without any scores/)
+})
+
+test('a repeat session is told which questions the learner already had', () => {
+  const setup = { roundId: 'dsa', level: 'Medium', minutes: 30, personaId: 'standard', voice: false, avoidQuestions: ['Find the longest substring without repeating characters.', 'Merge k sorted lists.'] }
+  const [system] = buildInterviewerMessages(setup, [], 30)
+  assert.match(system.content, /practised this round before/)
+  assert.match(system.content, /longest substring without repeating characters/)
+  assert.match(system.content, /Merge k sorted lists/)
+  const [fresh] = buildInterviewerMessages({ ...setup, avoidQuestions: [] }, [], 30)
+  assert.doesNotMatch(fresh.content, /practised this round before/)
+})
+
+test('real-world rounds: HR negotiation, project deep dive and machine coding have their own shape', () => {
+  for (const [id, title, budget] of [
+    ['hr-negotiation', 'HR Partner', /offer and one round of negotiation/],
+    ['project-deep-dive', 'Hiring Manager', /1 project explored in depth/],
+    ['machine-coding', 'Machine Coding Interviewer', /built over the whole round/],
+  ]) {
+    const round = ROUNDS.find((r) => r.id === id)
+    assert.ok(round, id)
+    const [system] = buildInterviewerMessages({ roundId: id, level: 'Medium', minutes: 45, personaId: 'standard', voice: false }, [], 45, round)
+    assert.match(system.content, new RegExp(`"${title}"`), id)
+    assert.match(system.content, budget, id)
+    assert.equal(round.dimensions.length, 5)
+  }
+  assert.match(ROUNDS.find((r) => r.id === 'hr-negotiation').brief, /notice period/)
+  assert.match(ROUNDS.find((r) => r.id === 'hr-negotiation').brief, /CTC/)
+})

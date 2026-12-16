@@ -3,397 +3,694 @@ import { defineTrack } from '../define'
 export const algorithms = defineTrack({
   id: 'track-algorithms',
   title: 'Algorithms',
-  description: 'Comprehensive coverage of Algorithms ranging from fundamental principles to advanced real-world applications and system design.',
+  description: 'Design and analysis of algorithms for GATE, campus placements and product-company interviews: asymptotics, recurrences and the master theorem, amortised analysis, divide and conquer, greedy proofs, dynamic programming theory, graph and string algorithms, randomisation, NP-completeness and approximation. Coding-pattern drills live in the DSA track.',
   family: 'Computer Science',
   kind: 'domain',
-  icon: '📚',
-  tags: ['algorithms'],
+  icon: '🧮',
+  tags: ['algorithms', 'design and analysis of algorithms', 'complexity analysis', 'graph algorithms', 'dynamic programming', 'np-completeness', 'gate'],
   languages: [],
   explainMode: 'cs',
-  code: { label: 'Algorithms examples', id: 'cpp', fixed: true },
+  code: { label: 'pseudo-code, or short C-style snippets only where they help', id: 'cpp', fixed: true },
   supports: { practice: true },
   prerequisites: [],
   style: 'practice',
   categories: [
-    
     {
-      title: 'Foundational Concepts in Algorithms',
-      description: 'Master the core foundational ideas and workflows used by professionals.',
+      title: 'Correctness and Asymptotic Analysis',
+      description: 'Proving an algorithm right and stating its cost in a form that does not depend on the machine.',
       topics: [
         {
-          title: 'Foundational topic 1 for Algorithms',
-          description: 'A comprehensive exploration of foundational concepts in Algorithms, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding foundational fundamentals part 1',
-            'Applying Algorithms techniques in practice part 1-1',
-            'Advanced usage patterns and performance part 1-1'
-          ],
+          title: 'Loop invariants and correctness proofs',
+          description: 'An invariant that holds before the loop, survives every iteration and implies the goal at exit proves an iterative algorithm correct; a strictly decreasing variant proves it terminates. Insertion sort and binary search are the standard worked cases.',
+          concepts: ['Initialisation, maintenance and termination', 'Variant functions for termination', 'Invariant for insertion sort', 'Invariant for binary search bounds'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 1-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['What are the three obligations of a loop-invariant proof?', 'Initialisation (true before the loop), maintenance (each iteration preserves it) and termination (at exit it yields the result).'],
+            ['What is the insertion sort invariant?', 'At the start of iteration j, A[1..j−1] holds the original first j−1 elements in sorted order.'],
+            ['How do you prove a loop terminates?', 'Find a non-negative integer quantity that strictly decreases every iteration, such as hi − lo in binary search.'],
           ],
-          prereqs: []
         },
         {
-          title: 'Foundational topic 2 for Algorithms',
-          description: 'A comprehensive exploration of foundational concepts in Algorithms, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding foundational fundamentals part 2',
-            'Applying Algorithms techniques in practice part 1-2',
-            'Advanced usage patterns and performance part 1-2'
-          ],
+          title: 'Asymptotic notation and growth rates',
+          description: 'Formal definitions of O, Ω, Θ, o and ω with explicit constants and thresholds, the limit test for comparing two functions, and the standard ordering from log n through polynomials to 2^n, n! and n^n that most GATE comparison questions hinge on.',
+          concepts: ['Formal definitions of O, Omega and Theta', 'Little-o and little-omega', 'Limit test for comparing growth', 'Standard growth-rate ordering', 'Logarithm bases and Stirling\'s approximation'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 1-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Is n² = O(n³)?', 'Yes. O is only an upper bound; n² is not Θ(n³).'],
+            ['Is 2^(2n) = O(2^n)?', 'No. The ratio 2^(2n) / 2^n = 2^n is unbounded.'],
+            ['Which grows faster, (log n)^100 or n^0.01?', 'n^0.01: every positive power of n eventually beats every power of log n.'],
+            ['What is log(n!) asymptotically?', 'Θ(n log n), from Stirling\'s approximation.'],
           ],
-          prereqs: ["Foundational topic 1 for Algorithms"]
+          prereqs: ['Loop invariants and correctness proofs'],
         },
         {
-          title: 'Foundational topic 3 for Algorithms',
-          description: 'A comprehensive exploration of foundational concepts in Algorithms, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding foundational fundamentals part 3',
-            'Applying Algorithms techniques in practice part 1-3',
-            'Advanced usage patterns and performance part 1-3'
-          ],
+          title: 'Analysing loops and summations',
+          description: 'Turning nested and dependent loops into sums and bounding them: arithmetic and geometric series, the harmonic series behind n/1 + n/2 + … + n/n, and counters that double or square, which give log n and log log n iteration counts.',
+          concepts: ['Arithmetic and geometric series bounds', 'Harmonic series in nested loops', 'Doubling and halving counters', 'Repeated squaring counters', 'Dependent inner-loop bounds'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 1-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How many times does for (i = 1; i < n; i *= 2) run?', 'Θ(log n).'],
+            ['for i in 1..n, inner loop j = 1; j ≤ n; j += i: total inner iterations?', 'About n/1 + n/2 + … + n/n = n·H(n) = Θ(n log n).'],
+            ['How many times does for (i = 2; i < n; i = i * i) run?', 'Θ(log log n), since i takes the values 2, 4, 16, 256, …, 2^(2^k).'],
+            ['What is 1 + 2 + 4 + … + n for n a power of 2?', '2n − 1 = Θ(n); an increasing geometric series is dominated by its largest term.'],
           ],
-          prereqs: ["Foundational topic 2 for Algorithms"]
+          prereqs: ['Asymptotic notation and growth rates'],
         },
         {
-          title: 'Foundational topic 4 for Algorithms',
-          description: 'A comprehensive exploration of foundational concepts in Algorithms, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding foundational fundamentals part 4',
-            'Applying Algorithms techniques in practice part 1-4',
-            'Advanced usage patterns and performance part 1-4'
-          ],
+          title: 'Lower bounds and the comparison model',
+          description: 'A lower bound limits every algorithm for a problem, not just one. Decision trees give Ω(n log n) for comparison sorting and Ω(log n) for searching, and adversary arguments give exact comparison counts for the maximum, or for minimum and maximum together.',
+          concepts: ['Decision-tree model of comparisons', 'Sorting lower bound from n! leaves', 'Adversary arguments', 'Simultaneous minimum and maximum', 'Escaping the model with counting sort'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 1-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why does comparison sorting need Ω(n log n) comparisons?', 'The decision tree needs at least n! leaves, so its height is at least log₂(n!) = Θ(n log n).'],
+            ['Minimum comparisons to find the maximum of n elements?', 'n − 1: every element except the maximum must lose at least one comparison.'],
+            ['Comparisons needed to find both the minimum and the maximum?', '⌈3n/2⌉ − 2, by comparing elements in pairs first.'],
+            ['How does counting sort run in O(n + k)?', 'It is not comparison-based: it uses key values as array indices.'],
           ],
-          prereqs: ["Foundational topic 3 for Algorithms"]
+          prereqs: ['Asymptotic notation and growth rates'],
         },
-        {
-          title: 'Foundational topic 5 for Algorithms',
-          description: 'A comprehensive exploration of foundational concepts in Algorithms, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding foundational fundamentals part 5',
-            'Applying Algorithms techniques in practice part 1-5',
-            'Advanced usage patterns and performance part 1-5'
-          ],
-          quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 1-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 1-5?', 'When it introduces unnecessary complexity without measurable benefits.']
-          ],
-          prereqs: ["Foundational topic 4 for Algorithms"]
-        }]
+      ],
     },
-
     {
-      title: 'Intermediate Concepts in Algorithms',
-      description: 'Master the core intermediate ideas and workflows used by professionals.',
+      title: 'Recurrences and Amortised Analysis',
+      description: 'Solving the recurrences recursive algorithms produce, and bounding the cost of whole sequences of operations.',
       topics: [
         {
-          title: 'Intermediate topic 1 for Algorithms',
-          description: 'A comprehensive exploration of intermediate concepts in Algorithms, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding intermediate fundamentals part 1',
-            'Applying Algorithms techniques in practice part 2-1',
-            'Advanced usage patterns and performance part 2-1'
-          ],
+          title: 'Writing recurrences and the substitution method',
+          description: 'Reading T(n) off recursive code (number of subproblems, their sizes and the non-recursive work), then proving a guessed bound by induction, including subtracting a lower-order term and the m = log n change of variables.',
+          concepts: ['Reading a recurrence from recursive code', 'Guess and prove by induction', 'Subtracting a lower-order term', 'Changing variables with m = log n', 'Floors, ceilings and base cases'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 2-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Recurrence for binary search?', 'T(n) = T(n/2) + Θ(1), which gives Θ(log n).'],
+            ['Why does proving T(n) ≤ cn fail if the inductive step gives cn + 1?', 'Induction must reproduce exactly the claimed bound; strengthen the hypothesis to T(n) ≤ cn − d.'],
+            ['Solve T(n) = 2T(√n) + log n.', 'Θ(log n · log log n): with m = log n it becomes S(m) = 2S(m/2) + m.'],
           ],
-          prereqs: []
+          prereqs: ['Asymptotic notation and growth rates'],
         },
         {
-          title: 'Intermediate topic 2 for Algorithms',
-          description: 'A comprehensive exploration of intermediate concepts in Algorithms, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding intermediate fundamentals part 2',
-            'Applying Algorithms techniques in practice part 2-2',
-            'Advanced usage patterns and performance part 2-2'
-          ],
+          title: 'The recursion-tree method',
+          description: 'Drawing the recursion as a tree, summing cost level by level and seeing whether the root, the leaves or every level dominates. It also handles uneven splits such as T(n) = T(n/3) + T(2n/3) + n that the master theorem does not cover.',
+          concepts: ['Cost per level and depth', 'Root-dominated and leaf-dominated trees', 'Counting leaves as n^(log_b a)', 'Uneven split recurrences'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 2-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Solve T(n) = T(n/3) + T(2n/3) + n.', 'Θ(n log n): each level costs at most n and there are Θ(log n) levels.'],
+            ['How many leaves does the tree for T(n) = aT(n/b) + f(n) have?', 'a^(log_b n) = n^(log_b a).'],
+            ['Solve T(n) = T(n/2) + n.', 'Θ(n): the level costs n, n/2, n/4, … form a decreasing geometric series.'],
           ],
-          prereqs: ["Intermediate topic 1 for Algorithms"]
+          prereqs: ['Writing recurrences and the substitution method'],
         },
         {
-          title: 'Intermediate topic 3 for Algorithms',
-          description: 'A comprehensive exploration of intermediate concepts in Algorithms, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding intermediate fundamentals part 3',
-            'Applying Algorithms techniques in practice part 2-3',
-            'Advanced usage patterns and performance part 2-3'
-          ],
+          title: 'The master theorem',
+          description: 'For T(n) = aT(n/b) + f(n) with a ≥ 1 and b > 1, compare f(n) with n^(log_b a): polynomially smaller gives case 1, equal up to log factors case 2, polynomially larger with the regularity condition case 3. Knowing where it does not apply matters as much.',
+          concepts: ['Comparing f(n) with n^(log_b a)', 'The three cases', 'Regularity condition in case 3', 'Polylog extension of case 2', 'Recurrences outside the theorem'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 2-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Solve T(n) = 4T(n/2) + n².', 'Θ(n² log n), case 2.'],
+            ['Solve T(n) = 7T(n/2) + n².', 'Θ(n^(log₂ 7)) ≈ Θ(n^2.81), case 1 (Strassen).'],
+            ['Solve T(n) = 2T(n/2) + n log n.', 'Θ(n log² n), by the extended case 2 with k = 1.'],
+            ['Does the basic master theorem solve T(n) = 2T(n/2) + n / log n?', 'No: f is smaller than n but not polynomially smaller. The answer is Θ(n log log n).'],
           ],
-          prereqs: ["Intermediate topic 2 for Algorithms"]
+          prereqs: ['The recursion-tree method'],
         },
         {
-          title: 'Intermediate topic 4 for Algorithms',
-          description: 'A comprehensive exploration of intermediate concepts in Algorithms, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding intermediate fundamentals part 4',
-            'Applying Algorithms techniques in practice part 2-4',
-            'Advanced usage patterns and performance part 2-4'
-          ],
+          title: 'Decrease-and-conquer and linear recurrences',
+          description: 'Recurrences that shrink n by a constant rather than a factor, such as T(n) = T(n−1) + n and the Tower of Hanoi\'s T(n) = 2T(n−1) + 1, and solving homogeneous linear recurrences like Fibonacci with the characteristic equation.',
+          concepts: ['Unrolling subtract-and-conquer recurrences', 'Tower of Hanoi move count', 'Characteristic equation method', 'Exponential cost of naive Fibonacci'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 2-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Solve T(n) = T(n−1) + n.', 'Θ(n²).'],
+            ['Solve T(n) = 2T(n−1) + 1 with T(1) = 1.', 'T(n) = 2^n − 1.'],
+            ['Solve T(n) = T(n−1) + log n.', 'Θ(n log n), since the sum of log k for k ≤ n is log(n!).'],
+            ['Running time of naive recursive Fibonacci?', 'Θ(φ^n) with φ ≈ 1.618, the larger root of x² = x + 1.'],
           ],
-          prereqs: ["Intermediate topic 3 for Algorithms"]
+          prereqs: ['Writing recurrences and the substitution method'],
         },
         {
-          title: 'Intermediate topic 5 for Algorithms',
-          description: 'A comprehensive exploration of intermediate concepts in Algorithms, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding intermediate fundamentals part 5',
-            'Applying Algorithms techniques in practice part 2-5',
-            'Advanced usage patterns and performance part 2-5'
-          ],
+          title: 'Aggregate and accounting methods',
+          description: 'Amortised analysis bounds the worst-case total cost of any sequence of operations and divides by its length. The aggregate method sums costs directly; the accounting method overcharges cheap operations and stores credit to pay for expensive ones.',
+          concepts: ['Amortised versus average-case cost', 'Multipop stack analysis', 'Binary counter increments', 'Credits and the non-negative balance rule'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 2-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 2-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How is amortised cost different from average-case cost?', 'It bounds the worst-case total of any sequence; no probability distribution is assumed.'],
+            ['Total bit flips for n increments of a binary counter starting at 0?', 'Fewer than 2n, so O(1) amortised per increment.'],
+            ['Why can one multipop cost O(n) yet O(1) amortised?', 'Each element is popped at most once after being pushed, so total pops never exceed total pushes.'],
           ],
-          prereqs: ["Intermediate topic 4 for Algorithms"]
-        }]
+          prereqs: ['Analysing loops and summations'],
+        },
+        {
+          title: 'The potential method and dynamic arrays',
+          description: 'A potential function Φ on the data structure makes amortised cost equal actual cost plus ΔΦ. Applied to a dynamic array it shows why doubling gives O(1) amortised appends, why constant-increment growth does not, and why shrinking waits until a quarter full.',
+          concepts: ['Potential functions and ΔΦ', 'Table doubling analysis', 'Geometric versus additive growth', 'Shrinking without thrashing'],
+          quiz: [
+            ['Amortised cost of append on a doubling dynamic array?', 'O(1).'],
+            ['What if the array grows by a constant k each time?', 'Copies total Θ(n²/k) over n appends, so Θ(n) amortised per append for fixed k.'],
+            ['Why shrink at one quarter full instead of one half?', 'Halving at half full lets alternating inserts and deletes at the boundary cost Θ(n) each.'],
+            ['What property must a potential function have?', 'Φ(D_i) ≥ Φ(D_0) for every i, so total amortised cost bounds total actual cost.'],
+          ],
+          prereqs: ['Aggregate and accounting methods'],
+        },
+      ],
     },
-
     {
-      title: 'Advanced Concepts in Algorithms',
-      description: 'Master the core advanced ideas and workflows used by professionals.',
+      title: 'Divide and Conquer',
+      description: 'Splitting a problem, solving the parts recursively and combining them, with the analysis that justifies each design.',
       topics: [
         {
-          title: 'Advanced topic 1 for Algorithms',
-          description: 'A comprehensive exploration of advanced concepts in Algorithms, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding advanced fundamentals part 1',
-            'Applying Algorithms techniques in practice part 3-1',
-            'Advanced usage patterns and performance part 3-1'
-          ],
+          title: 'Divide-and-conquer design with merge sort',
+          description: 'The divide, conquer and combine pattern seen through merge sort (Θ(n log n) in every case, stable, Θ(n) extra space), extended to counting inversions during the merge and to the O(n log n) closest pair of points.',
+          concepts: ['Divide, conquer and combine steps', 'Merge sort cost and stability', 'Counting inversions while merging', 'Closest pair of points'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 3-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Maximum number of inversions in an array of n elements?', 'n(n−1)/2, for a strictly decreasing array.'],
+            ['Why does the closest-pair combine step check only a constant number of neighbours per strip point?', 'Points on each side are at least δ apart, so only a few fit in the δ × 2δ box above any point.'],
+            ['Extra space used by standard merge sort on arrays?', 'Θ(n) for the merge buffer.'],
           ],
-          prereqs: []
+          prereqs: ['The master theorem'],
         },
         {
-          title: 'Advanced topic 2 for Algorithms',
-          description: 'A comprehensive exploration of advanced concepts in Algorithms, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding advanced fundamentals part 2',
-            'Applying Algorithms techniques in practice part 3-2',
-            'Advanced usage patterns and performance part 3-2'
-          ],
+          title: 'Quicksort analysis',
+          description: 'Lomuto and Hoare partitioning, the Θ(n²) worst case when pivots are extreme (sorted input with a first or last element pivot), Θ(n log n) expected time with random pivots, and why any constant-fraction split still gives n log n.',
+          concepts: ['Lomuto and Hoare partition schemes', 'Worst case from extreme pivots', 'Expected comparisons with random pivots', 'Constant-fraction splits', 'Bounding recursion depth'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 3-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Quicksort with the first element as pivot on already sorted input?', 'Θ(n²).'],
+            ['If every partition splits 1 : 9, what is the running time?', 'Θ(n log n); the depth is log base 10/9 of n.'],
+            ['Expected comparisons of randomised quicksort?', 'About 2n ln n ≈ 1.39 n log₂ n.'],
+            ['How is the stack kept to O(log n)?', 'Recurse on the smaller part and loop on the larger one.'],
           ],
-          prereqs: ["Advanced topic 1 for Algorithms"]
+          prereqs: ['Divide-and-conquer design with merge sort'],
         },
         {
-          title: 'Advanced topic 3 for Algorithms',
-          description: 'A comprehensive exploration of advanced concepts in Algorithms, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding advanced fundamentals part 3',
-            'Applying Algorithms techniques in practice part 3-3',
-            'Advanced usage patterns and performance part 3-3'
-          ],
+          title: 'Linear-time selection',
+          description: 'Finding the k-th smallest element without sorting: quickselect runs in expected O(n) but O(n²) worst case, while the median-of-medians pivot (groups of five) guarantees O(n) through T(n) ≤ T(n/5) + T(7n/10) + O(n).',
+          concepts: ['Quickselect and expected linear time', 'Median-of-medians pivot choice', 'Why groups of five work', 'Order statistics in practice'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 3-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Worst-case time of median-of-medians selection?', 'O(n).'],
+            ['Why does T(n) ≤ T(n/5) + T(7n/10) + cn solve to O(n)?', 'The fractions sum to 9/10 < 1, so work per level shrinks geometrically.'],
+            ['What goes wrong with groups of three?', 'The recurrence becomes T(n/3) + T(2n/3) + cn, which is Θ(n log n).'],
           ],
-          prereqs: ["Advanced topic 2 for Algorithms"]
+          prereqs: ['Quicksort analysis'],
         },
         {
-          title: 'Advanced topic 4 for Algorithms',
-          description: 'A comprehensive exploration of advanced concepts in Algorithms, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding advanced fundamentals part 4',
-            'Applying Algorithms techniques in practice part 3-4',
-            'Advanced usage patterns and performance part 3-4'
-          ],
+          title: 'Karatsuba, Strassen and the FFT',
+          description: 'Saving one recursive multiplication changes the exponent: Karatsuba multiplies n-digit integers with three half-size products in Θ(n^1.585), Strassen multiplies matrices with seven in Θ(n^2.81), and the FFT multiplies polynomials in O(n log n).',
+          concepts: ['Karatsuba integer multiplication', 'Strassen matrix multiplication', 'FFT at roots of unity', 'Crossover sizes in practice'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 3-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Karatsuba\'s recurrence and solution?', 'T(n) = 3T(n/2) + O(n), giving Θ(n^(log₂ 3)) ≈ Θ(n^1.585).'],
+            ['How many half-size products does Strassen use?', 'Seven instead of eight, giving Θ(n^(log₂ 7)).'],
+            ['How does the FFT multiply two degree-n polynomials quickly?', 'Evaluate both at enough roots of unity (a power of two above 2n), multiply pointwise, then interpolate with the inverse FFT, all in O(n log n).'],
           ],
-          prereqs: ["Advanced topic 3 for Algorithms"]
+          prereqs: ['The master theorem'],
         },
-        {
-          title: 'Advanced topic 5 for Algorithms',
-          description: 'A comprehensive exploration of advanced concepts in Algorithms, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding advanced fundamentals part 5',
-            'Applying Algorithms techniques in practice part 3-5',
-            'Advanced usage patterns and performance part 3-5'
-          ],
-          quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 3-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 3-5?', 'When it introduces unnecessary complexity without measurable benefits.']
-          ],
-          prereqs: ["Advanced topic 4 for Algorithms"]
-        }]
+      ],
     },
-
     {
-      title: 'Architecture Concepts in Algorithms',
-      description: 'Master the core architecture ideas and workflows used by professionals.',
+      title: 'Greedy Algorithms and Exchange Arguments',
+      description: 'When a locally best choice is globally optimal, how to prove it, and how to find the counterexample when it is not.',
       topics: [
         {
-          title: 'Architecture topic 1 for Algorithms',
-          description: 'A comprehensive exploration of architecture concepts in Algorithms, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding architecture fundamentals part 1',
-            'Applying Algorithms techniques in practice part 4-1',
-            'Advanced usage patterns and performance part 4-1'
-          ],
+          title: 'Greedy-choice property and proof techniques',
+          description: 'A greedy algorithm needs a proof: greedy-stays-ahead shows it is never behind an optimal solution, an exchange argument turns any optimal solution into the greedy one without loss, and matroids describe when greedy always works.',
+          concepts: ['Greedy-choice property', 'Greedy-stays-ahead proofs', 'Exchange argument proofs', 'Finding counterexamples to greedy', 'Matroids and when greedy is optimal'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 4-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Coins {1, 3, 4}, amount 6: greedy versus optimal?', 'Greedy picks 4 + 1 + 1 (three coins); the optimum is 3 + 3 (two coins).'],
+            ['What does an exchange argument establish?', 'Any optimal solution can be changed step by step into the greedy one without getting worse.'],
+            ['Why does greedy by value per weight fail for 0/1 knapsack?', 'Items cannot be split, so a high-ratio item can waste capacity; the rule is optimal only for fractional knapsack.'],
           ],
-          prereqs: []
+          prereqs: ['Loop invariants and correctness proofs'],
         },
         {
-          title: 'Architecture topic 2 for Algorithms',
-          description: 'A comprehensive exploration of architecture concepts in Algorithms, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding architecture fundamentals part 2',
-            'Applying Algorithms techniques in practice part 4-2',
-            'Advanced usage patterns and performance part 4-2'
-          ],
+          title: 'Interval scheduling and partitioning',
+          description: 'Picking the earliest-finishing compatible interval maximises the number of non-overlapping intervals, proven by greedy-stays-ahead; assigning intervals in start order to the fewest resources uses exactly the depth of the instance.',
+          concepts: ['Earliest finish time rule', 'Why earliest start or shortest fail', 'Interval partitioning by start time', 'Depth as a lower bound', 'Weighted intervals need DP'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 4-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Which greedy rule maximises the number of compatible intervals?', 'Repeatedly pick the compatible interval that finishes earliest.'],
+            ['Minimum number of rooms for a set of lectures?', 'The depth: the maximum number of intervals overlapping at any point.'],
+            ['Does earliest finish time work when intervals have weights?', 'No; weighted interval scheduling needs dynamic programming.'],
           ],
-          prereqs: ["Architecture topic 1 for Algorithms"]
+          prereqs: ['Greedy-choice property and proof techniques'],
         },
         {
-          title: 'Architecture topic 3 for Algorithms',
-          description: 'A comprehensive exploration of architecture concepts in Algorithms, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding architecture fundamentals part 3',
-            'Applying Algorithms techniques in practice part 4-3',
-            'Advanced usage patterns and performance part 4-3'
-          ],
+          title: 'Scheduling to minimise lateness',
+          description: 'Single-machine scheduling where order is everything: earliest deadline first minimises the maximum lateness, shortest processing time first minimises total completion time, and both are proven by swapping adjacent inversions.',
+          concepts: ['Earliest deadline first', 'Removing adjacent inversions', 'Shortest processing time first', 'Smith\'s ratio rule for weights'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 4-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Which order minimises the maximum lateness?', 'Earliest deadline first.'],
+            ['Which order minimises the sum of completion times on one machine?', 'Shortest processing time first.'],
+            ['With weights, which order minimises total weighted completion time?', 'Decreasing w/p (Smith\'s rule).'],
           ],
-          prereqs: ["Architecture topic 2 for Algorithms"]
+          prereqs: ['Greedy-choice property and proof techniques'],
         },
         {
-          title: 'Architecture topic 4 for Algorithms',
-          description: 'A comprehensive exploration of architecture concepts in Algorithms, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding architecture fundamentals part 4',
-            'Applying Algorithms techniques in practice part 4-4',
-            'Advanced usage patterns and performance part 4-4'
-          ],
+          title: 'Huffman coding',
+          description: 'Optimal prefix-free codes built by repeatedly merging the two least frequent symbols with a min-heap in O(n log n); why prefix-free codes are binary trees, and the exchange argument that puts the two rarest symbols as deepest siblings.',
+          concepts: ['Prefix-free codes as binary trees', 'Merging the two least frequent', 'Optimality by exchange argument', 'Average code length calculation'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 4-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Probabilities 0.4, 0.3, 0.2, 0.1: average Huffman code length?', '1.9 bits per symbol (code lengths 1, 2, 3, 3).'],
+            ['Time to build a Huffman code for n symbols with a heap?', 'O(n log n).'],
+            ['Why must the code be prefix-free?', 'So a bit stream decodes uniquely without separators.'],
           ],
-          prereqs: ["Architecture topic 3 for Algorithms"]
+          prereqs: ['Greedy-choice property and proof techniques'],
         },
-        {
-          title: 'Architecture topic 5 for Algorithms',
-          description: 'A comprehensive exploration of architecture concepts in Algorithms, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding architecture fundamentals part 5',
-            'Applying Algorithms techniques in practice part 4-5',
-            'Advanced usage patterns and performance part 4-5'
-          ],
-          quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 4-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 4-5?', 'When it introduces unnecessary complexity without measurable benefits.']
-          ],
-          prereqs: ["Architecture topic 4 for Algorithms"]
-        }]
+      ],
     },
-
     {
-      title: 'Real-World Concepts in Algorithms',
-      description: 'Master the core real-world ideas and workflows used by professionals.',
+      title: 'Dynamic Programming Theory',
+      description: 'Why dynamic programming works, how to choose states and how to read its cost, beyond memorising problem patterns.',
       topics: [
         {
-          title: 'Real-World topic 1 for Algorithms',
-          description: 'A comprehensive exploration of real-world concepts in Algorithms, focusing on practical implementation and best practices for part 1.',
-          concepts: [
-            'Understanding real-world fundamentals part 1',
-            'Applying Algorithms techniques in practice part 5-1',
-            'Advanced usage patterns and performance part 5-1'
-          ],
+          title: 'Optimal substructure and overlapping subproblems',
+          description: 'DP applies when an optimal solution is built from optimal solutions to subproblems and those subproblems repeat. Contrasting it with divide and conquer, and with problems such as longest simple path where optimal substructure fails, shows when to use it.',
+          concepts: ['Optimal substructure', 'Overlapping subproblems', 'Subproblem graph as a DAG', 'When optimal substructure fails'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 5-1?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-1?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How does DP differ from divide and conquer?', 'DP subproblems overlap and are solved once each; divide-and-conquer subproblems are disjoint.'],
+            ['Why does longest simple path lack optimal substructure?', 'Optimal subpaths solved independently may share vertices, so joining them need not give a simple path.'],
+            ['Why must the subproblem graph be acyclic?', 'Each state must depend only on states computed earlier; a cycle has no valid evaluation order.'],
           ],
-          prereqs: []
+          prereqs: ['Divide-and-conquer design with merge sort'],
         },
         {
-          title: 'Real-World topic 2 for Algorithms',
-          description: 'A comprehensive exploration of real-world concepts in Algorithms, focusing on practical implementation and best practices for part 2.',
-          concepts: [
-            'Understanding real-world fundamentals part 2',
-            'Applying Algorithms techniques in practice part 5-2',
-            'Advanced usage patterns and performance part 5-2'
-          ],
+          title: 'Designing DP states and transitions',
+          description: 'Writing a DP from scratch: define exactly what a state means, express it through smaller states, fix base cases and the answer state, and read the cost as states times transition work. Storing choices lets you rebuild the solution itself.',
+          concepts: ['Defining what a state means', 'Writing the transition recurrence', 'States times transition cost', 'Reconstructing the optimal solution', 'Adding a dimension for constraints'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 5-2?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-2?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['How do you estimate a DP\'s running time?', 'Number of states × work per transition.'],
+            ['How do you recover the solution and not just its value?', 'Record the choice taken at each state and walk back from the answer state.'],
+            ['LCS of strings of lengths m and n: states and time?', 'm·n states with O(1) work each, so Θ(mn).'],
           ],
-          prereqs: ["Real-World topic 1 for Algorithms"]
+          prereqs: ['Optimal substructure and overlapping subproblems'],
         },
         {
-          title: 'Real-World topic 3 for Algorithms',
-          description: 'A comprehensive exploration of real-world concepts in Algorithms, focusing on practical implementation and best practices for part 3.',
-          concepts: [
-            'Understanding real-world fundamentals part 3',
-            'Applying Algorithms techniques in practice part 5-3',
-            'Advanced usage patterns and performance part 5-3'
-          ],
+          title: 'Evaluation order and space reduction',
+          description: 'Top-down memoisation computes only reachable states but pays for recursion; bottom-up tabulation needs a topological order of states but allows rolling arrays. Hirschberg\'s method recovers an alignment in linear space by mixing DP with divide and conquer.',
+          concepts: ['Memoisation versus tabulation trade-offs', 'Topological order of states', 'Rolling arrays for space', 'Hirschberg\'s linear-space alignment'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 5-3?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-3?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Space for the LCS length using two rolling rows?', 'O(min(m, n)).'],
+            ['When can top-down beat bottom-up?', 'When only a small fraction of states is reachable from the answer state.'],
+            ['What does Hirschberg\'s algorithm achieve for LCS or edit distance?', 'The optimal alignment itself in O(mn) time and linear space.'],
           ],
-          prereqs: ["Real-World topic 2 for Algorithms"]
+          prereqs: ['Designing DP states and transitions'],
         },
         {
-          title: 'Real-World topic 4 for Algorithms',
-          description: 'A comprehensive exploration of real-world concepts in Algorithms, focusing on practical implementation and best practices for part 4.',
-          concepts: [
-            'Understanding real-world fundamentals part 4',
-            'Applying Algorithms techniques in practice part 5-4',
-            'Advanced usage patterns and performance part 5-4'
-          ],
+          title: 'Matrix chain and interval DP',
+          description: 'Interval DP over split points: matrix-chain multiplication minimises scalar multiplications in Θ(n³) time, and the same structure gives optimal binary search trees. The number of parenthesisations is a Catalan number, which rules out brute force.',
+          concepts: ['Matrix-chain parenthesisation', 'Iterating by interval length', 'Optimal binary search trees', 'Catalan number of parenthesisations'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 5-4?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-4?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['A1 is 10×100, A2 is 100×5, A3 is 5×50: best order?', '(A1A2)A3 with 7,500 scalar multiplications, versus 75,000 for A1(A2A3).'],
+            ['Time and space of the matrix-chain DP?', 'Θ(n³) time and Θ(n²) space.'],
+            ['Number of ways to parenthesise a chain of n matrices?', 'The Catalan number C(n−1).'],
           ],
-          prereqs: ["Real-World topic 3 for Algorithms"]
+          prereqs: ['Designing DP states and transitions'],
         },
         {
-          title: 'Real-World topic 5 for Algorithms',
-          description: 'A comprehensive exploration of real-world concepts in Algorithms, focusing on practical implementation and best practices for part 5.',
-          concepts: [
-            'Understanding real-world fundamentals part 5',
-            'Applying Algorithms techniques in practice part 5-5',
-            'Advanced usage patterns and performance part 5-5'
-          ],
+          title: 'Knapsack and pseudo-polynomial time',
+          description: '0/1 knapsack in O(nW) looks polynomial but is not: W takes only log W bits to write, so the bound is exponential in input size. The distinction separates weakly NP-hard problems such as knapsack and subset sum from strongly NP-hard ones.',
+          concepts: ['0/1 knapsack table', 'Input size measured in bits', 'Subset sum by DP', 'Weak versus strong NP-hardness'],
           quiz: [
-            ['What is the primary purpose of this concept in Algorithms part 5-5?', 'To solve specific architectural or structural problems efficiently.'],
-            ['When should you avoid using this pattern part 5-5?', 'When it introduces unnecessary complexity without measurable benefits.']
+            ['Why is O(nW) not polynomial time?', 'W is encoded in about log W bits, so nW is exponential in the input length.'],
+            ['Space for 0/1 knapsack with a one-dimensional array?', 'O(W), iterating capacity from high to low for each item.'],
+            ['What does strongly NP-hard mean?', 'NP-hard even when all numbers are bounded by a polynomial in the input size, so no pseudo-polynomial algorithm exists unless P = NP.'],
           ],
-          prereqs: ["Real-World topic 4 for Algorithms"]
-        }]
-    }
-  ]
+          prereqs: ['Designing DP states and transitions'],
+        },
+      ],
+    },
+    {
+      title: 'Graph Search and Shortest Paths',
+      description: 'Traversal properties, ordering and connectivity, then shortest paths under each assumption about edge weights.',
+      topics: [
+        {
+          title: 'BFS, DFS and edge classification',
+          description: 'BFS explores in layers and gives shortest paths in unweighted graphs; DFS assigns discovery and finish times whose nesting (the parenthesis theorem) classifies edges as tree, back, forward or cross. Both run in O(V + E) on adjacency lists.',
+          concepts: ['Adjacency list versus matrix costs', 'BFS layers and unweighted distances', 'Discovery and finish times', 'Tree, back, forward and cross edges'],
+          quiz: [
+            ['When does a directed graph contain a cycle?', 'Exactly when DFS finds a back edge.'],
+            ['Which edge types occur in DFS of an undirected graph?', 'Only tree and back edges.'],
+            ['Cost of BFS on an adjacency matrix?', 'Θ(V²), since each row is scanned in full.'],
+          ],
+        },
+        {
+          title: 'Topological sorting',
+          description: 'Ordering a DAG so every edge points forward, either by listing vertices in decreasing DFS finish time or with Kahn\'s algorithm, which repeatedly removes in-degree-zero vertices and exposes a cycle when it gets stuck.',
+          concepts: ['Ordering by decreasing finish time', 'Kahn\'s in-degree algorithm', 'Cycle detection during sorting', 'When the order is unique'],
+          quiz: [
+            ['How does Kahn\'s algorithm reveal a cycle?', 'It outputs fewer than V vertices because no in-degree-zero vertex remains.'],
+            ['When is a DAG\'s topological order unique?', 'When every pair of consecutive vertices in it is joined by an edge, i.e. the DAG has a Hamiltonian path.'],
+            ['Time complexity of topological sorting?', 'O(V + E).'],
+          ],
+          prereqs: ['BFS, DFS and edge classification'],
+        },
+        {
+          title: 'Strongly connected components',
+          description: 'Splitting a directed graph into maximal mutually reachable sets with Kosaraju (DFS, then DFS on the transpose in decreasing finish order) or Tarjan (one DFS with low-link values). Contracting them yields a DAG, which is how 2-SAT is solved in linear time.',
+          concepts: ['Kosaraju\'s two-pass algorithm', 'Tarjan\'s low-link values', 'Condensation into a DAG', '2-SAT through implication-graph SCCs'],
+          quiz: [
+            ['Time complexity of Kosaraju\'s algorithm?', 'O(V + E).'],
+            ['When is a 2-SAT formula unsatisfiable?', 'When some x and ¬x lie in the same strongly connected component of the implication graph.'],
+            ['Why is the condensation graph acyclic?', 'A cycle between components would make them mutually reachable, so they would be a single component.'],
+          ],
+          prereqs: ['Topological sorting'],
+        },
+        {
+          title: 'Relaxation and shortest paths in DAGs',
+          description: 'Single-source algorithms are schedules of edge relaxations. Subpaths of shortest paths are shortest, negative cycles make distances undefined, and in a DAG one relaxation pass in topological order solves the problem in O(V + E), even with negative weights.',
+          concepts: ['Edge relaxation', 'Shortest-path trees and predecessors', 'Negative edges versus negative cycles', 'DAG shortest paths in topological order', 'Longest paths in DAGs'],
+          quiz: [
+            ['What does relaxing edge (u, v) do?', 'If d[u] + w(u, v) < d[v], it sets d[v] to that value and records u as v\'s predecessor.'],
+            ['Shortest paths in a DAG with negative edges?', 'O(V + E): relax the edges out of each vertex in topological order.'],
+            ['Why is longest path easy in a DAG but hard in general?', 'With no cycles, negating weights and running DAG shortest paths works; in general graphs longest simple path is NP-hard.'],
+          ],
+          prereqs: ['Topological sorting'],
+        },
+        {
+          title: 'Dijkstra\'s algorithm',
+          description: 'Repeatedly settling the closest unsettled vertex is correct when all weights are non-negative. The priority queue sets the cost: O(V²) with an array suits dense graphs, O((V + E) log V) with a binary heap suits sparse ones, O(E + V log V) with a Fibonacci heap.',
+          concepts: ['Settling the closest vertex', 'Array versus binary-heap versions', 'Correctness with non-negative weights', 'Why negative edges break it', 'Lazy deletion in practice'],
+          quiz: [
+            ['Why can Dijkstra fail with a negative edge?', 'A settled vertex\'s distance is treated as final, but a later negative edge could reach it more cheaply.'],
+            ['Dijkstra\'s complexity with a binary heap?', 'O((V + E) log V).'],
+            ['Which implementation suits a dense graph with E ≈ V²?', 'The O(V²) array version.'],
+          ],
+          prereqs: ['Relaxation and shortest paths in DAGs'],
+        },
+        {
+          title: 'Bellman-Ford and negative cycles',
+          description: 'Relaxing every edge V − 1 times finds shortest paths with negative weights in O(VE), because a shortest simple path has at most V − 1 edges; any improvement in a further round proves a reachable negative cycle. Difference constraints reduce to it.',
+          concepts: ['Relaxing all edges V−1 times', 'Negative-cycle detection in an extra round', 'Difference constraints as graphs', 'Early exit when nothing changes'],
+          quiz: [
+            ['Bellman-Ford time complexity?', 'O(VE).'],
+            ['Why are V − 1 rounds enough?', 'Without negative cycles a shortest path is simple, so it has at most V − 1 edges.'],
+            ['How is a negative cycle detected?', 'If any edge can still be relaxed after V − 1 rounds, a negative cycle is reachable from the source.'],
+          ],
+          prereqs: ['Relaxation and shortest paths in DAGs'],
+        },
+        {
+          title: 'All-pairs shortest paths',
+          description: 'Floyd-Warshall is a Θ(V³) DP over which vertices may serve as intermediates; Johnson\'s algorithm reweights edges with Bellman-Ford potentials so Dijkstra can run from every vertex on sparse graphs; Warshall\'s variant computes transitive closure.',
+          concepts: ['Floyd-Warshall recurrence over intermediates', 'Negative cycles on the diagonal', 'Johnson\'s reweighting', 'Transitive closure with Warshall'],
+          quiz: [
+            ['Which loop must be outermost in Floyd-Warshall?', 'The intermediate-vertex loop k.'],
+            ['How does Floyd-Warshall reveal a negative cycle?', 'Some diagonal entry d[i][i] becomes negative.'],
+            ['Johnson\'s algorithm running time with a binary heap?', 'O(VE log V).'],
+          ],
+          prereqs: ['Dijkstra\'s algorithm', 'Bellman-Ford and negative cycles'],
+        },
+      ],
+    },
+    {
+      title: 'Spanning Trees, Flows and Matching',
+      description: 'Minimum spanning trees with their proofs, union-find analysis, and an introduction to network flow and bipartite matching.',
+      topics: [
+        {
+          title: 'Cut and cycle properties of MSTs',
+          description: 'The cut property (a lightest edge crossing any cut belongs to some MST) and the cycle property (a strictly heaviest edge on a cycle is in no MST) justify every MST algorithm; distinct weights make the MST unique.',
+          concepts: ['The cut property', 'The cycle property', 'Uniqueness with distinct weights', 'MST versus shortest-path tree'],
+          quiz: [
+            ['How many edges does a spanning tree on V vertices have?', 'V − 1.'],
+            ['Is the MST path between two vertices a shortest path?', 'Not necessarily; the MST minimises total weight, not individual path lengths.'],
+            ['When is the MST guaranteed unique?', 'When all edge weights are distinct (sufficient, not necessary).'],
+          ],
+          prereqs: ['Greedy-choice property and proof techniques'],
+        },
+        {
+          title: 'Kruskal\'s and Prim\'s algorithms',
+          description: 'Kruskal sorts edges and adds each one that joins two different components, using union-find, in O(E log E); Prim grows one tree with a priority queue in O(E log V), or O(V²) with an array for dense graphs. Both apply the cut property.',
+          concepts: ['Kruskal with union-find', 'Prim with a priority queue', 'Choosing for sparse or dense graphs', 'Borůvka\'s algorithm'],
+          quiz: [
+            ['Kruskal\'s running time?', 'O(E log E) = O(E log V), dominated by sorting the edges.'],
+            ['Which MST algorithm suits a dense graph stored as a matrix?', 'Prim with an array, in O(V²).'],
+            ['Does adding a constant to every edge weight change the MST?', 'No; every spanning tree has V − 1 edges, so all totals shift equally.'],
+          ],
+          prereqs: ['Cut and cycle properties of MSTs'],
+        },
+        {
+          title: 'Union-find analysis',
+          description: 'Disjoint sets with union by rank or size keep trees O(log n) deep; adding path compression brings m operations down to O(m α(n)), where α is the inverse Ackermann function and is at most 4 for any practical n.',
+          concepts: ['Union by rank or size', 'Path compression', 'Rank bounds tree height', 'Inverse Ackermann amortised bound'],
+          quiz: [
+            ['Find cost with union by rank but no path compression?', 'O(log n), because a root of rank r has at least 2^r nodes.'],
+            ['Cost of m operations with both heuristics?', 'O(m α(n)), with α the inverse Ackermann function.'],
+            ['Cost of a find with neither heuristic?', 'O(n) in the worst case, since trees can degenerate into chains.'],
+          ],
+          prereqs: ['Kruskal\'s and Prim\'s algorithms', 'Aggregate and accounting methods'],
+        },
+        {
+          title: 'Maximum flow and minimum cut',
+          description: 'Ford-Fulkerson pushes flow along augmenting paths in the residual graph, whose back edges let it undo earlier choices; the max-flow min-cut theorem says the final flow equals the smallest s-t cut capacity. Edmonds-Karp uses shortest augmenting paths for O(VE²).',
+          concepts: ['Residual graphs and back edges', 'Augmenting paths', 'Max-flow min-cut theorem', 'Edmonds-Karp BFS augmentation', 'Integral flows from integer capacities'],
+          quiz: [
+            ['What does the max-flow min-cut theorem state?', 'The maximum s-t flow value equals the minimum capacity of an s-t cut.'],
+            ['Edmonds-Karp running time?', 'O(VE²).'],
+            ['Ford-Fulkerson running time with integer capacities?', 'O(E · |f*|), where |f*| is the maximum flow value, so it can be slow with large capacities.'],
+          ],
+          prereqs: ['BFS, DFS and edge classification'],
+        },
+        {
+          title: 'Bipartite matching',
+          description: 'Maximum bipartite matching reduces to unit-capacity max flow, or is found directly with augmenting paths in O(VE) and with Hopcroft-Karp in O(E√V). König\'s theorem and Hall\'s condition explain when large or perfect matchings exist.',
+          concepts: ['Matching as unit-capacity flow', 'Augmenting paths for matching', 'Hopcroft-Karp algorithm', 'Hall\'s marriage theorem', 'König\'s theorem'],
+          quiz: [
+            ['What does König\'s theorem say?', 'In a bipartite graph, the maximum matching size equals the minimum vertex cover size.'],
+            ['Hall\'s condition for matching every vertex of side L?', 'Every subset S of L has at least |S| neighbours.'],
+            ['Hopcroft-Karp running time?', 'O(E√V).'],
+          ],
+          prereqs: ['Maximum flow and minimum cut'],
+        },
+      ],
+    },
+    {
+      title: 'String Matching',
+      description: 'Linear and expected-linear algorithms for finding patterns in text, and the indexes built from suffixes.',
+      topics: [
+        {
+          title: 'Knuth-Morris-Pratt',
+          description: 'KMP precomputes the prefix function, the longest proper prefix of each pattern prefix that is also its suffix, so on a mismatch it shifts the pattern without moving back in the text, matching in O(n + m).',
+          concepts: ['The prefix function', 'Computing the prefix function in O(m)', 'Shifting without re-reading text', 'Amortised linear-time argument'],
+          quiz: [
+            ['Prefix function of "ababaca"?', '[0, 0, 1, 2, 3, 0, 1].'],
+            ['KMP time complexity?', 'O(n + m) for text length n and pattern length m.'],
+            ['Worst case of naive matching?', 'O((n − m + 1) · m).'],
+          ],
+          prereqs: ['Aggregate and accounting methods'],
+        },
+        {
+          title: 'Rabin-Karp and rolling hashes',
+          description: 'Comparing hashes of the pattern and of each text window, with a polynomial hash that updates in O(1) as the window slides; equal hashes are verified to rule out spurious hits, giving expected O(n + m) but O(nm) worst case.',
+          concepts: ['Polynomial rolling hash update', 'Spurious hits and verification', 'Choosing the base and modulus', 'Searching for many patterns at once'],
+          quiz: [
+            ['Worst-case time of Rabin-Karp?', 'O(nm), when many windows collide with the pattern hash and must be verified.'],
+            ['How is the hash updated when the window slides?', 'Subtract the outgoing character times base^(m−1), multiply by the base and add the incoming character, all mod q.'],
+            ['Where does Rabin-Karp beat KMP?', 'Searching for many same-length patterns at once, using a set of pattern hashes.'],
+          ],
+        },
+        {
+          title: 'The Z-algorithm',
+          description: 'The Z-array stores, for each position, the length of the longest substring starting there that matches a prefix of the string. Maintaining the rightmost matching window [l, r] makes it O(n), and running it on pattern + separator + text finds every match.',
+          concepts: ['Definition of the Z-array', 'Maintaining the Z-box', 'Matching with a separator', 'Z-array versus prefix function'],
+          quiz: [
+            ['Z-array of "aabxaab"?', '[–, 1, 0, 0, 3, 1, 0]; Z[0] is left undefined or set to n.'],
+            ['How does the Z-algorithm find pattern P in text T?', 'Compute Z on P + "$" + T; positions whose Z value equals |P| are matches.'],
+            ['Time complexity of the Z-algorithm?', 'O(n).'],
+          ],
+          prereqs: ['Knuth-Morris-Pratt'],
+        },
+        {
+          title: 'Suffix arrays and suffix trees',
+          description: 'A suffix array lists suffixes in sorted order and, with the LCP array from Kasai\'s algorithm, answers substring search in O(m log n) and counts distinct substrings; suffix trees answer the same queries in O(m) but use much more memory.',
+          concepts: ['Suffix arrays by prefix doubling', 'LCP array with Kasai', 'Substring search by binary search', 'Suffix trees and Ukkonen\'s algorithm', 'Counting distinct substrings'],
+          quiz: [
+            ['Number of distinct substrings from the suffix and LCP arrays?', 'n(n+1)/2 minus the sum of the LCP values.'],
+            ['Time of Kasai\'s LCP construction?', 'O(n).'],
+            ['Cost of prefix-doubling suffix array construction?', 'O(n log² n) with comparison sorting, O(n log n) with radix sort.'],
+          ],
+          prereqs: ['Knuth-Morris-Pratt'],
+        },
+      ],
+    },
+    {
+      title: 'Randomised Algorithms',
+      description: 'Using random choices for speed or simplicity, and the probability tools needed to analyse them.',
+      topics: [
+        {
+          title: 'Las Vegas and Monte Carlo algorithms',
+          description: 'Las Vegas algorithms are always correct with random running time (randomised quicksort); Monte Carlo algorithms run in bounded time but may err (Miller-Rabin, Karger\'s min cut), and independent repetition drives the error down exponentially.',
+          concepts: ['Las Vegas algorithms', 'Monte Carlo algorithms', 'Amplifying success by repetition', 'Miller-Rabin primality testing', 'Karger\'s contraction algorithm'],
+          quiz: [
+            ['Error per round of Miller-Rabin on a composite?', 'At most 1/4, so k independent rounds give at most 4^(−k).'],
+            ['Probability one run of Karger\'s algorithm returns a given minimum cut?', 'At least 2/(n(n−1)).'],
+            ['Is randomised quicksort Las Vegas or Monte Carlo?', 'Las Vegas: the output is always sorted; only the time varies.'],
+          ],
+          prereqs: ['Quicksort analysis'],
+        },
+        {
+          title: 'Indicator variables and expected-value analysis',
+          description: 'Linearity of expectation with indicator random variables solves most analysis questions without independence: expected hires in the hiring problem, comparisons in randomised quicksort, the birthday bound and the coupon collector\'s n·H(n).',
+          concepts: ['Indicator random variables', 'Linearity of expectation', 'The hiring problem', 'Birthday and coupon-collector bounds'],
+          quiz: [
+            ['Expected number of fixed points in a random permutation of n items?', '1, for every n.'],
+            ['Expected draws to collect all n coupon types?', 'n·H(n) ≈ n ln n.'],
+            ['Expected hires in the hiring problem with candidates in random order?', 'H(n) ≈ ln n.'],
+            ['Does linearity of expectation need independence?', 'No.'],
+          ],
+          prereqs: ['Las Vegas and Monte Carlo algorithms'],
+        },
+        {
+          title: 'Universal hashing and Bloom filters',
+          description: 'Choosing the hash function at random from a universal family bounds expected chain length by 1 + α for any input, defeating adversarial keys. Bloom filters trade a tunable false-positive rate for very compact set membership.',
+          concepts: ['Universal hash families', 'Expected chain length with load α', 'Bloom filter false positives', 'Choosing the number of hash functions'],
+          quiz: [
+            ['What makes a family of hash functions universal?', 'For any two distinct keys, at most a 1/m fraction of the functions map them to the same slot.'],
+            ['Can a standard Bloom filter return a false negative?', 'No; it can only return false positives.'],
+            ['Optimal number of hash functions for m bits and n items?', 'k = (m/n) ln 2.'],
+          ],
+          prereqs: ['Indicator variables and expected-value analysis'],
+        },
+        {
+          title: 'Random sampling and shuffling',
+          description: 'Producing uniform randomness correctly: the Fisher-Yates shuffle gives each of the n! permutations equal probability, and reservoir sampling keeps a uniform sample of k items from a stream of unknown length in one pass.',
+          concepts: ['Fisher-Yates shuffle', 'Biased naive shuffles', 'Reservoir sampling from a stream', 'Proving uniformity by induction'],
+          quiz: [
+            ['In reservoir sampling with k = 1, what happens at the i-th item?', 'It replaces the kept item with probability 1/i.'],
+            ['Why is swapping each position with a random index in 0..n−1 biased?', 'It has n^n equally likely outcomes, which cannot be split evenly among n! permutations for n ≥ 3.'],
+            ['Probability that a given item is in a size-k reservoir after n items?', 'k/n.'],
+          ],
+          prereqs: ['Indicator variables and expected-value analysis'],
+        },
+      ],
+    },
+    {
+      title: 'NP-Completeness and Approximation',
+      description: 'What makes problems intractable, how reductions prove it, and what to do when exact answers are out of reach.',
+      topics: [
+        {
+          title: 'P, NP and certificates',
+          description: 'P is the class of decision problems solvable in polynomial time; NP is those whose yes-instances have certificates checkable in polynomial time. Why P ⊆ NP, what co-NP adds, and why the open P versus NP question matters.',
+          concepts: ['Decision versus optimisation problems', 'Certificates and polynomial verifiers', 'P, NP and co-NP', 'Undecidable problems beyond NP'],
+          quiz: [
+            ['What does NP stand for?', 'Nondeterministic polynomial time, not "non-polynomial".'],
+            ['Is P ⊆ NP?', 'Yes: a polynomial-time solver can serve as its own verifier.'],
+            ['Is the halting problem in NP?', 'No; it is undecidable (though it is NP-hard).'],
+          ],
+          prereqs: ['Knapsack and pseudo-polynomial time'],
+        },
+        {
+          title: 'Polynomial-time reductions',
+          description: 'A ≤p B maps instances of A to instances of B in polynomial time, preserving yes and no answers, so B is at least as hard as A. Getting the direction right is the core skill, and it defines NP-hard and NP-complete.',
+          concepts: ['Karp many-one reductions', 'Direction of a reduction', 'NP-hard versus NP-complete', 'Recipe for an NP-completeness proof'],
+          quiz: [
+            ['To prove X is NP-hard, which way do you reduce?', 'From a known NP-hard problem to X.'],
+            ['If A ≤p B and B is in P, what follows?', 'A is in P.'],
+            ['What two things show X is NP-complete?', 'X is in NP, and some NP-complete problem reduces to X.'],
+          ],
+          prereqs: ['P, NP and certificates'],
+        },
+        {
+          title: 'SAT and the Cook-Levin theorem',
+          description: 'Cook-Levin proves SAT NP-complete by encoding any polynomial-time verifier as a Boolean formula. SAT reduces to 3-SAT by splitting long clauses with fresh variables, while 2-SAT and Horn-SAT stay solvable in polynomial time.',
+          concepts: ['Cook-Levin theorem', 'CNF-SAT to 3-SAT', '2-SAT is in P', 'Horn-SAT by unit propagation'],
+          quiz: [
+            ['Which problem was first proved NP-complete?', 'Boolean satisfiability (SAT), by the Cook-Levin theorem.'],
+            ['How is a clause with more than three literals turned into 3-SAT clauses?', 'Chain it with fresh variables, e.g. (a ∨ b ∨ y1), (¬y1 ∨ c ∨ y2), …, preserving satisfiability.'],
+            ['Is 2-SAT NP-complete?', 'No; it is solvable in linear time.'],
+          ],
+          prereqs: ['Polynomial-time reductions'],
+        },
+        {
+          title: 'Classic NP-complete problems',
+          description: 'The reduction web exams and interviews draw on: 3-SAT to independent set, independent set to clique and vertex cover, vertex cover to set cover, Hamiltonian cycle to TSP and subset sum to partition, with 2-colouring as a reminder that small changes make problems easy.',
+          concepts: ['Independent set, clique and vertex cover', '3-SAT to independent set', 'Hamiltonian cycle and TSP', 'Subset sum and partition', 'Graph 3-colouring'],
+          quiz: [
+            ['How are independent set and vertex cover related?', 'S is an independent set exactly when V − S is a vertex cover.'],
+            ['How is clique related to independent set?', 'S is a clique in G exactly when S is an independent set in the complement graph.'],
+            ['Is deciding 2-colourability NP-complete?', 'No; it is a bipartiteness check in O(V + E).'],
+          ],
+          prereqs: ['SAT and the Cook-Levin theorem'],
+        },
+        {
+          title: 'Coping with NP-hard problems',
+          description: 'Exact answers remain possible with exponential but practical methods: backtracking with pruning, branch and bound, DP over subsets such as Held-Karp for TSP, fixed-parameter algorithms, and polynomial special cases such as trees or bipartite graphs.',
+          concepts: ['Branch and bound', 'Held-Karp bitmask DP for TSP', 'Fixed-parameter tractable algorithms', 'Polynomial special cases', 'Local search heuristics'],
+          quiz: [
+            ['Held-Karp time and space for TSP?', 'O(n² · 2^n) time and O(n · 2^n) space.'],
+            ['How is a vertex cover of size k found in FPT time?', 'Pick any uncovered edge and branch on which endpoint joins the cover: O(2^k · (V + E)).'],
+            ['Maximum independent set on a tree?', 'Polynomial: a tree DP over include and exclude for each vertex.'],
+          ],
+          prereqs: ['Classic NP-complete problems'],
+        },
+        {
+          title: 'Approximation ratios and vertex cover',
+          description: 'An α-approximation is always within a factor α of optimal, which requires a provable bound on OPT. Taking both endpoints of a maximal matching gives a 2-approximate vertex cover; LP relaxation with rounding at 1/2 does the same for weighted vertex cover.',
+          concepts: ['Approximation ratio definition', 'Lower-bounding the optimum', 'Maximal matching 2-approximation', 'LP relaxation and rounding'],
+          quiz: [
+            ['Why is the matching-based vertex cover a 2-approximation?', 'Any cover needs one endpoint of each matched edge, so OPT ≥ |M|, while the algorithm takes 2|M| vertices.'],
+            ['In LP rounding for vertex cover, which vertices are chosen?', 'Those with fractional value x_v ≥ 1/2.'],
+            ['Is the greedy "highest degree first" vertex cover a constant-factor approximation?', 'No; its ratio can grow as Θ(log n).'],
+          ],
+          prereqs: ['Classic NP-complete problems'],
+        },
+        {
+          title: 'Approximating TSP and set cover',
+          description: 'With the triangle inequality, doubling an MST and shortcutting gives a 2-approximate tour and Christofides improves it to 3/2; without it no constant factor is possible unless P = NP. Greedy set cover achieves about a ln n factor, essentially the best possible.',
+          concepts: ['MST doubling and shortcutting', 'Christofides 3/2 approximation', 'Inapproximability of general TSP', 'Greedy set cover ratio'],
+          quiz: [
+            ['Why is the MST-doubling tour at most 2·OPT?', 'MST ≤ OPT (drop one edge of the optimal tour), the walk costs 2·MST, and shortcuts never add length under the triangle inequality.'],
+            ['Approximation ratio of greedy set cover?', 'H(n) ≤ ln n + 1, where n is the number of elements.'],
+            ['Can general non-metric TSP be approximated within any constant factor?', 'No, unless P = NP.'],
+          ],
+          prereqs: ['Approximation ratios and vertex cover', 'Kruskal\'s and Prim\'s algorithms'],
+        },
+        {
+          title: 'Approximation schemes and scheduling',
+          description: 'A PTAS achieves 1 + ε for any fixed ε in polynomial time; an FPTAS is also polynomial in 1/ε, as knapsack achieves by scaling and rounding values. Greedy list scheduling on m machines is a (2 − 1/m)-approximation, and longest-first ordering improves it to 4/3 − 1/(3m).',
+          concepts: ['PTAS versus FPTAS', 'Knapsack FPTAS by value scaling', 'Graham\'s list scheduling', 'Longest processing time first'],
+          quiz: [
+            ['Difference between a PTAS and an FPTAS?', 'An FPTAS runs in time polynomial in both n and 1/ε; a PTAS may be exponential in 1/ε.'],
+            ['Ratio of greedy list scheduling for makespan on m machines?', '2 − 1/m.'],
+            ['Ratio of longest processing time first?', '4/3 − 1/(3m).'],
+          ],
+          prereqs: ['Approximation ratios and vertex cover', 'Knapsack and pseudo-polynomial time'],
+        },
+      ],
+    },
+    {
+      title: 'Interview and Exam Preparation',
+      description: 'Turning the theory into crisp answers for GATE papers, online tests and interview rounds.',
+      style: 'reading',
+      topics: [
+        {
+          title: 'Explaining complexity in interviews',
+          description: 'Stating time and space precisely: naming the input variables, counting recursion stack and output space, separating amortised from worst-case claims, and backing a bound with a recurrence or summation instead of asserting it.',
+          concepts: ['Naming the input variables', 'Recursion stack as space', 'Amortised claims under questioning', 'Justifying bounds aloud'],
+          quiz: [
+            ['Space used by recursive DFS on a path of n vertices?', 'Θ(n), for the recursion stack.'],
+            ['Is hash-map lookup O(1)?', 'Expected O(1) with a good hash and bounded load factor; worst case O(n) with chaining.'],
+            ['Time to sort n strings of length up to L by comparison?', 'O(L · n log n), since each comparison can take O(L).'],
+          ],
+          prereqs: ['Analysing loops and summations', 'The master theorem'],
+        },
+        {
+          title: 'Choosing an algorithm from constraints',
+          description: 'Reading input limits as a hint about the intended complexity: at roughly 10^8 simple operations per second, n ≤ 20 allows 2^n, n ≤ 500 allows n³, n up to 10^5 needs n log n, plus spotting graph, DP or NP-hard structure in a story problem.',
+          concepts: ['Mapping input limits to complexity', 'Operations-per-second rule of thumb', 'Spotting hidden graph structure', 'Recognising NP-hard problems in disguise'],
+          quiz: [
+            ['What does n ≤ 20 usually suggest?', 'An exponential solution such as O(2^n · n) subset enumeration or bitmask DP.'],
+            ['What does n up to 10^5 or 10^6 usually require?', 'O(n log n) or O(n).'],
+            ['A task asks for the shortest route visiting all 15 cities. What should you think?', 'It is TSP, which is NP-hard; with n = 15, Held-Karp bitmask DP is feasible.'],
+          ],
+          prereqs: ['Classic NP-complete problems'],
+        },
+        {
+          title: 'GATE-style analysis drills',
+          description: 'Timed practice on question types that recur in GATE and campus tests: solving recurrences, counting iterations of unusual loops, tracing Dijkstra or Prim by hand, computing MST weights, Huffman code lengths and matrix-chain costs.',
+          concepts: ['Solving recurrences under time pressure', 'Counting iterations of tricky loops', 'Tracing Dijkstra and Prim by hand', 'Huffman and matrix-chain arithmetic'],
+          quiz: [
+            ['Fastest first step on a master-theorem question?', 'Compute log_b a and compare the exponent of f(n) with it.'],
+            ['How many distinct MSTs does a graph with all-distinct edge weights have?', 'Exactly one.'],
+            ['Time to build a binary heap from n elements?', 'O(n) with bottom-up heapify.'],
+          ],
+          prereqs: ['The master theorem', 'Dijkstra\'s algorithm'],
+        },
+        {
+          title: 'Frequently asked conceptual questions',
+          description: 'Answers interviewers expect to be crisp: quicksort versus merge sort, Dijkstra versus Bellman-Ford, why BFS finds shortest paths only when unweighted, hashing versus balanced trees, and P versus NP in two sentences.',
+          concepts: ['Quicksort versus merge sort trade-offs', 'Choosing a shortest-path algorithm', 'Hashing versus balanced search trees', 'Explaining P versus NP briefly'],
+          quiz: [
+            ['Why is quicksort often faster than merge sort in practice?', 'It sorts in place with good cache locality and small constants, and random pivots make the worst case unlikely.'],
+            ['When is a balanced BST better than a hash table?', 'When you need ordered operations such as range queries or predecessor and successor, or worst-case O(log n) guarantees.'],
+            ['Why does BFS give shortest paths only in unweighted graphs?', 'It minimises the number of edges; with weights, a path with more edges can be cheaper.'],
+          ],
+          prereqs: ['Quicksort analysis', 'Bellman-Ford and negative cycles'],
+        },
+      ],
+    },
+  ],
 })

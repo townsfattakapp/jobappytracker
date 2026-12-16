@@ -213,6 +213,15 @@ export default function LearningTracksWorkspace({
   if (openTrackData)
     return (
       <div className="max-w-6xl mx-auto w-full">
+        {!curriculum.listedIds.has(openTrackData.id) && (
+          <div role="note" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+            <p className="font-semibold text-foreground">This track’s lessons are not written yet</p>
+            <p className="mt-1 text-muted-foreground">
+              Its topics are outlines only, so it is hidden from browsing and left out of your daily plan until the real content is ready.
+              {inGoal(openTrackData.id) ? " You can remove it from your plan and pick a written track in the meantime." : ""}
+            </p>
+          </div>
+        )}
         <TrackPage
           track={openTrackData}
           tracksById={curriculum.trackById}
@@ -348,7 +357,7 @@ export default function LearningTracksWorkspace({
       {tab === "paths" && (
         <ul className="path-grid">
           {careerPaths.map((p) => {
-            const tracks = p.tracks.map((t) => ({ ...t, track: curriculum.trackById.get(t.trackId) })).filter((t): t is typeof t & { track: CurriculumTrack } => Boolean(t.track));
+            const tracks = p.tracks.filter((t) => curriculum.listedIds.has(t.trackId)).map((t) => ({ ...t, track: curriculum.trackById.get(t.trackId) })).filter((t): t is typeof t & { track: CurriculumTrack } => Boolean(t.track));
             const minutes = tracks.reduce((n, t) => n + countTrack(t.track).minutes, 0);
             const months = Math.max(1, Math.round(minutes / 60 / 2 / 30));
             const missing = tracks.filter((t) => !inGoal(t.track.id));

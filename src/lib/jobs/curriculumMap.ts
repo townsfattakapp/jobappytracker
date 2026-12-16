@@ -65,7 +65,7 @@ export function mapJobToCurriculum(job: JobDto, learner: { goals: Goal[]; roadma
   const because = new Map<string, Set<string>>()
   const skillsByTrack = new Map<string, Set<string>>()
   const add = (trackId: string, reason: string) => {
-    if (!curriculum.trackById.has(trackId)) return
+    if (!curriculum.listedIds.has(trackId)) return
     if (!because.has(trackId)) because.set(trackId, new Set())
     because.get(trackId)!.add(reason)
   }
@@ -80,7 +80,7 @@ export function mapJobToCurriculum(job: JobDto, learner: { goals: Goal[]; roadma
   const allSkills = [...(job.requiredSkills || []), ...(job.preferredSkills || [])]
   const covered = new Set<string>()
   const addSkillTrack = (trackId: string, skill: string) => {
-    if (!curriculum.trackById.has(trackId)) return
+    if (!curriculum.listedIds.has(trackId)) return
     add(trackId, `Covers ${skill}`)
     if (!skillsByTrack.has(trackId)) skillsByTrack.set(trackId, new Set())
     skillsByTrack.get(trackId)!.add(skill)

@@ -57,6 +57,23 @@ function enrichCategory(trackId: string, category: CurriculumCategory, content: 
         next.description = description
         if (quiz.length) next.quiz = quiz.map(([question, answer]) => ({ question, answer }))
         next.subtopics = topic.subtopics.map((sub, i) => (concepts[i] ? { ...sub, title: concepts[i] } : sub))
+        // A generated topic can have fewer concept slots than its content names: add the rest,
+        // with ids derived from the topic's so progress stays attached to them.
+        const base = topic.id.replace(/^top-/, '')
+        for (let i = topic.subtopics.length; i < concepts.length; i++) {
+          const n = i + 1
+          next.subtopics.push({
+            id: `sub-${base}-c${n}`,
+            title: concepts[i],
+            tasks:
+              i === concepts.length - 1
+                ? [{ id: `tsk-${base}-c${n}-1`, title: 'Solve Problems', type: 'Practice', estDurationMinutes: 45 }]
+                : [
+                    { id: `tsk-${base}-c${n}-1`, title: 'Study Examples', type: 'Concept', estDurationMinutes: 30 },
+                    { id: `tsk-${base}-c${n}-2`, title: 'Write Code Snippets', type: 'Practice', estDurationMinutes: 30 },
+                  ],
+          })
+        }
       }
       return next
     }),

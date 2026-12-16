@@ -18,6 +18,7 @@ import MermaidEditor from "./components/MermaidEditor.tsx";
 import AITutor from "./components/AITutor.tsx";
 import CodeEditor from "./components/CodeEditor.tsx";
 import { AI_SETUP_HINT, chatWithAI, isAiAvailable } from "./lib/aiGatewayClient";
+import { gradeQuizAnswer, type QuizGrade } from "./lib/quizGrade";
 import { highlightCode, renderMarkdown } from "./lib/markdown";
 import { ensureReadableCode } from "./lib/formatCode";
 import { buildExplainPrompt, explainModeForTrack, extractMermaidBlocks, shortLanguageLabel, trackCodeProfile } from "./lib/explainPrompts";
@@ -409,7 +410,7 @@ function DiagramItem({ diagram, onUpdate, onDelete }: { diagram: any, onUpdate: 
   );
 }
 
-const RUNNABLE = new Set(['javascript', 'typescript', 'java', 'python', 'cpp', 'go']);
+const RUNNABLE = new Set(['javascript', 'typescript', 'java', 'python', 'cpp', 'go', 'sql']);
 
 function CodeSnippetItem({ codeSnippet, onUpdate, onDelete }: { codeSnippet: TopicCodeSnippet; onUpdate: (e: TopicCodeSnippet) => void; onDelete: () => void }) {
   const isNew = codeSnippet.title === 'Practice Solution' && !codeSnippet.code;
@@ -732,6 +733,20 @@ export default function KnowledgeWorkspaceDetail({
   // AI generation for the other tabs. Everything lands in the workspace as editable, deletable items.
   const [aiBusy, setAiBusy] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [quizGrades, setQuizGrades] = useState<Record<string, QuizGrade | { error: string } | "busy">>({});
+  const gradeQuiz = async (key: string, question: string, reference: string, answer: string) => {
+    if (!(await isAiAvailable())) {
+      setQuizGrades((g) => ({ ...g, [key]: { error: `${AI_SETUP_HINT} Until then, compare with the answer below yourself.` } }));
+      return;
+    }
+    setQuizGrades((g) => ({ ...g, [key]: "busy" }));
+    try {
+      const grade = await gradeQuizAnswer({ topic: curriculumInfo.title, question, reference, answer });
+      setQuizGrades((g) => ({ ...g, [key]: grade }));
+    } catch (err) {
+      setQuizGrades((g) => ({ ...g, [key]: { error: err instanceof Error ? err.message : "Grading failed. Try again." } }));
+    }
+  };
   const [diagramRequest, setDiagramRequest] = useState("");
   const topicContext = (): TopicContext => ({
     title: curriculumInfo.title,
@@ -1447,8 +1462,42 @@ export default function KnowledgeWorkspaceDetail({
                           onChange={(e) => handleUpdate({ quizAnswers: { ...workspace.quizAnswers, [String(i)]: e.target.value } })}
                         />
                       </label>
+                      {(() => {
+                        const answer = workspace.quizAnswers?.[String(i)] || "";
+                        const grade = quizGrades[`${i}:${answer}`];
+                        return (
+                          <div className="flex flex-col gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm border border-border"
+                                disabled={answer.trim().length < 3 || grade === "busy"}
+                                onClick={() => void gradeQuiz(`${i}:${answer}`, q.question, q.answer, answer)}
+                              >
+                                {grade === "busy" ? "Grading…" : "Grade my answer"}
+                              </button>
+                              {answer.trim().length < 3 && <span className="text-xs text-muted-foreground">Write your answer first.</span>}
+                            </div>
+                            {grade && grade !== "busy" && "verdict" in grade && (
+                              <p
+                                role="status"
+                                className={`text-sm rounded-lg border px-3 py-2 ${
+                                  grade.verdict === "correct"
+                                    ? "border-emerald-500/30 bg-emerald-500/10"
+                                    : grade.verdict === "partly"
+                                      ? "border-amber-500/30 bg-amber-500/10"
+                                      : "border-rose-500/30 bg-rose-500/10"
+                                }`}
+                              >
+                                <strong>{grade.verdict === "correct" ? "✓ Correct." : grade.verdict === "partly" ? "◐ Partly right." : "✕ Not yet."}</strong> {grade.feedback}
+                              </p>
+                            )}
+                            {grade && grade !== "busy" && "error" in grade && <p className="text-sm text-muted-foreground">{grade.error}</p>}
+                          </div>
+                        );
+                      })()}
                       <details className="text-sm">
-                        <summary className="cursor-pointer text-primary font-medium">Check answer</summary>
+                        <summary className="cursor-pointer text-primary font-medium">Show the reference answer</summary>
                         <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{q.answer}</p>
                       </details>
                     </div>

@@ -120,7 +120,7 @@ export async function suggestCurriculum(input: GoalBuilderInput): Promise<GoalSu
     for (const item of raw.tracks as Record<string, unknown>[]) {
       const id = str(item?.trackId)
       if (!id || seen.has(id)) continue
-      if (!snapshot.trackById.has(id)) {
+      if (!snapshot.listedIds.has(id)) {
         proposed.push({ title: str(item?.trackId), description: str(item?.reason, 'Suggested by the AI but not in the catalogue.') })
         continue
       }

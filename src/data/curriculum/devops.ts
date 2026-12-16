@@ -32,13 +32,13 @@ export const trackdevopsCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-g8222ptt4',
-      title: `What exactly is DevOps?`,
+      title: `What is DevOps?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `DevOps is a way of working where the people who write software and the people who run it work as one team. They automate building, testing and deploying so they can release small changes often and fix problems quickly.`,
+      detailedExplanation: `DevOps emerged around 2009 (the name comes from the first DevOpsDays conference, organised by Patrick Debois in Ghent) as a response to the wall between development teams, who wanted to ship changes, and operations teams, who were rewarded for stability. It combines culture and practices. Culturally, teams share ownership of software in production, work in small batches and treat failures as chances to learn through blameless post-incident reviews. In practice, every change goes through version control; continuous integration builds and tests it automatically; continuous delivery packages it, often as a container image, and deploys it through environments with automated checks; infrastructure is defined as code (Terraform, Kubernetes manifests) so it can be reviewed and recreated; and monitoring, logging, tracing and alerting show how the change behaves and feed problems back to the team. A common way to measure the result is the four DORA metrics: deployment frequency, lead time for changes, change failure rate and time to restore service. A DevOps engineer typically owns the CI/CD pipelines, cloud infrastructure, containers and observability tooling that make this possible.`,
+      interviewAnswer: `DevOps is a set of practices and a culture that brings development and operations together so teams can deliver changes frequently and reliably. In practice that means version control for everything, CI that builds and tests every change, automated delivery to production, infrastructure as code, and monitoring and incident reviews that feed back into development. I would measure it with the DORA metrics: deployment frequency, lead time for changes, change failure rate and time to restore service.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const trackdevopsCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-6pxdmpntb',
-      title: `Where is DevOps used?`,
+      title: `How do DevOps, SRE and platform engineering roles differ?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `All three keep software shipping and running, but with a different focus. DevOps engineers automate building and deploying, SREs keep production services reliable, and platform engineers build internal tools so other developers can deploy on their own.`,
+      detailedExplanation: `Companies use these titles loosely, so describe responsibilities rather than definitions. A DevOps engineer typically builds and maintains CI/CD pipelines, container builds, cloud infrastructure written as code and the monitoring stack, and helps development teams automate releases. Site reliability engineering (SRE) started at Google in 2003 under Ben Treynor Sloss and applies software engineering to operations: SREs agree service level objectives with product teams, use error budgets to balance reliability against release speed, run on-call and incident response, write postmortems, and automate away repetitive operational work (toil). Platform engineering builds an internal developer platform: golden-path templates, self-service environments, shared pipelines and standard deployment paths, so product teams get infrastructure without filing tickets. Interviews for all three test overlapping skills: Linux commands and internals, networking (DNS, TCP, HTTP, TLS, load balancing), scripting in Bash or Python, Git, Docker and Kubernetes, at least one cloud provider, Terraform, CI/CD design and monitoring. Most include a troubleshooting scenario, such as a service returning 502 errors after a deploy, graded on a methodical approach: check recent changes, logs, metrics, dependencies and resource limits before guessing.`,
+      interviewAnswer: `DevOps is the broad practice of automating delivery and sharing ownership of production, and DevOps engineers usually own CI/CD, infrastructure as code and deployment tooling. SRE is Google's approach of running operations as a software problem, centred on SLOs, error budgets, incident response and eliminating toil. Platform engineering builds an internal developer platform with self-service templates and pipelines so product teams can deploy safely without being infrastructure experts.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const trackdevopsCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-sj2g27xux',
-      title: `How has it evolved?`,
+      title: `Walk through the tools in a typical pipeline from commit to production.`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `A change moves through a chain of tools: Git stores the code, a CI service builds and tests it, the result is packaged as a container image and stored in a registry, and a deployment tool runs it on servers or Kubernetes. Monitoring tools then show whether it is healthy.`,
+      detailedExplanation: `A typical modern pipeline looks like this, though the exact tools vary by company. Source: code lives in Git, hosted on GitHub, GitLab or Bitbucket, with pull requests and branch protection. Continuous integration: GitHub Actions, GitLab CI or Jenkins runs on every push, installing dependencies and running linters, unit and integration tests, and security scans of dependencies and container images. Packaging: the build produces an artifact, usually a Docker image tagged with the commit SHA and pushed to a registry such as Amazon ECR, Docker Hub or GitHub Container Registry. Infrastructure: cloud resources such as networks, databases and Kubernetes clusters are provisioned with infrastructure as code, commonly Terraform, while tools like Ansible configure servers. Deployment: the image is rolled out to Kubernetes with manifests or Helm charts, applied by the pipeline or by a GitOps controller such as Argo CD or Flux that keeps the cluster in sync with a Git repository, using rolling, blue-green or canary strategies. Configuration and secrets come from environment variables, ConfigMaps and a secrets manager. Observability: Prometheus collects metrics and evaluates alert rules, Grafana shows dashboards, logs go to a stack such as ELK or Loki, traces are collected with OpenTelemetry, and alerts reach on-call engineers through a paging tool. In interviews, explain why each stage exists and what happens when it fails, not just the tool names.`,
+      interviewAnswer: `A developer opens a pull request; GitHub Actions or Jenkins runs linting, tests and security scans, then builds a Docker image tagged with the commit SHA and pushes it to a registry like ECR. Infrastructure is managed with Terraform, and the image is deployed to Kubernetes with Helm or through a GitOps tool like Argo CD using a rolling or canary rollout. After release, Prometheus and Grafana, centralised logs and tracing show whether it is healthy, and alerts go to on-call so we can roll back quickly.`
   }
                       ]
                       }

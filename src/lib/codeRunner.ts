@@ -2,11 +2,12 @@
  * Client-side entry point for running code from the editor.
  *
  * JavaScript executes locally in a Web Worker (instant, offline, no quota).
+ * SQL runs locally too, on PostgreSQL compiled to WebAssembly (PGlite).
  * Every other language is sent to /api/run, which talks to a sandbox.
  */
 
 export type RunnerLanguage =
-  "javascript" | "typescript" | "java" | "python" | "cpp" | "go";
+  "javascript" | "typescript" | "java" | "python" | "cpp" | "go" | "sql";
 
 export const RUNNER_LANGUAGES: { id: RunnerLanguage; label: string }[] = [
   { id: "java", label: "Java" },
@@ -15,6 +16,7 @@ export const RUNNER_LANGUAGES: { id: RunnerLanguage; label: string }[] = [
   { id: "python", label: "Python" },
   { id: "cpp", label: "C++" },
   { id: "go", label: "Go" },
+  { id: "sql", label: "SQL (PostgreSQL)" },
 ];
 
 export interface RunResult {
@@ -35,6 +37,7 @@ export function normalizeRunnerLanguage(
   if (v === "ts") return "typescript";
   if (v === "py") return "python";
   if (v === "golang") return "go";
+  if (v === "postgres" || v === "postgresql" || v === "psql") return "sql";
   return (
     RUNNER_LANGUAGES.some((l) => l.id === v) ? v : "javascript"
   ) as RunnerLanguage;
@@ -86,9 +89,79 @@ func main() {
     fmt.Println("Hello from Go")
 }
 `,
+  sql: `-- Runs on PostgreSQL in your browser. Each run starts from an empty database,
+-- so create your tables and data first, then query them.
+CREATE TABLE departments (id int PRIMARY KEY, name text NOT NULL);
+CREATE TABLE employees (
+  id int PRIMARY KEY,
+  name text NOT NULL,
+  department_id int REFERENCES departments(id),
+  salary numeric(10, 2) NOT NULL
+);
+INSERT INTO departments VALUES (1, 'Engineering'), (2, 'Sales');
+INSERT INTO employees VALUES
+  (1, 'Asha', 1, 1800000), (2, 'Ravi', 1, 2400000),
+  (3, 'Meera', 2, 1200000), (4, 'Kabir', 2, 1500000);
+
+-- Highest-paid employee in each department
+SELECT d.name AS department, e.name, e.salary
+FROM (
+  SELECT *, rank() OVER (PARTITION BY department_id ORDER BY salary DESC) AS r
+  FROM employees
+) e
+JOIN departments d ON d.id = e.department_id
+WHERE e.r = 1
+ORDER BY d.name;
+`,
 };
 
 const JS_TIMEOUT_MS = 5000;
+/** First run downloads and starts PostgreSQL (a few MB, cached afterwards), so it gets longer. */
+const SQL_TIMEOUT_MS = 10_000;
+const SQL_FIRST_RUN_TIMEOUT_MS = 60_000;
+let sqlWorker: Worker | null = null;
+let sqlReady = false;
+
+function runSqlLocally(code: string): Promise<RunResult> {
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const fail = (stderr: string, exitCode = 1): RunResult => ({
+      stdout: "",
+      stderr,
+      compileError: "",
+      exitCode,
+      engine: "PostgreSQL in your browser",
+      timeMs: Math.round(performance.now() - started),
+    });
+    try {
+      sqlWorker ??= new Worker(new URL("./sqlWorker.ts", import.meta.url), { type: "module" });
+    } catch {
+      resolve(fail("Your browser could not start the in-browser PostgreSQL."));
+      return;
+    }
+    const worker = sqlWorker;
+    const limit = sqlReady ? SQL_TIMEOUT_MS : SQL_FIRST_RUN_TIMEOUT_MS;
+    const timer = window.setTimeout(() => {
+      worker.terminate();
+      sqlWorker = null;
+      sqlReady = false;
+      resolve(fail(`Stopped after ${limit / 1000}s. Is there a query that never finishes, such as a recursive CTE without a stop condition?`, 124));
+    }, limit);
+    worker.onmessage = (e: MessageEvent<{ stdout: string; stderr: string; exitCode: number; timeMs: number }>) => {
+      window.clearTimeout(timer);
+      sqlReady = true;
+      resolve({ stdout: e.data.stdout, stderr: e.data.stderr, compileError: "", exitCode: e.data.exitCode, engine: "PostgreSQL in your browser", timeMs: e.data.timeMs });
+    };
+    worker.onerror = (e) => {
+      window.clearTimeout(timer);
+      worker.terminate();
+      sqlWorker = null;
+      sqlReady = false;
+      resolve(fail(e.message || "The in-browser PostgreSQL stopped unexpectedly. Run again."));
+    };
+    worker.postMessage({ code });
+  });
+}
 
 const WORKER_SOURCE = `
 const inspect = (v) => {
@@ -199,6 +272,7 @@ export async function runCode(
   stdin = "",
 ): Promise<RunResult> {
   if (language === "javascript") return runJavaScriptLocally(code, stdin);
+  if (language === "sql") return runSqlLocally(code);
   const res = await fetch("/api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

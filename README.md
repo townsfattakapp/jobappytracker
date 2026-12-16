@@ -97,7 +97,7 @@ The app is a Next.js server (auth, Postgres sync, AI gateway and code-runner rou
    | `AUTH_SECRET` | output of `openssl rand -base64 32` |
    | `GROQ_API_KEY` / `OPENAI_API_KEY` | optional shared AI keys for signed-in users |
    | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | optional; enables Gmail sync |
-   | `CODE_RUNNER_URL` | optional self-hosted Piston endpoint |
+   | `CODE_RUNNER_URL` / `CODE_RUNNER_TOKEN` | the self-hosted code runner (see [runner/README.md](runner/README.md)); without it the judge falls back to the public Wandbox service, which is often too slow for C++ and Go |
 
 3. Deploy. Vercel runs the `vercel-build` script, which applies pending database migrations and then builds, so the schema is always in step with the code. Every push to `main` becomes a production deployment; pull requests get preview URLs. The `CI` workflow runs typecheck, lint and build on every push and pull request.
 4. If you use Gmail sync, add the production origin (for example `https://your-app.vercel.app`) to the OAuth client's **Authorized JavaScript origins** in Google Cloud.

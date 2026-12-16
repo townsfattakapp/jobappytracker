@@ -3,7 +3,8 @@ import { v4 as uuidv4 } from 'uuid'
 import type { InterviewTurn, MockInterviewSummary } from './types'
 import { getInterviewSessionTranscript, saveInterviewSessionTranscript } from './db'
 import { AI_SETUP_HINT, chatWithAI, extractJsonObject, getAiStatus } from './lib/aiGatewayClient'
-import { buildInterviewerMessages, buildScorecardMessages, interviewerTitle, normalizeScorecard, personaById, type InterviewSetup, type InterviewerTurn } from './lib/interview/config'
+import { buildInterviewerMessages, interviewerTitle, personaById, type InterviewSetup, type InterviewerTurn } from './lib/interview/config'
+import { countHints, requestScorecard } from './lib/interview/scoring'
 import { useRoundById } from './lib/interview/hooks'
 import { useInterviewVoice } from './lib/interview/useInterviewVoice'
 import { loadVoiceSettings, saveVoiceSettings, type VoiceSettings } from './lib/interview/voice'
@@ -87,7 +88,7 @@ const RE_REPEAT = /\b(repeat|say that again|didn'?t catch)\b/i
 export default function InterviewSession({ setup, resume, onEndSession, onCancel, onOpenSettings, onUpgrade }: InterviewSessionProps) {
   const round = useRoundById(setup.roundId)
   const persona = useMemo(() => personaById(setup.personaId), [setup.personaId])
-  const runnerLanguage = round.coding && round.defaultLanguage && round.defaultLanguage !== 'sql'
+  const runnerLanguage = round.coding && Boolean(round.defaultLanguage)
   const plannedMs = setup.minutes * 60_000
 
   const [turns, setTurns] = useState<InterviewTurn[]>([])
@@ -120,6 +121,8 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
   const lastSpoken = useRef<number>(-1)
   const mountedRef = useRef(true)
   const turnStartedAt = useRef<number | null>(null)
+  /** Last time the candidate edited code or the diagram: working quietly is not silence. */
+  const lastEditAt = useRef(0)
   const lastTurnMs = useRef<number | null>(null)
   turnsRef.current = turns
   inputRef.current = input
@@ -163,7 +166,9 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
     serverMode,
     settings: useMemo(() => ({ ...settings, enabled: voiceOn }), [settings, voiceOn]),
     active: !unavailable && !ended && !finishing,
-    questionKey: turns.length ? `${turns.length}` : null,
+    // Only real interviewer turns restart the silence clock; a nudge must not, or "Take your time." would repeat forever.
+    questionKey: turns.length ? `${turns.filter((t) => !t.nudge).length}` : null,
+    isBusy: () => Date.now() - lastEditAt.current < 30_000,
     hasDraft: Boolean(input.trim()) && !voiceListening.current && input.trim() !== dictatedRef.current.trim(),
     onNudge: (level) => nudgeRef.current(level),
     onAutoSend: (spoken) => void sendRef.current('answer', { content: spoken }, { input: 'voice' }),
@@ -309,7 +314,7 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
   nudgeRef.current = (level) => {
     if (thinking || finishing || ended || !turnsRef.current.length) return
     const line = level === 1 ? 'Take your time.' : 'Would you like me to repeat or clarify the question? Just say so, or carry on whenever you are ready.'
-    const turn: InterviewTurn = { role: 'interviewer', content: line, stage: 'follow_up', question: turnsRef.current.reduce((m, t) => Math.max(m, t.role === 'interviewer' ? t.question || 0 : 0), 0), note: '', at: Date.now() - startedAt.current }
+    const turn: InterviewTurn = { role: 'interviewer', content: line, nudge: true, stage: 'follow_up', question: turnsRef.current.reduce((m, t) => Math.max(m, t.role === 'interviewer' ? t.question || 0 : 0), 0), note: '', at: Date.now() - startedAt.current }
     const history = [...turnsRef.current, turn]
     setTurns(history)
     persist(history)
@@ -342,7 +347,7 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
       const id = sessionId.current
       await saveInterviewSessionTranscript({ id, transcript: history, roundId: round.id, level: setup.level, personaId: persona.id, plannedMinutes: setup.minutes, startedAt: new Date(startedAt.current).toISOString() })
       clearActiveMock()
-      const hintsUsed = history.filter((t) => t.role === 'candidate' && (t.kind === 'hint' || /\bhint\b/i.test(t.content))).length
+      const hintsUsed = countHints(history)
       const questionsAsked = history.reduce((max, t) => Math.max(max, t.role === 'interviewer' ? t.question || 0 : 0), 0)
       const base: MockInterviewSummary = { id, date: new Date().toISOString(), category: round.label, difficulty: setup.level, durationMinutes: elapsedMinutes, strengths: [], improvementAreas: [], recommendedRevisionTopics: [], roundId: round.id, personaId: persona.id, plannedMinutes: setup.minutes, hintsUsed, questionsAsked }
       if (answered === 0) {
@@ -351,11 +356,10 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
       }
       setFinishing('Preparing your feedback…')
       try {
-        const raw = await chatWithAI({ messages: buildScorecardMessages(setup, history, hintsUsed, elapsedMinutes, round), json: true, temperature: 0.2 })
-        const card = normalizeScorecard(extractJsonObject<Record<string, unknown>>(raw), round)
+        const card = await requestScorecard(setup, history, hintsUsed, elapsedMinutes, round)
         onEndSession({ ...base, strengths: card.strengths, improvementAreas: card.improvements, recommendedRevisionTopics: card.recommendedTopics, overallScore: card.overall, verdict: card.verdict, summary: card.summary, dimensions: card.dimensions, modelAnswers: card.modelAnswers, nextSteps: card.nextSteps, rating: (Math.min(5, Math.max(1, Math.round(card.overall / 20))) || 1) as 1 | 2 | 3 | 4 | 5 })
       } catch (err) {
-        onEndSession({ ...base, incomplete: true, summary: `The scorecard could not be generated (${err instanceof Error ? err.message : 'AI error'}). The transcript is saved.` })
+        onEndSession({ ...base, incomplete: true, summary: `The scorecard could not be generated (${err instanceof Error ? err.message : 'AI error'}). Your transcript is saved: open this report and choose "Generate the scorecard again".` })
       }
     },
     [round, setup, persona.id, onEndSession, voice],
@@ -409,7 +413,8 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
   }
 
   const busy = thinking || Boolean(finishing) || restoring
-  const lastInterviewer = [...turns].reverse().find((t) => t.role === 'interviewer')
+  // The caption keeps the interviewer's last real line on screen; a spoken "Take your time." must not replace the question.
+  const lastInterviewer = [...turns].reverse().find((t) => t.role === 'interviewer' && !t.nudge)
   const currentSay = restoring ? 'Restoring your interview…' : turns.length === 0 && thinking ? 'The interviewer is joining…' : lastInterviewer?.content ?? ''
   const stage = lastInterviewer?.stage ? { label: STAGE_LABEL[lastInterviewer.stage], index: 0, total: 0 } : { label: 'Starting', index: 0, total: 0 }
   const transcript: RoomTurn[] = turns.map((t, i) => ({ id: `${i}`, role: t.role, text: t.content, html: t.role === 'interviewer' ? renderMarkdownRich(t.content) : undefined, code: t.code, diagram: t.diagram, note: t.kind === 'code' ? 'shared code' : t.kind === 'diagram' ? 'shared a diagram' : t.kind === 'hint' ? 'asked for a hint' : undefined }))
@@ -493,7 +498,15 @@ export default function InterviewSession({ setup, resume, onEndSession, onCancel
     </form>
   )
 
-  const workspace = round.coding && runnerLanguage ? <AlgoEditor initialLanguage={language} initialCode={code} onCodeChange={setCode} onLanguageChange={setLanguage} height="100%" /> : round.coding ? <textarea className="iv-scratch" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} placeholder={`Write your ${(RUNNER_LANGUAGES.some((l) => l.id === language) ? language : language || 'code').toUpperCase()} here…`} aria-label="Code scratchpad" /> : round.design ? <MermaidEditor value={diagram} onChange={setDiagram} /> : undefined
+  const editCode = (value: string) => {
+    lastEditAt.current = Date.now()
+    setCode(value)
+  }
+  const editDiagram = (value: string) => {
+    lastEditAt.current = Date.now()
+    setDiagram(value)
+  }
+  const workspace = round.coding && runnerLanguage ? <AlgoEditor initialLanguage={language} initialCode={code} onCodeChange={editCode} onLanguageChange={setLanguage} height="100%" /> : round.coding ? <textarea className="iv-scratch" value={code} onChange={(e) => editCode(e.target.value)} spellCheck={false} placeholder={`Write your ${(RUNNER_LANGUAGES.some((l) => l.id === language) ? language : language || 'code').toUpperCase()} here…`} aria-label="Code scratchpad" /> : round.design ? <MermaidEditor value={diagram} onChange={editDiagram} /> : undefined
 
   return (
     <>

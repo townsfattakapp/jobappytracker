@@ -32,13 +32,13 @@ export const trackcsCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-27gvszed4',
-      title: `What exactly is Computer Science?`,
+      title: `How should you structure an answer to a CS fundamentals question?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `Start with a one-line definition, then explain how it works, then say why it matters, and end with a real example. Short, layered answers let the interviewer decide how deep to go.`,
+      detailedExplanation: `In campus and early-career interviews, CS fundamentals usually means operating systems, DBMS, computer networks and object-oriented programming, sometimes with computer architecture or compilers. Online assessments test them as MCQs, often small numericals such as average waiting time under round robin, page faults under FIFO or LRU, or subnet calculations. In live interviews the questions are short but expand through follow-ups: "What is virtual memory?" leads to paging, page faults and thrashing; "What is an index?" leads to B+ trees and when an index is not used. A layered answer works well: (1) a precise one-line definition; (2) the mechanism, meaning how it actually works; (3) why it exists or what it trades off; (4) an example from a real system or your own project. Use the correct terms (process control block, page table, three-way handshake), say when you are unsure instead of guessing, and expect the interviewer to connect topics, such as how a database relies on the OS page cache or how a web server handles many sockets. Standard references are Operating System Concepts by Silberschatz, Galvin and Gagne, Database System Concepts by Silberschatz, Korth and Sudarshan, and Computer Networking: A Top-Down Approach by Kurose and Ross.`,
+      interviewAnswer: `Asked what virtual memory is, I would say: virtual memory gives each process its own large, private address space, which the OS maps onto physical RAM through page tables while the MMU translates addresses. When a process touches a page that is not in RAM, a page fault loads it from disk, so programs can use more memory than is physically present and processes stay isolated. The cost is that excessive paging causes thrashing, which is why a machine with too little RAM slows down sharply.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const trackcsCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-rrnl9lixm',
-      title: `Where is Computer Science used?`,
+      title: `What happens when you type a URL into a browser and press Enter?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `The browser finds the server's IP address using DNS, opens a secure connection to it and asks for the page with an HTTP request. The server sends back HTML, and the browser fetches the remaining files and draws the page.`,
+      detailedExplanation: `(1) The browser parses the URL into scheme, host, port and path, and switches to HTTPS if the site is known to use HSTS. (2) DNS: it checks its own cache, then the operating system's resolver (hosts file and cache), which asks a recursive resolver, usually run by the ISP or a public DNS service; on a cache miss the resolver queries a root server, then the TLD server (for .com), then the domain's authoritative server, and returns the IP address with a TTL. (3) Connection: the browser opens a TCP connection to port 443 with the three-way handshake (SYN, SYN-ACK, ACK), then performs a TLS handshake in which the server presents its certificate, the browser verifies it against trusted certificate authorities, and both sides agree on session keys; HTTP/3 instead runs over QUIC on UDP and combines transport and TLS setup. (4) The browser sends an HTTP GET request with headers such as Host, cookies and Accept. (5) On the server side, the request may pass through a CDN, a load balancer and a reverse proxy before reaching an application server, which may query caches and databases and returns a response with a status code, headers and an HTML body. (6) The browser parses the HTML into the DOM and the CSS into the CSSOM, requests further resources such as stylesheets, scripts and images, runs JavaScript, builds the render tree, computes layout and paints the page. Interviewers often stop you at one step and go deeper, for example into DNS caching, the TCP handshake or certificate validation.`,
+      interviewAnswer: `The browser parses the URL and resolves the domain through DNS, checking local caches first and then a recursive resolver that walks the root, TLD and authoritative servers. It opens a TCP connection with the three-way handshake and a TLS handshake to verify the certificate and agree on keys, then sends an HTTP GET request. The request may pass through a CDN, load balancer and application servers before the HTML comes back, and the browser builds the DOM and CSSOM, fetches the remaining assets, runs JavaScript, and lays out and paints the page.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const trackcsCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-rf4538v52',
-      title: `How has it evolved?`,
+      title: `What happens when you compile and run a C program?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `A compiler turns your source code into machine instructions, and a linker joins them with library code into an executable file. When you run it, the operating system creates a process, loads the program into memory and lets the CPU execute its instructions.`,
+      detailedExplanation: `Building: the preprocessor expands #include directives and macros; the compiler translates each source file into assembly and the assembler turns that into an object file of machine code for the target CPU; the linker combines the object files with libraries, resolving symbol references, into an executable (ELF on Linux, PE on Windows). Static linking copies library code into the executable, while dynamic linking leaves references to shared libraries (.so or .dll) that are resolved at load time. Running: the shell calls fork() to create a child process, and the child calls exec() on the executable; the kernel sets up a new virtual address space, maps the program's code (text) and initialised data, provides a zero-filled BSS segment for uninitialised globals, and creates the stack, and the dynamic loader maps the shared libraries. Execution starts at the entry point, which runs C runtime startup code that calls main. The process's memory layout is text, data, BSS, a heap that grows as malloc requests memory, and a stack of function frames holding local variables and return addresses. The scheduler shares CPU time between processes through context switches, and whenever the program needs I/O, more memory or another process, it makes a system call such as read, write or mmap, which switches the CPU into kernel mode. When main returns, exit() flushes buffers, the kernel frees the process's resources, and the parent collects the exit status with wait().`,
+      interviewAnswer: `The preprocessor, compiler and assembler turn each source file into an object file, and the linker combines them with libraries into an executable, with shared libraries linked dynamically at load time. To run it, the shell forks a child process that execs the program; the kernel sets up a virtual address space with text, data, BSS, heap and stack, and execution starts in the C runtime, which calls main. While it runs, the scheduler time-slices it with other processes, and all I/O goes through system calls into the kernel.`
   }
                       ]
                       }

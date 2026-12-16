@@ -32,13 +32,13 @@ export const trackhldCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-ht19u0zay',
-      title: `What exactly is System Design?`,
+      title: `How do you approach a system design interview question?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      detailedExplanation: `It is a fundamental concept/tool in modern software engineering.`,
-      interviewAnswer: `It is a fundamental concept/tool in modern software engineering.`
+      beginnerExplanation: `Treat it as a conversation about building a real product. First agree on what the system must do and how big it is, then sketch the main pieces, and finally discuss where it could break and how you would fix it.`,
+      detailedExplanation: `System design rounds are open-ended, usually 45–60 minutes, and are scored on reasoning rather than on a fixed answer. A structure that works: (1) Requirements, about five minutes: the core features in and out of scope, and non-functional goals such as expected users, read/write ratio, latency targets, availability and consistency needs. (2) Estimation: rough QPS, storage and bandwidth, which tells you whether one database is enough or you need caching, replication or sharding. (3) API and data model: the main endpoints or events, and the entities, keys and access patterns that drive the choice of storage. (4) High-level design: draw clients, load balancers, services, databases, caches and queues, and walk one request through it. (5) Deep dive: pick the hardest parts, such as feed generation, a hot key or exactly-once payments, and compare alternatives and their trade-offs. (6) Wrap-up: bottlenecks, failure modes, monitoring and what would change at ten times the scale. Interviewers look for clarifying questions, sensible numbers, justified trade-offs (consistency versus availability, push versus pull, SQL versus NoSQL), awareness of failure, and clear communication. Let the interviewer steer the deep dive, and keep the diagram updated as you talk.`,
+      interviewAnswer: `I start by clarifying functional requirements and scale, then make a quick estimate of traffic and storage so the design is sized correctly. Next I define the core APIs and data model, draw a high-level architecture and walk one request through it. I then go deep on the hardest component, compare alternatives with their trade-offs, and finish with bottlenecks, failure handling and how the design would change at ten times the load.`
   }
                       ]
                       }
@@ -58,13 +58,13 @@ export const trackhldCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-bd9bghfpf',
-      title: `Where is System Design used?`,
+      title: `Which latency numbers should you know, and how do they shape a design?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `In almost every modern tech stack and enterprise system.`,
-      detailedExplanation: `In almost every modern tech stack and enterprise system.`,
-      interviewAnswer: `In almost every modern tech stack and enterprise system.`
+      beginnerExplanation: `Different kinds of storage and networks differ in speed by factors of thousands. Reading memory takes nanoseconds, reading an SSD takes microseconds, and a round trip across the world takes around a tenth of a second, so designs keep hot data in memory and avoid unnecessary network hops.`,
+      detailedExplanation: `The commonly quoted figures, popularised by Jeff Dean and Peter Norvig, are approximate and vary by hardware; what matters is their order of magnitude. A CPU L1 cache hit takes about 1 ns and a main-memory reference about 100 ns. A random 4 KB read from an SSD takes from tens of microseconds to about 150 µs, while a spinning-disk seek costs about 10 ms. Reading 1 MB sequentially is fastest from memory, slower from SSD and slowest from a spinning disk. A network round trip inside one data centre is around 0.5 ms; between continents it is commonly 100 ms or more, because light in optical fibre covers only about 200 km per millisecond. These numbers drive design. An in-memory cache in the same data centre typically answers within about a millisecond including the network hop, while a database query that has to read from disk can take several milliseconds or more. A page that makes 30 sequential service calls spends much of its latency budget on round trips, so calls should be batched or made in parallel. Users far from the servers pay the long round trip on every request, and TCP and TLS handshakes multiply it, which is why connection reuse, CDNs and regional deployments matter.`,
+      interviewAnswer: `I keep a few orders of magnitude in mind: about 100 ns for a memory read, tens to hundreds of microseconds for an SSD read, about half a millisecond for a round trip inside a data centre, and 100 ms or more across continents. That tells me to serve hot data from memory, to batch or parallelise service calls instead of chaining them, and to put content close to users with a CDN or regional deployments when they are far away.`
   }
                       ]
                       }
@@ -84,13 +84,13 @@ export const trackhldCurriculum: CurriculumTrack = {
                       questions: [
   {
       id: 'q-ogbl81lug',
-      title: `How has it evolved?`,
+      title: `When would you choose microservices over a monolith?`,
       difficulty: 'Beginner',
       type: 'Conceptual',
       estDurationMinutes: 15,
-      beginnerExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      detailedExplanation: `It has become more standardized, efficient, and easier to use over time.`,
-      interviewAnswer: `It has become more standardized, efficient, and easier to use over time.`
+      beginnerExplanation: `A monolith is one application deployed as a single unit; microservices split it into many small services that talk over the network. Microservices help large teams work and deploy independently, but they add a lot of complexity, so small teams usually start with a monolith.`,
+      detailedExplanation: `A monolith runs all features in one deployable unit, usually with one database. It is simple to develop, test, debug and deploy, and in-process calls and local transactions are fast and consistent; a modular monolith keeps clear internal module boundaries so it can be split later. Its problems appear with size: every change redeploys everything, a memory leak or CPU spike in one feature affects all of them, the whole application scales as one unit, and many teams editing one codebase slow each other down. Microservices split the system along business capabilities (orders, payments, catalogue), each owning its data and deployed independently, which lets teams release on their own schedule, scale busy services separately and contain some failures. The costs are real: calls become network calls that need timeouts, retries and idempotency; there are no cross-service transactions, so consistency needs sagas or events; you need service discovery, an API gateway, distributed tracing and a pipeline per service; and reporting across services gets harder. If services share a database or must be deployed together, you have a distributed monolith with the costs of both styles. Choose microservices when team count, release frequency or very different scaling needs justify the operational cost, and draw boundaries around business domains rather than technical layers.`,
+      interviewAnswer: `For a new product or a small team I would start with a modular monolith, because it is simpler to build, test and deploy and gives local transactions. I would move to microservices when many teams need to deploy independently or parts of the system have very different scaling or reliability needs. I would split along business domains with each service owning its data, and accept the costs: network failures, eventual consistency through sagas or events, and the need for tracing and per-service pipelines.`
   }
                       ]
                       }

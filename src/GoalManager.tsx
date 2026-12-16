@@ -84,7 +84,7 @@ export default function GoalManager({ goal, customTracks, onCustomTracksChange, 
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>(goal?.experienceLevel || 'Intermediate')
   const [languages, setLanguages] = useState<string[]>(goal?.languages || initialPath?.languages || [])
   const [selectedTracks, setSelectedTracks] = useState<GoalTrack[]>(
-    goal?.tracks || (initialPath ? initialPath.tracks.filter((t) => curriculum.trackById.has(t.trackId)).map((t, i) => ({ trackId: t.trackId, priority: t.priority, order: i })) : []),
+    goal?.tracks || (initialPath ? initialPath.tracks.filter((t) => curriculum.listedIds.has(t.trackId)).map((t, i) => ({ trackId: t.trackId, priority: t.priority, order: i })) : []),
   )
   const [knownTopicIds, setKnownTopicIds] = useState<string[]>(goal?.knownTopicIds || [])
   const [topicsOpen, setTopicsOpen] = useState(false)
@@ -118,7 +118,7 @@ export default function GoalManager({ goal, customTracks, onCustomTracksChange, 
     const path = careerPathById(pathId)
     if (!path) return
     setTemplateId(pathId)
-    setSelectedTracks(path.tracks.filter((t) => curriculum.trackById.has(t.trackId)).map((t, i) => ({ trackId: t.trackId, priority: t.priority, order: i })))
+    setSelectedTracks(path.tracks.filter((t) => curriculum.listedIds.has(t.trackId)).map((t, i) => ({ trackId: t.trackId, priority: t.priority, order: i })))
     if (!targetRole) setTargetRole(path.roles?.[0] || path.title)
     if (!name) setName(`${path.title} plan`)
     if (path.languages && !languages.length) setLanguages(path.languages)
@@ -296,7 +296,7 @@ export default function GoalManager({ goal, customTracks, onCustomTracksChange, 
               <p className="text-muted-foreground mb-5">Choose a suggested path, or start from scratch. You can change its topics in the next step.</p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleTemplates.map((p) => {
-                  const validTracks = p.tracks.filter((t) => curriculum.trackById.has(t.trackId))
+                  const validTracks = p.tracks.filter((t) => curriculum.listedIds.has(t.trackId))
                   return (
                     <button
                       key={p.id}

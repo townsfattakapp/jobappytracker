@@ -1,4 +1,5 @@
 import { PLANS } from '../../lib/billing/plan'
+import { MARKETING_STATS } from '../../data/marketingCurriculum'
 
 interface JsonLdProps {
   data: Record<string, unknown> | Array<Record<string, unknown>>
@@ -36,7 +37,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Which disciplines and tracks are covered in the curriculum?',
-    a: 'Prep features 157 complete tracks across 12 disciplines: AI & Generative AI (LLMs, RAG, Agents, MLOps, Computer Vision), Backend Frameworks (Spring Boot, Node.js, FastAPI, Go, Django, gRPC), Frontend & Web (React, Next.js, TypeScript, Vue, Svelte, Web Performance), Cloud & DevOps (AWS, Azure, GCP, Docker, Kubernetes, Terraform, CI/CD), Mobile (Flutter, React Native, Kotlin, Swift), Data Engineering & Science (Spark, Kafka, Airflow, dbt, Pandas, Power BI), Cybersecurity (AppSec, Cloud Security, Threat Modeling), CS Fundamentals (OS, Networks, DBMS, Distributed Systems), and Software Engineering Interviews (DSA, HLD, LLD). You can code in Java, Python, C++, Go, TypeScript, JavaScript, Rust, Kotlin, Swift, Dart, and SQL.',
+    a: `Prep has ${MARKETING_STATS.tracksCount} written tracks across ${MARKETING_STATS.domainsCount} disciplines: AI & Generative AI (LLMs, RAG, Agents, MLOps, Computer Vision), Backend Frameworks (Spring Boot, Node.js, FastAPI, Go, Django, gRPC), Frontend & Web (React, TypeScript, Svelte, HTML, CSS, accessibility), Cloud & DevOps (AWS, Azure, Docker, Kubernetes, Linux, CI/CD, SRE), Mobile (Flutter, React Native, Kotlin, Swift), Data Engineering & Science (Spark, Kafka, Airflow, dbt, Pandas, Power BI), Cybersecurity (web security, security foundations, Linux security), CS Fundamentals (OS, Networks, DBMS, Distributed Systems, Computer Organization), and Software Engineering Interviews (DSA, HLD, LLD). Coding problems are judged in Java, Python, C++, Go, TypeScript and JavaScript, and SQL runs on real PostgreSQL in your browser.`,
   },
   {
     q: 'Can I follow a pre-made career roadmap instead of choosing individual tracks?',
@@ -77,7 +78,7 @@ export function HomepageJsonLd() {
     name: 'Prep by EVOLW',
     url: siteUrl,
     description:
-      '157 structured engineering tracks across 12 disciplines, runnable worked examples, interactive system design, AI mock interviews, and job hunting tracker.',
+      `${MARKETING_STATS.tracksCount} structured engineering tracks across ${MARKETING_STATS.domainsCount} disciplines, judged coding problems, interactive system design, AI mock interviews, and a job hunting tracker.`,
     publisher: {
       '@type': 'Organization',
       name: 'Evolw Technologies',
@@ -112,7 +113,7 @@ export function HomepageJsonLd() {
     operatingSystem: 'All (Modern Web Browser)',
     url: siteUrl,
     description:
-      '157 structured engineering tracks across 12 disciplines: Generative AI, Full-Stack, Backend, Mobile, Cloud, DevOps, Cybersecurity, Data Science, Systems & DSA. Explanations from zero, runnable worked examples, interactive system design, AI mock interviews, and your job hunt in one tab.',
+      `${MARKETING_STATS.tracksCount} structured engineering tracks across ${MARKETING_STATS.domainsCount} disciplines: Generative AI, Full-Stack, Backend, Mobile, Cloud, DevOps, Cybersecurity, Data Science, Systems & DSA. Explanations from zero, judged coding problems, interactive system design, AI mock interviews, and your job hunt in one tab.`,
     offers: PLANS.map((plan) => ({
       '@type': 'Offer',
       name: `${plan.name} (${plan.days} Days Pass)`,
