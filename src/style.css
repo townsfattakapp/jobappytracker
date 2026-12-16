@@ -3749,6 +3749,17 @@ a {
   font-size: 0.8rem;
   font-weight: 700;
 }
+.iv-chip.is-link {
+  border: 1px solid hsl(var(--primary) / 0.3);
+  cursor: pointer;
+}
+.iv-chip.is-link:hover {
+  background: hsl(var(--primary) / 0.18);
+}
+.iv-chip.is-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.3);
+}
 .iv-answers {
   display: grid;
   gap: 0.5rem;

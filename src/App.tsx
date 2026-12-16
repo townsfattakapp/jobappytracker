@@ -1846,6 +1846,13 @@ export default function App() {
                 <MockInterviewWorkspace
                   summaries={mockInterviewSummaries}
                   jobInterviews={jobInterviews}
+                  onOpenTopic={(topicId) => {
+                    setLearningReturn('mock')
+                    setSelectedTopicId(topicId)
+                    setActivityTab('Concepts')
+                    setLearningActivity('')
+                    setView('topicWorkspace')
+                  }}
                   isPro={!onFreePlan}
                   onUpgrade={() => setPaywallForced(true)}
                   onOpenJob={(id) => {

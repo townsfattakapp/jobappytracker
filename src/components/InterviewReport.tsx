@@ -6,6 +6,7 @@ import { LEVELS, personaById, verdictTone, type InterviewSetup } from '../lib/in
 import { countHints, requestScorecard } from '../lib/interview/scoring'
 import { useRoundById } from '../lib/interview/hooks'
 import { renderMarkdownRich } from '../lib/markdown'
+import { searchCurriculum } from '../lib/curriculum/registry'
 import AnswerRetrySection from './AnswerRetrySection'
 
 interface InterviewReportProps {
@@ -14,6 +15,8 @@ interface InterviewReportProps {
   onRetake?: () => void
   /** Saves a scorecard produced again for a round whose feedback failed the first time. */
   onUpdate?: (summary: MockInterviewSummary) => void
+  /** Opens a learning topic; "Revise next" topics that match the curriculum become links. */
+  onOpenTopic?: (topicId: string) => void
 }
 
 export function VerdictBadge({ verdict, size = 'sm' }: { verdict: MockInterviewSummary['verdict']; size?: 'sm' | 'lg' }) {
@@ -38,7 +41,7 @@ export function ScoreRing({ score, size = 72 }: { score: number; size?: number }
 }
 
 /** Full scorecard for a finished mock interview, with the transcript underneath. */
-export default function InterviewReport({ summary, onClose, onRetake, onUpdate }: InterviewReportProps) {
+export default function InterviewReport({ summary, onClose, onRetake, onUpdate, onOpenTopic }: InterviewReportProps) {
   const [transcript, setTranscript] = useState<InterviewSessionTranscript | null | undefined>(undefined)
   const [showTranscript, setShowTranscript] = useState(false)
   const [openAnswer, setOpenAnswer] = useState<number | null>(0)
@@ -200,11 +203,24 @@ export default function InterviewReport({ summary, onClose, onRetake, onUpdate }
                 <section>
                   <h3>Revise next</h3>
                   <div className="flex flex-wrap gap-2">
-                    {summary.recommendedRevisionTopics.map((t, i) => (
-                      <span key={i} className="iv-chip">
-                        {t}
-                      </span>
-                    ))}
+                    {summary.recommendedRevisionTopics.map((t, i) => {
+                      const hit = onOpenTopic ? searchCurriculum(t, { limit: 1 })[0] : undefined
+                      return hit && onOpenTopic ? (
+                        <button
+                          key={i}
+                          type="button"
+                          className="iv-chip is-link"
+                          onClick={() => onOpenTopic(hit.ref.topic.id)}
+                          title={`Open “${hit.ref.topic.title}” in ${hit.ref.track.title}`}
+                        >
+                          {t} →
+                        </button>
+                      ) : (
+                        <span key={i} className="iv-chip">
+                          {t}
+                        </span>
+                      )
+                    })}
                   </div>
                 </section>
               )}

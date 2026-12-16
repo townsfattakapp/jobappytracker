@@ -23,6 +23,7 @@ interface MockInterviewWorkspaceProps {
   onDeleteInterview?: (id: string) => void
   /** Replaces a stored scorecard (used when feedback is generated again). */
   onUpdateInterview?: (summary: MockInterviewSummary) => void
+  onOpenTopic?: (topicId: string) => void
   /** Job-specific interview attempts (Phase 6), opened in the job workspace. */
   jobInterviews?: HistoryItem[]
   onOpenJob?: (jobId: string) => void
@@ -93,7 +94,7 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   'Learning tracks': 'Practise a focused interview based on a learning track.',
 }
 
-export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, onUpdateInterview, jobInterviews = [], onOpenJob, isPro = true, onUpgrade }: MockInterviewWorkspaceProps) {
+export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, onUpdateInterview, onOpenTopic, jobInterviews = [], onOpenJob, isPro = true, onUpgrade }: MockInterviewWorkspaceProps) {
   const allRounds = useInterviewRounds()
   const groups = useMemo(() => Array.from(new Set(allRounds.map(categoryFor))), [allRounds])
 
@@ -647,6 +648,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
           summary={report}
           onClose={closeReport}
           onUpdate={onUpdateInterview}
+          onOpenTopic={onOpenTopic}
           onRetake={
             report.roundId
               ? () => {
