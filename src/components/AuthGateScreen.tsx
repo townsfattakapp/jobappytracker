@@ -33,7 +33,7 @@ export default function AuthGateScreen({
   onToast,
 }: AuthGateScreenProps) {
   return (
-    <div className="fixed inset-0 z-[100] bg-background overflow-y-auto">
+    <div data-auth-screen className="fixed inset-0 z-[100] bg-background overflow-y-auto">
       <div className="min-h-full grid grid-cols-1 lg:grid-cols-12">
         {/* Left Column: Product Value Overview */}
         <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-10 xl:p-14 bg-card border-r border-border relative overflow-hidden">

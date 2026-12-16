@@ -48,6 +48,7 @@ export default function MobileNav({ view, setView, theme, setTheme, user, onSign
   return (
     <>
       <nav
+        data-mobile-nav
         className="fixed bottom-0 left-0 right-0 z-50 bg-background/85 backdrop-blur-xl border-t border-border/50 md:hidden pb-safe"
         aria-label="Primary"
       >

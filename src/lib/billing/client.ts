@@ -1,6 +1,7 @@
 import type { Entitlement } from './entitlement'
 import type { Plan } from './plan'
 import { invalidateAiStatus } from '../aiGatewayClient'
+import { trackPixel } from '../adTracking'
 
 export interface BillingState {
   signedIn: boolean
@@ -64,6 +65,8 @@ export async function purchasePlan(planId: Plan['id'], currency?: string): Promi
   await loadCheckout()
   const Razorpay = window.Razorpay
   if (!Razorpay) throw new Error('Payment window unavailable')
+  const value = { value: (data.amount || 0) / 100, currency: data.currency || 'INR' }
+  trackPixel('InitiateCheckout', value, `ic-${data.orderId}`)
 
   return new Promise<Entitlement>((resolve, reject) => {
     const checkout = new Razorpay({
@@ -75,13 +78,14 @@ export async function purchasePlan(planId: Plan['id'], currency?: string): Promi
       description: data.description,
       image: '/favicon.svg',
       prefill: { email: data.email || '', name: data.userName || '' },
-      theme: { color: '#c13584' },
+      theme: { color: '#19676b' },
       modal: { ondismiss: () => reject(new Error(PAYMENT_CANCELLED)) },
       handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
         try {
           const verify = await fetch('/api/billing/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(response) })
           const body = (await verify.json().catch(() => ({}))) as { error?: string; entitlement?: Entitlement }
           if (!verify.ok || !body.entitlement) throw new Error(body.error || 'Payment could not be verified')
+          trackPixel('Purchase', value, `buy-${data.orderId}`)
           invalidateAiStatus()
           window.dispatchEvent(new Event(BILLING_CHANGED_EVENT))
           resolve(body.entitlement)

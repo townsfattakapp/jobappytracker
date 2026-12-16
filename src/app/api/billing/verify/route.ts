@@ -5,6 +5,7 @@ import { db } from '../../../../lib/db'
 import { subscriptions } from '../../../../lib/db/schema'
 import { getEntitlement, grantOrder } from '../../../../lib/server/entitlement'
 import { verifyPaymentSignature } from '../../../../lib/server/razorpay'
+import { contextFromRequest, queueMetaEvent } from '../../../../lib/server/metaEvents'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,5 +26,7 @@ export async function POST(req: Request) {
   if (!owned) return NextResponse.json({ error: 'This order does not belong to the signed-in account.' }, { status: 403 })
 
   await grantOrder(orderId, paymentId)
+  // Same id as the browser pixel's Purchase, so Meta counts this sale once.
+  queueMetaEvent({ name: 'Purchase', eventId: `buy-${orderId}`, email: session.user?.email, userId, value: owned.amountPaise != null ? owned.amountPaise / 100 : undefined, currency: owned.currency || 'INR', context: contextFromRequest(req) })
   return NextResponse.json({ ok: true, entitlement: await getEntitlement(userId, session.user?.email) })
 }
