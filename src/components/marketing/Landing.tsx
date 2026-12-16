@@ -131,14 +131,14 @@ function useLiveData() {
   return { stats, spotlight }
 }
 
-/** The Telegram community's hires: credited to the channel, with where the count comes from and the disclaimer at the same size. */
+/** The community's hires: credited to the community, with where the count comes from and the disclaimer at the same size. */
 function CommunityProof() {
   const channel = COMMUNITY_HIRES.url ? (
     <a href={COMMUNITY_HIRES.url} target="_blank" rel="noopener noreferrer">
-      our Telegram community
+      our community
     </a>
   ) : (
-    'our Telegram community'
+    'our community'
   )
   return (
     <div className="lp-community">

@@ -132,7 +132,7 @@ export default function Paywall({ billing, email, initialPlanId = null, onPurcha
             </span>
           </p>
           <p className="pw-community">
-            From the team behind a Telegram community where {communityHiresFigure()} members have shared that they got hired. {COMMUNITY_DISCLAIMER}
+            From the team behind a community where {communityHiresFigure()} members have shared that they got hired. {COMMUNITY_DISCLAIMER}
           </p>
           <div className="pw-meta">
             <label className="pw-currency">
