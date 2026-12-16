@@ -88,7 +88,7 @@ const RE_REPEAT = /\b(repeat|say that again|didn'?t catch)\b/i
 export default function InterviewSession({ setup, resume, onEndSession, onCancel, onOpenSettings, onUpgrade }: InterviewSessionProps) {
   const round = useRoundById(setup.roundId)
   const persona = useMemo(() => personaById(setup.personaId), [setup.personaId])
-  const runnerLanguage = round.coding && round.defaultLanguage && round.defaultLanguage !== 'sql'
+  const runnerLanguage = round.coding && Boolean(round.defaultLanguage)
   const plannedMs = setup.minutes * 60_000
 
   const [turns, setTurns] = useState<InterviewTurn[]>([])

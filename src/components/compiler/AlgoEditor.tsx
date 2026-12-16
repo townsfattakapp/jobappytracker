@@ -118,7 +118,7 @@ export default function AlgoEditor({
     }
   };
   const runTests = async (mode: JudgeMode) => {
-    if (!judge || status === "running") return;
+    if (!judge || status === "running" || language === "sql") return;
     if (!code.trim()) {
       setError("Nothing to run yet. Write your solution first.");
       setStatus("error");
@@ -179,7 +179,7 @@ export default function AlgoEditor({
             disabled={readOnly}
             aria-label="Code language"
           >
-            {RUNNER_LANGUAGES.map((l) => (
+            {RUNNER_LANGUAGES.filter((l) => !judge || l.id !== "sql").map((l) => (
               <option key={l.id} value={l.id}>
                 {l.label}
               </option>
@@ -191,14 +191,18 @@ export default function AlgoEditor({
           title={
             language === "javascript"
               ? "JavaScript runs inside your browser"
-              : "Runs on a remote sandbox"
+              : language === "sql"
+                ? "PostgreSQL runs inside your browser; each run starts from an empty database"
+                : "Runs on a remote sandbox"
           }
         >
           {judge
             ? "Checked against tests"
             : language === "javascript"
               ? "Runs in browser"
-              : "Runs in sandbox"}
+              : language === "sql"
+                ? "PostgreSQL in browser"
+                : "Runs in sandbox"}
         </span>
         <div className="ml-auto flex items-center gap-1.5">
           {!readOnly && judge && (

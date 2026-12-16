@@ -410,7 +410,7 @@ function DiagramItem({ diagram, onUpdate, onDelete }: { diagram: any, onUpdate: 
   );
 }
 
-const RUNNABLE = new Set(['javascript', 'typescript', 'java', 'python', 'cpp', 'go']);
+const RUNNABLE = new Set(['javascript', 'typescript', 'java', 'python', 'cpp', 'go', 'sql']);
 
 function CodeSnippetItem({ codeSnippet, onUpdate, onDelete }: { codeSnippet: TopicCodeSnippet; onUpdate: (e: TopicCodeSnippet) => void; onDelete: () => void }) {
   const isNew = codeSnippet.title === 'Practice Solution' && !codeSnippet.code;
