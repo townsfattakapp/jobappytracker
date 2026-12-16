@@ -582,6 +582,11 @@ export interface RevisionItem {
   interval: number
   easeFactor: number
   topic?: string
+  /** The attempt that set this schedule, and the state before it, so re-saving that attempt does not advance twice. */
+  attemptId?: string
+  prevInterval?: number
+  prevEase?: number
+  lastOutcome?: string
 }
 
 export interface SystemDesignExercise {

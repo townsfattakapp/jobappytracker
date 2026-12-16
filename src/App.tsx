@@ -2,6 +2,7 @@ import { ChartNoAxesCombined, Mail, MessagesSquare, Trophy, TriangleAlert, X } f
 const LearningDayWorkspace = dynamic(() => import('./LearningDayWorkspace'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Learning Day Workspace...</div> })
 import LearningTaskPicker, { type PickerContext } from './components/LearningTaskPicker'
 import { dateKey, dayDate, makeDay, allTopics } from './lib/learningPlan'
+import { scheduleRevision } from './lib/revision'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 const JobForm = dynamic(() => import('./JobForm'), { ssr: false, loading: () => <div className="p-8 flex justify-center text-muted-foreground">Loading Job Form...</div> })
@@ -1597,6 +1598,17 @@ export default function App() {
                     setSelectedJobId(id)
                     setView('jobDetail')
                   }}
+                  onOpenRevision={(item) => {
+                    if (item.entityType === 'DSA') {
+                      setLearningReturn('dsa')
+                      setSelectedProblemId(item.entityId)
+                      setView('dsa')
+                    } else if (item.entityType === 'SystemDesign') {
+                      setLearningReturn('systemDesign')
+                      setSelectedSystemDesignId(item.entityId)
+                      setView('systemDesign')
+                    } else setView('today')
+                  }}
                   onStartOnboarding={() => setOnboardingOpen(true)}
                   onSignIn={() => setAuthModalOpen(true)}
                   hiddenViews={hiddenViews}
@@ -1739,6 +1751,17 @@ export default function App() {
                   onSaveAttempt={(summary, newStatus) => {
                     setDsaAttemptSummaries((prev) => [summary, ...prev.filter((s) => s.id !== summary.id)])
                     setDsaProblems((prev) => prev.map((p) => (p.id === selectedProblem.id ? { ...p, status: newStatus } : p)))
+                    setRevisionItems((prev) =>
+                      scheduleRevision(prev, {
+                        attemptId: summary.id,
+                        entityId: selectedProblem.id,
+                        entityType: 'DSA',
+                        topic: selectedProblem.title,
+                        outcome: summary.outcome,
+                        confidence: summary.confidence,
+                        date: summary.date,
+                      })
+                    )
                     showToast('Attempt saved')
                   }}
                   onCreateNote={() => {
@@ -1926,8 +1949,19 @@ export default function App() {
                   }}
                   onToast={showToast}
                   onSaveAttempt={(summary, newStatus) => {
-                    setSystemDesignAttemptSummaries((prev) => [summary, ...prev])
+                    setSystemDesignAttemptSummaries((prev) => [summary, ...prev.filter((s) => s.id !== summary.id)])
                     setSystemDesignExercises((prev) => prev.map((e) => (e.id === selectedExercise.id ? { ...e, status: newStatus } : e)))
+                    setRevisionItems((prev) =>
+                      scheduleRevision(prev, {
+                        attemptId: summary.id,
+                        entityId: selectedExercise.id,
+                        entityType: 'SystemDesign',
+                        topic: selectedExercise.title,
+                        outcome: summary.outcome ?? 'Needs Review',
+                        confidence: summary.confidence,
+                        date: summary.date,
+                      })
+                    )
                   }}
                 />
               ) : (
