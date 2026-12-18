@@ -1,4 +1,4 @@
-import { Sun, Moon, Menu, Settings, ShieldCheck, Cloud } from 'lucide-react'
+import { Sun, Moon, Menu, Settings, ShieldCheck, Cloud, Sparkles } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import BrandLogo from './BrandLogo'
 import { NAV_SECTIONS, VIEW_LABELS, navParent, type ViewMode } from '../Sidebar'
@@ -15,6 +15,8 @@ interface MobileHeaderProps {
   onSignOut: () => void
   hiddenViews?: ViewMode[]
   adminHref?: string | null
+  /** Set for signed-in accounts on the free plan: the header then offers the pass picker in place of the theme switch (still in the menu). */
+  onUpgrade?: () => void
 }
 
 export default function MobileHeader({
@@ -28,6 +30,7 @@ export default function MobileHeader({
   onSignOut,
   hiddenViews = [],
   adminHref = null,
+  onUpgrade,
 }: MobileHeaderProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const active = navParent(view)
@@ -70,14 +73,26 @@ export default function MobileHeader({
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="w-11 h-11 shrink-0 rounded-xl border border-border/60 bg-card/60 flex items-center justify-center text-sm hover:bg-muted active:scale-95 transition-all"
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
+          {onUpgrade ? (
+            <button
+              type="button"
+              onClick={onUpgrade}
+              className="flex items-center gap-1.5 min-h-11 px-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:opacity-90 active:scale-95 transition-all"
+              aria-label="Upgrade: see passes"
+            >
+              <Sparkles size={15} aria-hidden="true" />
+              <span>Upgrade</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="w-11 h-11 shrink-0 rounded-xl border border-border/60 bg-card/60 flex items-center justify-center text-sm hover:bg-muted active:scale-95 transition-all"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          )}
 
           <button
             type="button"

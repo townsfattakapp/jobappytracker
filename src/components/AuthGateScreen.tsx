@@ -78,9 +78,9 @@ export default function AuthGateScreen({
                     <Code2 size={16} aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-bold text-foreground">Coding, design and behavioural rounds</h2>
+                    <h2 className="text-xs font-bold text-foreground">Rounds for software, data and AI roles</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      DSA, system design, low-level design, and language rounds from Java to SQL.
+                      DSA and system design, SQL with a business case, statistics and ML, data pipelines, and language rounds from Java to Python.
                     </p>
                   </div>
                 </div>

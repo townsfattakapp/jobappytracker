@@ -35,6 +35,19 @@ export const PLAN_FEATURES = [
   'Your work syncs across every device',
 ]
 
+/**
+ * Free plan next to a pass, row by row, for the in-app pass picker. Keep each
+ * cell true of the default limits in src/lib/entitlements/features.ts (free:
+ * one Easy 20-minute round and one full coding submission a day, no resume-vs-job
+ * analysis, the newest openings only).
+ */
+export const FREE_VS_PASS: { label: string; free: string; pass: string }[] = [
+  { label: 'Mock interviews', free: 'One a day, Easy, 20 min', pass: 'Every level, up to 60 min' },
+  { label: 'Coding problems', free: 'One full submission a day', pass: 'Every submission, all tests' },
+  { label: 'Resume vs a job', free: 'Upload only', pass: 'Gaps and rewrites' },
+  { label: 'Job openings', free: 'The newest few', pass: 'Full feed, ranked for you' },
+]
+
 /** Who each pass suits. Passes differ only in length, so this is the only thing that varies between them. */
 export const PLAN_FIT: Record<Plan['id'], string> = {
   quarter: 'Interviews coming up in the next few weeks',

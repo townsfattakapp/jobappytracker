@@ -13,6 +13,7 @@ await build({
     rounds: 'src/lib/interview/curriculumRounds.ts',
     registry: 'src/lib/curriculum/registry.ts',
     placeholders: 'src/lib/curriculum/placeholders.ts',
+    taxonomy: 'src/lib/jobs/taxonomy.ts',
   },
   outdir: 'scratch/mock-round-tests',
   bundle: true,
@@ -23,8 +24,9 @@ await build({
   logLevel: 'silent',
 })
 
-const { ROUNDS, buildInterviewerMessages, buildScorecardMessages, syllabusLines, DURATIONS } = await import('../scratch/mock-round-tests/config.mjs')
-const { buildCurriculumRounds, familyRoundId, familySyllabus } = await import('../scratch/mock-round-tests/rounds.mjs')
+const { ROUNDS, PERSONAS, buildInterviewerMessages, buildScorecardMessages, syllabusLines, DURATIONS, roundForRole, roundForTrack, personaTitle } = await import('../scratch/mock-round-tests/config.mjs')
+const { buildCurriculumRounds, familyRoundId, familySyllabus, roundIdForTrack } = await import('../scratch/mock-round-tests/rounds.mjs')
+const { ROLE_CATEGORIES } = await import('../scratch/mock-round-tests/taxonomy.mjs')
 const { getCurriculum } = await import('../scratch/mock-round-tests/registry.mjs')
 const { isPlaceholderTopic } = await import('../scratch/mock-round-tests/placeholders.mjs')
 
@@ -159,4 +161,62 @@ test('real-world rounds: HR negotiation, project deep dive and machine coding ha
   }
   assert.match(ROUNDS.find((r) => r.id === 'hr-negotiation').brief, /notice period/)
   assert.match(ROUNDS.find((r) => r.id === 'hr-negotiation').brief, /CTC/)
+})
+
+test('data and AI rounds are run by interviewers from that discipline, with the right editor', () => {
+  for (const [id, title, language, standardTitle] of [
+    ['data-analyst', 'Analytics Interviewer', 'sql', 'Analytics Lead'],
+    ['analytics-case', 'Analytics Interviewer', undefined, 'Analytics Lead'],
+    ['data-science', 'Data Science Interviewer', 'python', 'Staff Data Scientist'],
+    ['data-engineering', 'Data Engineering Interviewer', 'sql', 'Staff Data Engineer'],
+    ['ml-engineering', 'ML Engineering Interviewer', 'python', 'Staff ML Engineer'],
+  ]) {
+    const round = ROUNDS.find((r) => r.id === id)
+    assert.ok(round, id)
+    assert.equal(round.group, 'Data & AI')
+    assert.equal(round.dimensions.length, 5)
+    assert.equal(round.defaultLanguage, language, id)
+    assert.equal(Boolean(round.coding), Boolean(language), id)
+    const [system] = buildInterviewerMessages({ roundId: id, level: 'Medium', minutes: 30, personaId: 'standard', voice: false }, [], 30, round)
+    assert.match(system.content, new RegExp(`a ${standardTitle} conducting a live`), id)
+    assert.match(system.content, new RegExp(`"${title}"`), id)
+    assert.doesNotMatch(system.content, /Staff Engineer conducting/, id)
+  }
+  const dsa = ROUNDS.find((r) => r.id === 'dsa')
+  assert.equal(personaTitle(PERSONAS.find((p) => p.id === 'standard'), dsa), 'Staff Engineer')
+  const airflow = rounds.find((r) => r.id === 'track-airflow')
+  assert.equal(personaTitle(PERSONAS.find((p) => p.id === 'bar-raiser'), airflow), 'Data Engineering Manager, bar raiser')
+})
+
+test('every role picked at sign-up opens on a round that exists, and data roles get data rounds', () => {
+  const exists = (id) => rounds.some((r) => r.id === id)
+  for (const role of ROLE_CATEGORIES) assert.ok(roundForRole(role.id, exists), `${role.id} has a first round`)
+  assert.equal(roundForRole('data-analyst'), 'data-analyst')
+  assert.equal(roundForRole('data-scientist'), 'data-science')
+  assert.equal(roundForRole('data-engineer'), 'data-engineering')
+  assert.equal(roundForRole('ai-ml'), 'ml-engineering')
+  assert.equal(roundForRole('software-engineer'), 'dsa')
+  assert.equal(roundForRole('mobile', (id) => id === 'track-android'), 'track-android', 'falls back when the whole-area round is not loaded')
+  assert.equal(roundForRole(null), null)
+  assert.equal(roundForRole('no-such-role'), null)
+})
+
+test('a learning track is rehearsed in the round for its subject', () => {
+  assert.equal(roundForTrack('SQL for Analytics'), 'data-analyst')
+  assert.equal(roundForTrack('Power BI'), 'data-analyst')
+  assert.equal(roundForTrack('Statistics for Analysts'), 'data-analyst')
+  assert.equal(roundForTrack('Data Science Projects'), 'data-science', 'no longer caught by the "ci" in "science"')
+  assert.equal(roundForTrack('Machine Learning'), 'data-science')
+  assert.equal(roundForTrack('Apache Airflow'), 'data-engineering')
+  assert.equal(roundForTrack('Retrieval-Augmented Generation (RAG)'), 'ml-engineering')
+  assert.equal(roundForTrack('High-Level System Design (HLD)'), 'system-design')
+  assert.equal(roundForTrack('SQL, PostgreSQL and MySQL'), 'sql')
+  assert.equal(roundForTrack('CI/CD'), 'devops')
+  for (const track of cur.tracks.filter((t) => t.source !== 'personal')) {
+    const id = roundIdForTrack(track.id)
+    assert.ok(rounds.some((r) => r.id === id), `${track.id} → ${id} is a round`)
+  }
+  assert.equal(roundIdForTrack('track-sql-analytics'), 'data-analyst')
+  assert.equal(roundIdForTrack('track-hld'), 'system-design')
+  assert.equal(roundIdForTrack('track-airflow'), 'track-airflow')
 })

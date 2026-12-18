@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AI_SETUP_HINT, AI_STATUS_EVENT, getAiStatus, type AiStatus } from './lib/aiGatewayClient'
 import type { MockInterviewSummary } from './types'
-import { DURATIONS, interviewerTitle, LEVELS, PERSONAS, personaById, type Duration, type InterviewSetup, type Level } from './lib/interview/config'
+import { DURATIONS, interviewerTitle, LEVELS, PERSONAS, personaById, personaTitle, roundForRole, type Duration, type InterviewSetup, type Level } from './lib/interview/config'
 import { useInterviewRounds, useRoundById } from './lib/interview/hooks'
 import { sttSupported, ttsSupported } from './lib/interview/speech'
 import InterviewReport, { VerdictBadge } from './components/InterviewReport'
@@ -29,6 +29,10 @@ interface MockInterviewWorkspaceProps {
   onOpenJob?: (jobId: string) => void
   isPro?: boolean
   onUpgrade?: () => void
+  /** The role picked at setup (a ROLE_CATEGORIES id); a learner with no saved round starts on that role's round. */
+  roleCategory?: string | null
+  /** A round chosen elsewhere (a track's "Practise this interview"); it wins over the saved and role rounds. */
+  presetRoundId?: string | null
 }
 
 const SETUP_KEY = 'prep-mock-setup'
@@ -91,15 +95,21 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   'Backend & databases': 'Explore APIs, Java, data modelling, and SQL.',
   'CS & infrastructure': 'Prepare for fundamentals, cloud, and operational scenarios.',
   Behavioural: 'Tell clear stories about teamwork, ownership, and impact.',
+  'Data & AI': 'SQL and business cases for analysts, statistics and ML, data pipelines, and LLM engineering.',
   'Learning tracks': 'Practise a focused interview based on a learning track.',
 }
 
-export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, onUpdateInterview, onOpenTopic, jobInterviews = [], onOpenJob, isPro = true, onUpgrade }: MockInterviewWorkspaceProps) {
+export default function MockInterviewWorkspace({ summaries, onStartSession, onOpenSettings, openReportId, onReportClosed, onDeleteInterview, onUpdateInterview, onOpenTopic, jobInterviews = [], onOpenJob, isPro = true, onUpgrade, roleCategory, presetRoundId }: MockInterviewWorkspaceProps) {
   const allRounds = useInterviewRounds()
   const groups = useMemo(() => Array.from(new Set(allRounds.map(categoryFor))), [allRounds])
 
   const saved = useMemo(readSetup, [])
-  const [roundId, setRoundId] = useState(() => saved.roundId || 'dsa')
+  const [roundId, setRoundId] = useState(() => {
+    const exists = (id: string) => allRounds.some((r) => r.id === id)
+    if (presetRoundId && exists(presetRoundId)) return presetRoundId
+    if (saved.roundId) return saved.roundId
+    return roundForRole(roleCategory, exists) || 'dsa'
+  })
   const [level, setLevel] = useState<Level>(() => (LEVELS.some((l) => l.id === saved.level) ? (saved.level as Level) : 'Medium'))
   const [minutes, setMinutes] = useState<Duration>(() => (DURATIONS.includes(saved.minutes as Duration) ? (saved.minutes as Duration) : 30))
   const [personaId, setPersonaId] = useState(() => personaById(saved.personaId).id)
@@ -108,7 +118,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
   const [reportId, setReportId] = useState<string | null>(openReportId ?? null)
   const [historyFilter, setHistoryFilter] = useState('all')
   const [section, setSection] = useState<'setup' | 'history'>('setup')
-  const [category, setCategory] = useState(() => categoryFor(allRounds.find(r => r.id === saved.roundId) || allRounds[0]))
+  const [category, setCategory] = useState(() => categoryFor(allRounds.find(r => r.id === roundId) || allRounds[0]))
   const [query, setQuery] = useState('')
   const [family, setFamily] = useState('all')
   const families = useMemo(() => Array.from(new Set(allRounds.filter(r => r.family).map(r => r.family!))).sort(), [allRounds])
@@ -271,7 +281,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
                   </button>
                 ) : (
                   <button type="button" className="btn btn-primary btn-sm inline-flex items-center gap-1.5" onClick={start}>
-                    Start free {round.label} round <ArrowRight size={14} aria-hidden="true" />
+                    Start free round: {round.label} <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 )}
               </>
@@ -407,7 +417,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
                 <button key={p.id} type="button" className={`iv-persona ${personaId === p.id ? 'is-active' : ''}`} onClick={() => setPersonaId(p.id)} aria-pressed={personaId === p.id}>
                   <span className="min-w-0">
                     <span className="block font-semibold">{p.id === 'supportive' ? 'Supportive' : p.id === 'bar-raiser' ? 'Demanding' : 'Standard'}</span>
-                    <span className="block text-xs text-muted-foreground truncate">{p.title}</span>
+                    <span className="block text-xs text-muted-foreground truncate">{personaTitle(p, round)}</span>
                     <span className="block text-xs text-muted-foreground mt-1">{p.blurb}</span>
                   </span>
                 </button>
@@ -420,7 +430,7 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
           <p className="iv-eyebrow">Your session</p>
           <h3 className="text-lg font-bold mt-2 mb-4">{round.label}</h3>
           <p className="mt-3 font-bold">{interviewerTitle(round)}</p>
-          <p className="text-xs text-muted-foreground">{persona.title} · {persona.id === 'supportive' ? 'supportive' : persona.id === 'bar-raiser' ? 'demanding' : 'standard'} style</p>
+          <p className="text-xs text-muted-foreground">{personaTitle(persona, round)} · {persona.id === 'supportive' ? 'supportive' : persona.id === 'bar-raiser' ? 'demanding' : 'standard'} style</p>
           <dl className="iv-setup-facts">
             <div>
               <dt>Round</dt>
@@ -448,6 +458,11 @@ export default function MockInterviewWorkspace({ summaries, onStartSession, onOp
             <button type="button" className="btn btn-primary w-full mt-4 inline-flex items-center justify-center gap-2" onClick={start} disabled={aiStatus === undefined || setupProblem !== null}>
               <span>{aiStatus === undefined ? 'Checking availability…' : isPro ? 'Start interview' : 'Start free round'}</span>
               <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          ) : aiStatus === undefined ? (
+            // Until today's free allowance is known, a free account must not see its round as locked.
+            <button type="button" className="btn btn-primary w-full mt-4" disabled>
+              Checking your free round…
             </button>
           ) : (
             <>

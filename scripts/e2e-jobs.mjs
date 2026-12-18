@@ -39,7 +39,7 @@ const pass = (msg) => {
 
 /** New accounts land on the Command Center inside the first-time setup; these flows skip it (the setup itself is covered by e2e-journey.mjs). */
 async function dismissOnboarding(page) {
-  const skip = page.getByRole('button', { name: /look around first/ })
+  const skip = page.getByRole('button', { name: 'Skip for now' })
   await skip.waitFor({ timeout: 20000 })
   await skip.click()
   await page.getByRole('region', { name: 'Home' }).waitFor()
@@ -48,7 +48,7 @@ async function dismissOnboarding(page) {
 /** Sign up through the redesigned auth panel, grant a pass (no trial) and reload past the paywall. */
 async function signUpWithPass(page, email) {
   await page.getByRole('tab', { name: 'Create account' }).click()
-  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: /Create account/ }).click()
   await waitForSession(page)
@@ -331,7 +331,7 @@ try {
   free.on('pageerror', (e) => pageErrors.push(String(e)))
   await free.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
   await free.getByRole('tab', { name: 'Create account' }).click()
-  await free.getByLabel('Email address').fill(freeEmail)
+  await free.getByLabel('Email', { exact: true }).fill(freeEmail)
   await free.getByLabel('Password', { exact: true }).fill(password)
   await free.getByRole('button', { name: /Create account/ }).click()
   await waitForSession(free)
@@ -548,7 +548,7 @@ try {
   await free2.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
   const otherEmail = `jobs-other-${stamp}@example.invalid`
   await free2.getByRole('tab', { name: 'Create account' }).click()
-  await free2.getByLabel('Email address').fill(otherEmail)
+  await free2.getByLabel('Email', { exact: true }).fill(otherEmail)
   await free2.getByLabel('Password', { exact: true }).fill(password)
   await free2.getByRole('button', { name: /Create account/ }).click()
   await waitForSession(free2)
@@ -1249,7 +1249,7 @@ try {
   buyer.on('pageerror', (e) => pageErrors.push(String(e)))
   await buyer.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
   await buyer.getByRole('tab', { name: 'Create account' }).click()
-  await buyer.getByLabel('Email address').fill(buyerEmail)
+  await buyer.getByLabel('Email', { exact: true }).fill(buyerEmail)
   await buyer.getByLabel('Password', { exact: true }).fill(password)
   await buyer.getByRole('button', { name: /Create account/ }).click()
   await waitForSession(buyer)

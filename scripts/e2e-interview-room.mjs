@@ -88,14 +88,14 @@ const NO_VOICE = `
 `
 
 async function dismissOnboarding(page) {
-  const skip = page.getByRole('button', { name: /look around first/ })
+  const skip = page.getByRole('button', { name: 'Skip for now' })
   await skip.waitFor({ timeout: 20000 })
   await skip.click()
   await page.getByRole('region', { name: 'Home' }).waitFor()
 }
 async function signUp(page, email, { pass: withPass = true } = {}) {
   await page.getByRole('tab', { name: 'Create account' }).click()
-  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: /Create account/ }).click()
   await waitForSession(page)
@@ -190,7 +190,7 @@ try {
   await learner.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
   await signUp(learner, learnerEmail)
   await learner.getByRole('button', { name: 'Resume check', exact: true }).click()
-  await learner.getByRole('heading', { name: 'Your resume' }).waitFor()
+  await learner.getByRole('heading', { name: 'Resume check', exact: true }).waitFor()
   await learner.locator('input[type="file"][aria-label="Resume file"]').setInputFiles({ name: 'asha-resume.pdf', mimeType: 'application/pdf', buffer: minimalPdf(RESUME_LINES) })
   await learner.getByText('Uploaded asha-resume').waitFor()
   await learner.getByText('Asha Verma', { exact: true }).waitFor()
@@ -442,7 +442,7 @@ try {
   const noVoice = await noVoiceCtx.newPage()
   await noVoice.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
   await noVoice.getByRole('tab', { name: 'Sign in' }).click()
-  await noVoice.getByLabel('Email address').fill(learnerEmail)
+  await noVoice.getByLabel('Email', { exact: true }).fill(learnerEmail)
   await noVoice.getByLabel('Password', { exact: true }).fill(password)
   await noVoice.getByRole('button', { name: /Sign in to Prep/ }).click()
   await waitForSession(noVoice)

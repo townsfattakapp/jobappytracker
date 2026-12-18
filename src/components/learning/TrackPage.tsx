@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Check, CirclePlus, Clock, Map as MapIcon, Play, Search, Table2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Briefcase, Check, CirclePlus, Clock, Map as MapIcon, Mic, Play, Search, Table2 } from 'lucide-react'
 import type { CurriculumTrack } from '../../types'
 import { ensureTracks } from '../../lib/curriculum/registry'
 import { countTrack } from '../../data/curriculum/define'
 import { formatMinutes, trackOutline, trackProgress, type TopicState } from '../../lib/learningProgress'
+import { roundIdForTrack } from '../../lib/interview/curriculumRounds'
 
 export type TrackView = 'map' | 'table'
 
@@ -18,6 +19,36 @@ const KIND_LABEL: Record<string, string> = {
 }
 
 const STATE_LABEL: Record<TopicState, string> = { new: 'Not started', learning: 'In progress', done: 'Learned' }
+
+/** Where the learner practises a track's subject outside its lessons, and the page that does it. */
+type PracticeView = 'dsa' | 'systemDesign' | 'labs'
+interface Practice {
+  text: string
+  action?: { label: string; view?: PracticeView; trackId?: string }
+}
+
+const DATA_FAMILIES = new Set(['Data Analytics & BI', 'Data Science', 'Data Engineering'])
+
+function practiceFor(track: CurriculumTrack, isPro: boolean, tracksById: Map<string, CurriculumTrack>): Practice {
+  const sandbox = isPro ? 'Each topic’s Practice tab' : 'With a pass, each topic’s Practice tab'
+  const runsSql = track.code?.id === 'sql' || (track.languages || []).some((l) => /sql/i.test(l))
+  if (track.id === 'track-dsa' || track.id === 'track-algorithms')
+    return { text: 'Solve the coding problems, grouped by pattern, in Java, Python, C++, Go, TypeScript or JavaScript. Tests check every submission.', action: { label: 'Coding problems', view: 'dsa' } }
+  if (track.id === 'track-hld' || track.id === 'track-lld' || track.id === 'track-distributed-systems' || track.id === 'track-microservices')
+    return { text: 'Work through the design exercises in order: gather requirements, sketch the design, use hints when stuck, then compare with a reference design.', action: { label: 'System design exercises', view: 'systemDesign' } }
+  if (track.kind === 'projects') return { text: 'Build the projects one at a time, so you finish with work you can walk an interviewer through.' }
+  if (runsSql) return { text: `${sandbox} runs your SQL on a real PostgreSQL database in the browser. Write each query yourself before you read the answer.` }
+  if (track.family && DATA_FAMILIES.has(track.family)) {
+    const projects = [...tracksById.values()].find((t) => t.kind === 'projects' && t.family === track.family)
+    return {
+      text: `Redo each lesson’s worked examples yourself before reading the answer, then build a project you can show in interviews${projects ? ` from ${projects.title}` : ''}.`,
+      action: projects ? { label: projects.title, trackId: projects.id } : undefined,
+    }
+  }
+  if (track.kind === 'language' || track.kind === 'framework')
+    return { text: `${sandbox} runs your code in Java, Python, C++, Go, TypeScript or JavaScript. Then debug real broken systems in the labs.`, action: { label: 'Debugging labs', view: 'labs' } }
+  return { text: `Answer the questions at the end of every lesson before moving on. ${isPro ? 'The Practice tab adds quizzes and drills for each topic.' : 'With a pass, the Practice tab adds quizzes and drills for each topic.'}` }
+}
 
 function topicMinutes(topic: CurriculumTrack['levels'][number]['categories'][number]['modules'][number]['topics'][number]): number {
   return topic.subtopics.reduce((n, s) => n + s.tasks.reduce((m, t) => m + (t.estDurationMinutes || 30), 0), 0)
@@ -39,6 +70,9 @@ export default function TrackPage({
   onOpenTrack,
   onTogglePlan,
   onSchedule,
+  isPro = true,
+  onRehearse,
+  onOpenView,
 }: {
   track: CurriculumTrack
   tracksById: Map<string, CurriculumTrack>
@@ -52,6 +86,11 @@ export default function TrackPage({
   /** Adds or removes the track from the active plan; null when there is no plan yet. */
   onTogglePlan: (() => void) | null
   onSchedule: (context: { trackId: string; categoryId?: string; topicId?: string }) => void
+  isPro?: boolean
+  /** Opens Mock interviews with this round chosen. */
+  onRehearse?: (roundId: string) => void
+  /** Opens another page: a practice page, or Find jobs. */
+  onOpenView?: (view: PracticeView | 'jobs') => void
 }) {
   const [filter, setFilter] = useState('')
   useEffect(() => {
@@ -67,6 +106,8 @@ export default function TrackPage({
   const q = filter.trim().toLowerCase()
   const matchesFilter = (title: string, extra = '') => !q || `${title} ${extra}`.toLowerCase().includes(q)
   const prereqs = (track.prerequisites || []).map((id) => tracksById.get(id)).filter((t): t is CurriculumTrack => Boolean(t))
+  const practice = practiceFor(track, isPro, tracksById)
+  const practiceAction = practice.action
   const realConcepts = (topic: (typeof outline)[number]['topics'][number]) => topic.subtopics.filter((s) => !(topic.subtopics.length === 1 && s.title === 'Fundamentals'))
 
   return (
@@ -137,6 +178,71 @@ export default function TrackPage({
           {inPlan && <p className="track-hint">Its topics are scheduled into the free days of your plan.</p>}
         </div>
       </header>
+
+      <section className="track-path" aria-labelledby="track-path-title">
+        <h2 id="track-path-title" className="track-path-title">
+          How to master {track.title}
+        </h2>
+        <ol className="track-path-steps">
+          <li>
+            <span className="track-path-num" aria-hidden="true">
+              1
+            </span>
+            <div>
+              <h3>Learn it in order</h3>
+              <p>
+                {counts.topics} topics, each a short lesson with worked examples and questions to check yourself. Start at the top or pick up where you stopped.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span className="track-path-num" aria-hidden="true">
+              2
+            </span>
+            <div>
+              <h3>Practise until it sticks</h3>
+              <p>{practice.text}</p>
+              {practiceAction && (practiceAction.view ? onOpenView : true) && (
+                <button
+                  type="button"
+                  className="track-path-link"
+                  onClick={() => (practiceAction.trackId ? onOpenTrack(practiceAction.trackId) : practiceAction.view && onOpenView?.(practiceAction.view))}
+                >
+                  {practiceAction.label} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </li>
+          {onRehearse && (
+            <li>
+              <span className="track-path-num" aria-hidden="true">
+                3
+              </span>
+              <div>
+                <h3>Rehearse the interview</h3>
+                <p>A timed mock round on this subject. The interviewer asks what real interviews ask, follows up on your answers and scores you at the end.</p>
+                <button type="button" className="track-path-link" onClick={() => onRehearse(roundIdForTrack(track.id))}>
+                  <Mic size={14} aria-hidden="true" /> Practise this interview
+                </button>
+              </div>
+            </li>
+          )}
+          {onOpenView && (
+            <li>
+              <span className="track-path-num" aria-hidden="true">
+                {onRehearse ? 4 : 3}
+              </span>
+              <div>
+                <h3>Apply for the job</h3>
+                <p>Find openings that ask for it, check your resume against one, and ask someone who works there for a referral.</p>
+                <button type="button" className="track-path-link" onClick={() => onOpenView('jobs')}>
+                  <Briefcase size={14} aria-hidden="true" /> Find jobs
+                </button>
+              </div>
+            </li>
+          )}
+        </ol>
+      </section>
 
       {prereqs.length > 0 && (
         <section className="track-prereq" aria-label="Learn these first">

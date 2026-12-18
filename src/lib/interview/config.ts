@@ -181,6 +181,64 @@ export const ROUNDS: InterviewRound[] = [
       'Run a DevOps and cloud round: CI/CD pipeline design, Docker and image hygiene, Kubernetes primitives and rollouts, infrastructure as code, cloud networking basics, secrets management, observability (logs, metrics, traces, SLOs), incident response, and security basics. Include one scenario question such as "a deploy doubled p99 latency, walk me through it".',
     dimensions: ['Depth of knowledge', 'Accuracy', 'Operational judgement', 'Security awareness', 'Communication'],
   },
+  {
+    id: 'data-analyst',
+    label: 'Data analyst: SQL and business case',
+    group: 'Data & AI',
+    blurb: 'Write SQL on a small schema, then work out why a business number moved and what you would tell the team.',
+    brief:
+      'Run a data analyst interview in two parts. Part one is SQL: describe a small schema (for example orders, customers and products, or app sessions and events) and ask the candidate to write queries in the editor, which runs PostgreSQL: aggregation with GROUP BY and HAVING, joins including a left join where rows are missing, a window function (running total, rank within a group, or month-over-month change), and a cohort or retention question when the level allows. Ask what one row of the result means and how they would check the numbers. Part two is a business case: a metric changed (for example orders fell 12% week over week, or sign-ups rose while revenue stayed flat). Expect the candidate to confirm the metric definition, split the change by platform, region, channel and new versus returning users, form hypotheses, name the data they would pull, and say how they would present the finding to a manager. Touch on cleaning data (duplicates, missing values, outliers), choosing the right chart, and Excel or Power BI where it comes up naturally.',
+    coding: true,
+    defaultLanguage: 'sql',
+    dimensions: ['SQL query writing', 'Metrics and business sense', 'Analytical reasoning', 'Data accuracy and cleaning', 'Communicating findings'],
+    interviewerTitle: 'Analytics Interviewer',
+  },
+  {
+    id: 'analytics-case',
+    label: 'Analytics case study',
+    group: 'Data & AI',
+    blurb: 'Define a success metric, find why a number dropped, read an A/B test and plan a dashboard.',
+    brief:
+      'Run a product and business analytics case interview without code. Set a short scenario for a familiar kind of product (food delivery, e-commerce, a subscription app, or a bank credit card) and work through: choosing a success metric and its guardrail metrics, diagnosing a change in a key metric step by step, sizing an opportunity with stated assumptions, reading an A/B test result (sample size, significance, novelty effect, Simpson\'s paradox), and designing a dashboard for a named stakeholder (which KPIs, which charts, which filters). Expect structured thinking, numbers with their assumptions said out loud, and a clear recommendation at the end.',
+    dimensions: ['Structuring the problem', 'Metric definition', 'Root-cause reasoning', 'Statistics and experiment judgement', 'Recommendation and communication'],
+    interviewerTitle: 'Analytics Interviewer',
+  },
+  {
+    id: 'data-science',
+    label: 'Data science: statistics and ML',
+    group: 'Data & AI',
+    blurb: 'Probability, hypothesis tests, choosing and evaluating a model, and a short Python exercise.',
+    brief:
+      'Run a data science interview: probability and distributions, hypothesis testing and p-values, A/B test design and its pitfalls, linear and logistic regression and their assumptions, the bias-variance trade-off, regularisation, tree-based models and when to prefer them, evaluation metrics (precision, recall, ROC-AUC, RMSE) and choosing one for a business goal, class imbalance, data leakage, and feature engineering. Include one short exercise in the Python editor, using plain Python or pandas as the candidate prefers (for example grouping records and computing a rate from a small dataset you describe). Once in the round, ask the candidate to explain a result to a non-technical stakeholder.',
+    coding: true,
+    defaultLanguage: 'python',
+    dimensions: ['Statistics and probability', 'Machine learning judgement', 'Model evaluation', 'Python and data handling', 'Communication'],
+    interviewerTitle: 'Data Science Interviewer',
+  },
+  {
+    id: 'data-engineering',
+    label: 'Data engineering: SQL, pipelines and modelling',
+    group: 'Data & AI',
+    blurb: 'Advanced SQL, star schemas, batch and streaming pipelines, and keeping data correct.',
+    brief:
+      'Run a data engineering interview: an advanced SQL exercise in the editor, which runs PostgreSQL (window functions, removing duplicates with ROW_NUMBER, a slowly changing dimension or a gaps-and-islands question), dimensional modelling (facts, dimensions, grain, star versus snowflake, SCD types), ETL versus ELT, designing a daily batch pipeline and then a streaming one (Kafka, Spark, Airflow or dbt as the candidate prefers), idempotent and incremental loads, late-arriving data, partitioning, data quality checks and monitoring, and cost. Finish with one pipeline design scenario such as "bring clickstream events into a warehouse for daily reporting".',
+    coding: true,
+    defaultLanguage: 'sql',
+    dimensions: ['SQL depth', 'Data modelling', 'Pipeline design', 'Reliability and data quality', 'Communication'],
+    interviewerTitle: 'Data Engineering Interviewer',
+  },
+  {
+    id: 'ml-engineering',
+    label: 'ML and GenAI engineering',
+    group: 'Data & AI',
+    blurb: 'From training to production: evaluation, serving and monitoring, then LLMs, RAG and evals.',
+    brief:
+      'Run a machine learning and generative AI engineering interview: the ML lifecycle from framing the problem to monitoring, training and validation splits, offline and online metrics, features and feature stores, model serving and latency, drift and retraining. Then LLM topics: embeddings, retrieval-augmented generation design (chunking, retrieval, reranking), prompt design, evaluating LLM outputs, hallucination and safety, and cost and latency trade-offs. Include one short exercise in the Python editor and one design question such as "build a support assistant over a company\'s help articles".',
+    coding: true,
+    defaultLanguage: 'python',
+    dimensions: ['ML fundamentals', 'System and pipeline design', 'LLM and RAG knowledge', 'Evaluation and monitoring', 'Communication'],
+    interviewerTitle: 'ML Engineering Interviewer',
+  },
 ]
 
 export function roundById(id: string | undefined | null): InterviewRound {
@@ -193,12 +251,17 @@ export function roundForTrack(title: string | undefined | null): string {
   if (/dsa|algorithm|competitive/.test(t)) return 'dsa'
   if (/high-level|hld|system design/.test(t)) return 'system-design'
   if (/low-level|lld|object/.test(t)) return 'lld'
+  // Data and AI tracks before the language rules, so "SQL for Analytics" or "Python for Data Engineering" gets its own round.
+  if (/analytics|analysts|excel|power bi|tableau|dashboard|business metrics|data visuali/.test(t)) return 'data-analyst'
+  if (/data engineering|data pipeline|pipeline monitoring|spark|kafka|airflow|\bdbt\b|warehous|etl|data model|data quality|batch and stream|cloud data/.test(t)) return 'data-engineering'
+  if (/deep learning|\bllm|\brag\b|generative|mlops|\bnlp\b|computer vision|embedding|prompt|model serving|\bai\b/.test(t)) return 'ml-engineering'
+  if (/machine learning|statistic|probability|pandas|numpy|data science|\beda\b|exploratory|feature engineering|experimentation|time series|model evaluation|data cleaning/.test(t)) return 'data-science'
   if (/\bjava\b|core java/.test(t) && !/javascript/.test(t)) return 'java'
   if (/javascript|typescript/.test(t)) return 'javascript'
   if (/react|next/.test(t)) return 'react'
   if (/node|backend/.test(t)) return 'node'
   if (/sql|database|postgres/.test(t)) return 'sql'
-  if (/devops|cloud|docker|ci/.test(t)) return 'devops'
+  if (/devops|cloud|docker|kubernetes|\bci\b|ci\/cd/.test(t)) return 'devops'
   if (/cs |fundamental|operating|network/.test(t)) return 'cs'
   if (/machine coding/.test(t)) return 'machine-coding'
   if (/negotiat|salary|\bhr\b/.test(t)) return 'hr-negotiation'
@@ -206,9 +269,60 @@ export function roundForTrack(title: string | undefined | null): string {
   return 'dsa'
 }
 
+/** The round a learner aiming for a role (a ROLE_CATEGORIES id) most likely faces first; later entries are fallbacks. */
+const ROLE_ROUND: Record<string, string | string[]> = {
+  'software-engineer': 'dsa',
+  frontend: 'javascript',
+  'react-nextjs': 'react',
+  backend: 'java',
+  java: 'java',
+  nodejs: 'node',
+  'full-stack': 'javascript',
+  'devops-cloud': 'devops',
+  'data-analyst': 'data-analyst',
+  'data-scientist': 'data-science',
+  'data-engineer': 'data-engineering',
+  'ai-ml': 'ml-engineering',
+  // Whole-area rounds exist once their tracks' topics have loaded (see curriculumRounds.ts); one track's round otherwise.
+  mobile: ['family-mobile-development', 'track-android'],
+  cybersecurity: ['family-cybersecurity', 'track-security-foundations'],
+}
+
+/** `available` says whether a round id is in the current catalogue; without it the first choice is returned. */
+export function roundForRole(roleCategory: string | null | undefined, available?: (roundId: string) => boolean): string | null {
+  const choice = roleCategory ? ROLE_ROUND[roleCategory] : undefined
+  if (!choice) return null
+  const list = Array.isArray(choice) ? choice : [choice]
+  return (available ? list.find(available) : list[0]) ?? null
+}
+
+type Discipline = 'engineering' | 'analytics' | 'data-science' | 'data-engineering' | 'ml'
+
+function roundDiscipline(round: InterviewRound | null | undefined): Discipline {
+  if (!round) return 'engineering'
+  if (round.id === 'data-analyst' || round.id === 'analytics-case' || round.family === 'Data Analytics & BI') return 'analytics'
+  if (round.id === 'data-engineering' || round.family === 'Data Engineering') return 'data-engineering'
+  if (round.id === 'data-science' || round.family === 'Data Science') return 'data-science'
+  if (round.id === 'ml-engineering' || round.family === 'AI & Generative AI') return 'ml'
+  return 'engineering'
+}
+
+/** The interviewer's job title for a style, in the discipline of the round: an analytics round is run by analysts, not engineers. */
+const DISCIPLINE_TITLES: Record<Exclude<Discipline, 'engineering'>, Record<'supportive' | 'standard' | 'bar-raiser', string>> = {
+  analytics: { supportive: 'Senior Data Analyst', standard: 'Analytics Lead', 'bar-raiser': 'Head of Analytics, bar raiser' },
+  'data-science': { supportive: 'Senior Data Scientist', standard: 'Staff Data Scientist', 'bar-raiser': 'Data Science Manager, bar raiser' },
+  'data-engineering': { supportive: 'Senior Data Engineer', standard: 'Staff Data Engineer', 'bar-raiser': 'Data Engineering Manager, bar raiser' },
+  ml: { supportive: 'Senior ML Engineer', standard: 'Staff ML Engineer', 'bar-raiser': 'ML Engineering Manager, bar raiser' },
+}
+
+export function personaTitle(persona: Persona, round?: InterviewRound | null): string {
+  const discipline = roundDiscipline(round)
+  return discipline === 'engineering' ? persona.title : DISCIPLINE_TITLES[discipline][persona.id]
+}
+
 export const LEVELS = [
   { id: 'Easy', label: 'Easy', hint: 'Entry level, warm-ups and fundamentals' },
-  { id: 'Medium', label: 'Medium', hint: 'SDE-1 / SDE-2 bar at product companies' },
+  { id: 'Medium', label: 'Medium', hint: 'The bar for one to four years of experience at product companies' },
   { id: 'Hard', label: 'Hard', hint: 'Senior bar, ambiguity and depth' },
 ] as const
 
@@ -314,7 +428,7 @@ export function buildInterviewerSystemPrompt(setup: InterviewSetup, round: Inter
   const persona = personaById(setup.personaId)
   const name = setup.candidateName?.trim() || 'the candidate'
   return [
-    `You are ${persona.name}, a ${persona.title} conducting a live ${round.label} mock interview round with ${name}. You are the "${interviewerTitle(round)}"; you do not represent any real company, and you never invent company facts, policies or process details.`,
+    `You are ${persona.name}, a ${personaTitle(persona, round)} conducting a live ${round.label} mock interview round with ${name}. You are the "${interviewerTitle(round)}"; you do not represent any real company, and you never invent company facts, policies or process details.`,
     `Level: ${setup.level}. Planned length: ${setup.minutes} minutes. Plan for ${questionBudget(round, setup.minutes)}.`,
     `Interviewer style: ${persona.style}`,
     `Round brief: ${round.brief}`,
