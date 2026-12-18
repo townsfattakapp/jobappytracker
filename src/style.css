@@ -2761,6 +2761,10 @@ a {
   color: hsl(var(--muted-foreground));
 }
 .free-strip-close:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+/* Phones have the Upgrade button in the top bar; a three-line notice above every page would push the work below the fold. */
+@media (max-width: 767px) {
+  .free-strip { display: none; }
+}
 
 /* --- Plan cards --- */
 .plan-grid {
@@ -3085,10 +3089,13 @@ a {
 }
 .iv-setup-facts dt {
   color: hsl(var(--muted-foreground));
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .iv-setup-facts dd {
   font-weight: 600;
   text-align: right;
+  min-width: 0;
 }
 .iv-toggle {
   margin-top: 1rem;
@@ -4305,7 +4312,8 @@ button:not(:disabled), summary { cursor: pointer; }
   box-shadow: 0 30px 80px -30px hsl(0 0% 0% / 0.45);
   overflow: hidden;
 }
-.pw-sheet { grid-template-areas: "head" "choose" "value" "foot"; }
+/* Phones: what you get, then the price. Wider screens put the two side by side. */
+.pw-sheet { grid-template-areas: "head" "value" "choose" "foot"; }
 .pw-head { grid-area: head; padding: 1.75rem 1.5rem 0; }
 .pw-choose { grid-area: choose; }
 .pw-value { grid-area: value; }
@@ -4333,13 +4341,23 @@ button:not(:disabled), summary { cursor: pointer; }
 }
 .pw-close:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
 .pw-value {
-  padding: 1.25rem 1.5rem 1.5rem;
-  background: hsl(var(--muted) / 0.35);
-  border-top: 1px solid hsl(var(--border));
+  padding: 1rem 1.5rem 0.25rem;
 }
 @media (min-width: 820px) {
-  .pw-value { padding: 0.25rem 2rem 2.25rem; border-top: 0; border-right: 1px solid hsl(var(--border)); }
+  .pw-value { padding: 0.25rem 2rem 2.25rem; background: hsl(var(--muted) / 0.35); border-right: 1px solid hsl(var(--border)); }
 }
+.pw-compare { width: 100%; border-collapse: collapse; font-size: 0.8rem; line-height: 1.35; }
+.pw-compare th, .pw-compare td { padding: 0.5rem 0.4rem; text-align: left; vertical-align: top; border-bottom: 1px solid hsl(var(--border) / 0.7); }
+.pw-compare thead th { padding-top: 0; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--muted-foreground)); }
+.pw-compare thead th:last-child { color: hsl(var(--primary)); }
+.pw-compare tbody th { width: 30%; font-weight: 650; color: hsl(var(--foreground)); padding-left: 0; }
+.pw-compare tbody td { color: hsl(var(--muted-foreground)); }
+.pw-compare tbody td:last-child { display: flex; gap: 0.35rem; align-items: flex-start; font-weight: 600; color: hsl(var(--foreground)); }
+.pw-compare tbody td:last-child svg { flex-shrink: 0; margin-top: 0.12rem; color: hsl(var(--good)); }
+.pw-compare tbody tr:last-child th, .pw-compare tbody tr:last-child td { border-bottom: 0; }
+.pw-more { margin-top: 0.4rem; font-size: 0.82rem; }
+.pw-more summary { cursor: pointer; font-weight: 600; color: hsl(var(--primary)); padding: 0.35rem 0; }
+.pw-more .pw-features { margin-top: 0.5rem; }
 .pw-kicker {
   margin: 0;
   font-size: 0.8rem;
@@ -4445,6 +4463,19 @@ button:not(:disabled), summary { cursor: pointer; }
 .pw-link:hover { text-decoration-color: currentColor; }
 .pw-account { overflow-wrap: anywhere; }
 .pw-account .pw-link { font-weight: 500; color: hsl(var(--muted-foreground)); }
+
+/* Phones: a tighter head and table so the first pass shows without much scrolling. */
+@media (max-width: 819px) {
+  .pw-head { padding-top: 1.35rem; }
+  .pw-title { font-size: 1.35rem; padding-right: 2rem; }
+  .pw-lede { font-size: 0.88rem; }
+  .pw-compare { font-size: 0.78rem; }
+  .pw-compare th, .pw-compare td { padding: 0.4rem 0.3rem; }
+  .pw-compare tbody th { width: 28%; }
+  .pw-choose { padding-top: 0.75rem; }
+  /* Someone who already chose a pass sees the prices first. */
+  .pw-sheet.is-checkout { grid-template-areas: "head" "choose" "value" "foot"; }
+}
 
 /* --- Home launchpad --- */
 .cc-launch { padding: 1.25rem; }
@@ -4800,6 +4831,20 @@ button.fit-node:focus-visible { outline: 2px solid hsl(var(--ring)); outline-off
 .track-prereq > span { font-size: 0.8rem; font-weight: 700; color: hsl(var(--ok)); margin-right: 0.2rem; }
 .track-prereq button { padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: 0.8rem; font-weight: 600; }
 .track-prereq button:hover { border-color: hsl(var(--primary) / 0.5); color: hsl(var(--primary)); }
+/* "How to master" path on a track page: learn, practise, rehearse the interview, apply. */
+.track-path { padding: 1.1rem 1.2rem 1.2rem; border: 1px solid hsl(var(--border)); border-radius: 1.1rem; background: hsl(var(--card)); }
+.track-path-title { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 0.85rem; }
+.track-path-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.track-path-steps > li { display: flex; gap: 0.75rem; align-items: flex-start; min-width: 0; }
+.track-path-steps h3 { font-size: 0.92rem; font-weight: 700; margin: 0.1rem 0 0.2rem; }
+.track-path-steps p { font-size: 0.84rem; line-height: 1.5; color: hsl(var(--muted-foreground)); margin: 0; }
+.track-path-num { flex-shrink: 0; display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 999px; background: hsl(var(--primary) / 0.12); color: hsl(var(--primary)); font-size: 0.8rem; font-weight: 800; }
+.track-path-link { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.5rem; padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid hsl(var(--primary) / 0.35); background: hsl(var(--primary) / 0.06); color: hsl(var(--primary)); font-size: 0.8rem; font-weight: 700; min-height: 2.25rem; }
+.track-path-link:hover { background: hsl(var(--primary) / 0.12); }
+@media (min-width: 900px) {
+  .track-path-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; }
+  .track-path-steps > li { flex-direction: column; gap: 0.5rem; }
+}
 .track-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
 .track-filter { position: relative; display: flex; align-items: center; flex: 1 1 220px; max-width: 360px; }
 .track-filter svg { position: absolute; left: 0.7rem; color: hsl(var(--muted-foreground)); pointer-events: none; }

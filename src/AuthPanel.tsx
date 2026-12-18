@@ -294,7 +294,7 @@ export default function AuthPanel({
         onSignedIn(result.user)
         setOpen(false)
         setPassword('')
-        onToast(isReferrer ? 'Referrer account created — opening portal…' : 'Account created — syncing…')
+        onToast(isReferrer ? 'Referrer account created — opening portal…' : 'Account created')
         return
       }
       const next = await signIn(cleanEmail, password)
@@ -302,7 +302,7 @@ export default function AuthPanel({
       onSignedIn(next)
       setOpen(false)
       setPassword('')
-      onToast(isReferrer ? 'Signed in as Referrer — opening portal…' : 'Signed in — syncing…')
+      onToast(isReferrer ? 'Signed in as Referrer — opening portal…' : 'Signed in')
     } catch (err) {
       if (err instanceof EmailNotVerifiedError) {
         setUnverified(true)

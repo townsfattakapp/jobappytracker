@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Lock, X } from 'lucide-react'
-import { PLAN_FEATURES, PLAN_FIT, PLANS, planById, PRODUCT_NAME, type Plan } from '../lib/billing/plan'
+import { FREE_VS_PASS, PLAN_FEATURES, PLAN_FIT, PLANS, planById, PRODUCT_NAME, type Plan } from '../lib/billing/plan'
 import { CURRENCY_INFO, type Currency } from '../lib/billing/currency'
 import { PAYMENT_CANCELLED, purchasePlan, type BillingState } from '../lib/billing/client'
 import { usePricing } from '../lib/billing/usePricing'
 import type { Entitlement } from '../lib/billing/entitlement'
 import { COMMUNITY_DISCLAIMER, communityHiresFigure } from '../lib/communityProof'
 
+/**
+ * Why the pass picker opened, so its headline answers the question the learner
+ * just had: a chosen pass from the pricing page, a page that needs a pass, or
+ * today's free practice used up. Anything else gets the general headline.
+ */
+export type PaywallReason = 'checkout' | 'portals' | 'ai-limit'
+
 interface PaywallProps {
   billing: BillingState
+  reason?: PaywallReason | null
   email: string
   initialPlanId?: string | null
   onPurchased: (entitlement: Entitlement) => void
@@ -21,7 +29,7 @@ interface PaywallProps {
  * The pass picker for signed-in accounts without an active pass. One decision
  * per screen: what you get on the left, which length on the right, one button.
  */
-export default function Paywall({ billing, email, initialPlanId = null, onPurchased, onSignOut, onContinueFree }: PaywallProps) {
+export default function Paywall({ billing, reason = null, email, initialPlanId = null, onPurchased, onSignOut, onContinueFree }: PaywallProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [planId, setPlanId] = useState<Plan['id']>(() => planById(initialPlanId)?.id ?? 'half')
@@ -30,6 +38,16 @@ export default function Paywall({ billing, email, initialPlanId = null, onPurcha
   const lapsed = Boolean(billing.entitlement?.endsAt)
   const plan = planById(planId) ?? PLANS[1]
   const priced = pricing.plans.find((p) => p.id === plan.id) ?? pricing.plans[0]
+  const chosen = planById(initialPlanId)
+  const copy = lapsed
+    ? { title: 'Your pass has ended', lede: 'Your plans, notes, code and interview history are all still here. Pick a pass to carry on where you left off.' }
+    : reason === 'checkout' && chosen
+      ? { title: 'One step to your pass', lede: `You picked ${chosen.name}. Pay once by UPI or card and everything below opens straight away. Your free account is ready either way.` }
+      : reason === 'portals'
+        ? { title: 'Company career pages come with a pass', lede: 'Apply on each company’s own career site, with every mock interview level and the full job feed alongside.' }
+        : reason === 'ai-limit'
+          ? { title: 'You’ve used today’s free practice', lede: 'Your free round comes back at 5:30 am IST. A pass lets you practise again right now, at any level and length.' }
+          : { title: 'Practise every round, as often as you need', lede: 'Free gives you one short round a day. A pass opens everything below for as long as it lasts.' }
 
   useEffect(() => {
     payRef.current?.focus()
@@ -59,7 +77,7 @@ export default function Paywall({ billing, email, initialPlanId = null, onPurcha
 
   return (
     <div className="pw-backdrop" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
-      <div className="pw-sheet">
+      <div className={`pw-sheet${reason === 'checkout' && chosen && !lapsed ? ' is-checkout' : ''}`}>
         {onContinueFree && (
           <button type="button" className="pw-close" onClick={onContinueFree} aria-label="Close and keep using the free plan" disabled={busy}>
             <X size={18} aria-hidden="true" />
@@ -69,24 +87,47 @@ export default function Paywall({ billing, email, initialPlanId = null, onPurcha
         <header className="pw-head">
           <p className="pw-kicker">{PRODUCT_NAME}</p>
           <h2 id="paywall-title" className="pw-title">
-            {lapsed ? 'Your pass has ended' : 'Practise every round, as often as you need'}
+            {copy.title}
           </h2>
-          <p className="pw-lede">
-            {lapsed
-              ? 'Your plans, notes, code and interview history are all still here. Pick a pass to carry on where you left off.'
-              : 'The free plan gives you one short round a day. A pass opens up everything here for as long as it lasts.'}
-          </p>
+          <p className="pw-lede">{copy.lede}</p>
         </header>
 
         <section className="pw-value" aria-label="What a pass includes">
-          <ul className="pw-features">
-            {PLAN_FEATURES.map((feature) => (
-              <li key={feature}>
-                <Check size={15} aria-hidden="true" />
-                <span>{feature}</span>
-              </li>
-            ))}
-          </ul>
+          <table className="pw-compare">
+            <caption className="sr-only">The free plan next to a pass</caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="sr-only">Feature</span>
+                </th>
+                <th scope="col">Free</th>
+                <th scope="col">With a pass</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FREE_VS_PASS.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">{row.label}</th>
+                  <td>{row.free}</td>
+                  <td>
+                    <Check size={14} aria-hidden="true" />
+                    <span>{row.pass}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <details className="pw-more">
+            <summary>Everything a pass includes</summary>
+            <ul className="pw-features">
+              {PLAN_FEATURES.map((feature) => (
+                <li key={feature}>
+                  <Check size={15} aria-hidden="true" />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <section className="pw-choose" aria-label="Choose a pass">

@@ -20,7 +20,7 @@ const TRY_ROUND = '/app?mode=signup&view=mock'
 const STEPS = [
   {
     title: 'Pick the round you are least sure about',
-    body: 'DSA, system design, low-level design, behavioural, or a language round such as Java, React, Node or SQL. Set the level and how long the clock runs.',
+    body: 'DSA, system design, SQL with a business case, statistics and ML, data pipelines, behavioural, or a language round such as Java, React or Python. Set the level and how long the clock runs.',
     image: '/screens/interview-setup.jpg',
     alt: 'Choosing a mock interview round: DSA coding, system design, low-level design, behavioural and language rounds, with level and length settings.',
     width: 1665,
@@ -28,7 +28,7 @@ const STEPS = [
   },
   {
     title: 'Talk it through like the real thing',
-    body: 'The interviewer asks one question at a time, pushes on your trade-offs and reads the code in your editor. Speak your answers or type them. Java, Python, C++, Go, TypeScript and JavaScript all run.',
+    body: 'The interviewer asks one question at a time, pushes on your trade-offs and reads the code in your editor. Speak your answers or type them. Java, Python, C++, Go, TypeScript, JavaScript and SQL all run.',
     image: '/screens/interview-room.jpg',
     alt: 'A coding round in progress: the interviewer’s questions and the candidate’s answers on the left, a Java solution in the code editor on the right.',
     width: 1836,
@@ -47,7 +47,7 @@ const STEPS = [
 const MORE = [
   {
     title: 'A plan for every day',
-    body: `Choose a goal such as Backend Engineer or SDE-2 and get a day-by-day plan from ${MARKETING_STATS.tracksCount} tracks: DSA, system design, Java, React, Node, SQL, DevOps and more. Notes, quizzes and revision are built in.`,
+    body: `Choose a goal such as Data Analyst, Backend Engineer or ML Engineer and get a day-by-day plan from ${MARKETING_STATS.tracksCount} tracks: DSA, system design, SQL, Excel, Power BI, Python, statistics, machine learning, cloud and more. Lessons, worked examples, quizzes and revision are built in.`,
   },
   {
     title: 'Your resume against the job',
@@ -59,7 +59,94 @@ const MORE = [
   },
 ] as const
 
+/** The careers Prep covers: what to learn, which interview to rehearse, and where a free round starts. */
+const ROLES = [
+  {
+    title: 'Software engineering',
+    who: 'SDE, backend, frontend, full stack',
+    learn: 'DSA, system design (HLD and LLD), Java, Python, JavaScript, React, Node and SQL',
+    rehearse: 'DSA coding, system design, low-level design, machine coding and language rounds',
+    round: 'dsa',
+  },
+  {
+    title: 'Data analytics',
+    who: 'Data analyst, business analyst, BI analyst',
+    learn: 'Excel, SQL for analytics, Power BI, Tableau, statistics and business metrics',
+    rehearse: 'SQL with a business case, and analytics case studies on metrics and A/B tests',
+    round: 'data-analyst',
+  },
+  {
+    title: 'Data science and AI',
+    who: 'Data scientist, ML engineer, AI engineer',
+    learn: 'Python, pandas, statistics, machine learning, deep learning, LLMs and RAG',
+    rehearse: 'Statistics and ML, and ML and GenAI engineering rounds',
+    round: 'data-science',
+  },
+  {
+    title: 'Data engineering',
+    who: 'Data engineer, analytics engineer',
+    learn: 'Advanced SQL, data modelling, warehousing, Spark, Kafka, Airflow and dbt',
+    rehearse: 'SQL, pipeline design and data modelling rounds',
+    round: 'data-engineering',
+  },
+  {
+    title: 'Cloud and DevOps',
+    who: 'DevOps, SRE, cloud engineer',
+    learn: 'Linux, Docker, Kubernetes, AWS, Azure, CI/CD and observability',
+    rehearse: 'DevOps and cloud rounds with a live incident to talk through',
+    round: 'devops',
+  },
+  {
+    title: 'Mobile and security',
+    who: 'Android, iOS, Flutter, security engineer',
+    learn: 'Android, iOS, Flutter, React Native, security foundations and threat modelling',
+    rehearse: 'A mock interview on any of these tracks',
+    round: null,
+  },
+] as const
+
+function Roles() {
+  return (
+    <section id="roles" className="lp-section">
+      <div className="lp-container">
+        <div className="lp-head">
+          <h2>Prep for the job you want, in tech or data</h2>
+          <p>
+            Pick your role when you sign up. Prep builds your study plan from it, starts your first mock interview on the round that role faces, and ranks live
+            openings for it.
+          </p>
+        </div>
+        <ul className="lp-roles">
+          {ROLES.map((r) => (
+            <li key={r.title} className="lp-role">
+              <h3>{r.title}</h3>
+              <p className="lp-role-who">{r.who}</p>
+              <dl>
+                <div>
+                  <dt>Learn</dt>
+                  <dd>{r.learn}</dd>
+                </div>
+                <div>
+                  <dt>Rehearse</dt>
+                  <dd>{r.rehearse}</dd>
+                </div>
+              </dl>
+              <a href={r.round ? `${TRY_ROUND}&round=${r.round}` : SIGNUP} className="lp-text-cta">
+                {r.round ? 'Try this round free' : 'Start free'} <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
 const FAQ = [
+  {
+    q: 'Is Prep only for software engineers?',
+    a: `No. It covers software engineering, data analytics, data science and AI, data engineering, cloud and DevOps, mobile and security: ${MARKETING_STATS.tracksCount} learning tracks, mock interview rounds for each kind of role, and live openings across these roles. Pick your role when you sign up and the study plan, your first interview round and the job list follow it.`,
+  },
   {
     q: 'What do I get for free?',
     a: 'One mock interview a day at Easy level, 20 minutes long, with the full scorecard. You also get the application tracker and a sample of live openings, and you can browse every learning track. No card needed.',
@@ -160,7 +247,7 @@ function ProofLine({ stats, spotlight }: { stats: LiveStats | null; spotlight: S
   if ((stats?.mockRounds ?? 0) >= PROOF_MIN.mockRounds) figures.push({ value: stats!.mockRounds!, label: 'mock interviews practised' })
   if ((stats?.offersRecorded ?? 0) >= PROOF_MIN.offersRecorded) figures.push({ value: stats!.offersRecorded!, label: 'offers recorded by learners' })
   if ((stats?.referralsSubmitted ?? 0) >= PROOF_MIN.referralsSubmitted) figures.push({ value: stats!.referralsSubmitted!, label: 'referrals sent by verified employees' })
-  if ((stats?.learners ?? 0) >= PROOF_MIN.learners) figures.push({ value: stats!.learners!, label: 'engineers preparing on Prep' })
+  if ((stats?.learners ?? 0) >= PROOF_MIN.learners) figures.push({ value: stats!.learners!, label: 'people preparing on Prep' })
   const logos = spotlight?.companies ?? []
   if (!figures.length && !logos.length) return null
   return (
@@ -204,7 +291,7 @@ function DreamJobs({ spotlight }: { spotlight: SpotlightResponse | null }) {
         <div className="lp-head">
           <h2>Your next job could be at one of these</h2>
           <p>
-            Live openings at companies engineers aim for, read from each company’s own careers page
+            Live openings at companies people aim for, read from each company’s own careers page
             {spotlight!.openings > 0 ? `: ${fmt(spotlight!.openings)} roles right now` : ''}. Pick the one you want, and Prep gets you ready for exactly that role.
           </p>
         </div>
@@ -389,7 +476,7 @@ export default function Landing() {
         <section className="lp-hero2">
           <div className="lp-container">
             <div className="lp-hero2-copy">
-              <p className="lp-eyebrow">For software engineers with interviews coming up</p>
+              <p className="lp-eyebrow">For software, data and AI jobs, with interviews coming up</p>
               <h1>Rehearse the interview before it counts.</h1>
               <p className="lp-lede">
                 Take a timed mock round with an AI interviewer who asks follow-ups the way a real one does. Write and run your code in the same window, then get
@@ -434,6 +521,8 @@ export default function Landing() {
             <ProofLine stats={stats} spotlight={spotlight} />
           </div>
         </section>
+
+        <Roles />
 
         <DreamJobs spotlight={spotlight} />
 

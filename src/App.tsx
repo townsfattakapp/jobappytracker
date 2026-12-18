@@ -81,7 +81,9 @@ import { javaDsaSeed } from './data/javaDsaSeed'
 import { engineeringLabsSeed } from './data/engineeringLabsSeed'
 import { systemDesignSeed } from './data/systemDesignSeed'
 import { CLOUD_MERGED_EVENT, getCurrentUser, loadCloudState, saveCloudState, signOut, syncErrorMessage, type AppUser } from './lib/cloudSync'
-import Paywall from './components/Paywall'
+import Paywall, { type PaywallReason } from './components/Paywall'
+import type { OnboardingNext } from './components/onboarding/OnboardingFlow'
+import { greetingName } from './lib/displayName'
 import AuthGateScreen from './components/AuthGateScreen'
 import GoalCurriculumEditor from './components/GoalCurriculumEditor'
 import { BILLING_CHANGED_EVENT, fetchBillingState, type BillingState } from './lib/billing/client'
@@ -269,6 +271,18 @@ export default function App() {
     }
   }, [view, user])
   const [paywallForced, setPaywallForced] = useState(false)
+  /** What opened the pass picker, so its headline can say why (null: the general headline). */
+  const [paywallReason, setPaywallReason] = useState<PaywallReason | null>(null)
+  /** A round picked on another page (a track's "Practise this interview", or ?round= from a home page link); Mock interviews opens on it once. */
+  const [mockPreset, setMockPreset] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    const r = new URLSearchParams(window.location.search).get('round')
+    return r && /^[\w-]{1,80}$/.test(r) ? r : null
+  })
+  const openPaywall = useCallback((reason: PaywallReason | null = null) => {
+    setPaywallReason(reason)
+    setPaywallForced(true)
+  }, [])
   const [freeStripHidden, setFreeStripHidden] = useState(() => {
     try {
       return sessionStorage.getItem('prep-free-strip-hidden') === '1'
@@ -289,6 +303,16 @@ export default function App() {
       return null
     }
   })
+  // The chosen pass now lives in this tab's session; drop it from the address bar so a reload after "Not now" does not offer it again.
+  // A chosen round is read once in the same way.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (!params.has('plan') && !params.has('round')) return
+    params.delete('plan')
+    params.delete('round')
+    const rest = params.toString()
+    window.history.replaceState(window.history.state, document.title, window.location.pathname + (rest ? `?${rest}` : ''))
+  }, [])
   const [platformConfig, setPlatformConfig] = useState<PlatformConfigResponse | null>(null)
   const toastTimer = useRef<number | null>(null)
   const storageWarned = useRef(false)
@@ -573,7 +597,7 @@ export default function App() {
     load()
     const onBillingRequired = () => {
       load()
-      setPaywallForced(true)
+      openPaywall('ai-limit')
     }
     window.addEventListener(BILLING_CHANGED_EVENT, load)
     window.addEventListener(BILLING_REQUIRED_EVENT, onBillingRequired)
@@ -582,7 +606,29 @@ export default function App() {
       window.removeEventListener(BILLING_CHANGED_EVENT, load)
       window.removeEventListener(BILLING_REQUIRED_EVENT, onBillingRequired)
     }
-  }, [authReady, user?.$id, user])
+  }, [authReady, user?.$id, user, openPaywall])
+
+  // Someone who picked a pass on the home page or /pricing goes straight to paying for it after sign-up,
+  // and someone whose pass has ended is offered a new one once per browser session. Both can say "Not now".
+  const autoPaywallDone = useRef(false)
+  useEffect(() => {
+    const entitlement = billing?.entitlement
+    if (!user || !entitlement || entitlement.access || autoPaywallDone.current) return
+    autoPaywallDone.current = true
+    if (intendedPlan) {
+      openPaywall('checkout')
+      return
+    }
+    if (!entitlement.endsAt) return
+    let seen = false
+    try {
+      seen = sessionStorage.getItem('prep-lapsed-offer') === '1'
+      sessionStorage.setItem('prep-lapsed-offer', '1')
+    } catch {
+      // Storage unavailable: offer it this once.
+    }
+    if (!seen) openPaywall()
+  }, [user, billing, intendedPlan, openPaywall])
 
   // Feature flags, tier features and whether this account may open the admin panel.
   useEffect(() => {
@@ -1094,6 +1140,16 @@ export default function App() {
   const hiddenViews: ViewMode[] = platformConfig && !platformConfig.flags.jobsModule ? ['jobs', 'jobDetail', 'referrals'] : []
   /** Paid access follows the resolved plan (subscription, pass or allowlist); the legacy entitlement is the fallback while config loads. */
   const onFreePlan = platformConfig ? platformConfig.plan.isDefault : Boolean(billing?.entitlement && !billing.entitlement.access)
+  // Forget a preset round once the learner leaves Mock interviews (not before arriving: a link's view applies only after sign-in).
+  const lastView = useRef(view)
+  useEffect(() => {
+    if (lastView.current === 'mock' && view !== 'mock') setMockPreset(null)
+    lastView.current = view
+  }, [view])
+  const showOnboarding = Boolean(user) && view === 'home' && (onboardingOpen || (!preferences.onboarding?.completedAt && !onboardingDismissed))
+  /** Free accounts get the pass picker from the phone top bar; null hides the button. */
+  const upgradeFromHeader = user && billing?.entitlement && onFreePlan ? () => openPaywall() : undefined
+  const paywallOpen = Boolean(user && billing?.entitlement && onFreePlan && (paywallForced || !FREE_VIEWS.includes(view)))
 
   return (
     <div className="app-page text-foreground bg-background min-h-screen flex selection:bg-primary/20 relative">
@@ -1139,6 +1195,7 @@ export default function App() {
         onSignOut={handleSignOut}
         hiddenViews={hiddenViews}
         adminHref={platformConfig?.canOpenAdmin ? '/admin' : null}
+        onUpgrade={upgradeFromHeader}
       />
 
       <main
@@ -1159,13 +1216,13 @@ export default function App() {
               </button>
             </div>
           )}
-          {user && billing?.entitlement && onFreePlan && !freeStripHidden && view !== 'mock' && (
+          {user && billing?.entitlement && onFreePlan && !freeStripHidden && view !== 'mock' && !showOnboarding && (
             <div className="free-strip" role="status">
               <span>
                 <strong>Free plan.</strong> One 20-minute mock interview and one full coding submission a day, the job tracker and a sample of live openings.
               </span>
               <span className="free-strip-actions">
-                <button type="button" className="free-strip-cta" onClick={() => setPaywallForced(true)}>
+                <button type="button" className="free-strip-cta" onClick={() => openPaywall()}>
                   See passes
                 </button>
                 <button
@@ -1529,7 +1586,7 @@ export default function App() {
                       setView('labs')
                     } else if (task.activity === 'Take Mock Interview') {
                       // The free plan runs Easy 20-minute rounds; a pass gets the realistic Medium 30-minute default.
-                      setActiveInterview({ roundId: roundForTrack(info?.track.title), level: onFreePlan ? 'Easy' : 'Medium', minutes: onFreePlan ? 20 : 30, personaId: 'standard', voice: true, candidateName: user?.name || undefined })
+                      setActiveInterview({ roundId: roundForTrack(info?.track.title), level: onFreePlan ? 'Easy' : 'Medium', minutes: onFreePlan ? 20 : 30, personaId: 'standard', voice: true, candidateName: greetingName(user) || undefined })
                       setView('mock')
                     } else if (task.curriculumTaskId && task.curriculumTaskId.startsWith('q-')) {
                       setSelectedTopicId(task.curriculumTaskId)
@@ -1565,21 +1622,21 @@ export default function App() {
                 />
               )
             ) : view === 'home' ? (
-              user && (onboardingOpen || (!preferences.onboarding?.completedAt && !onboardingDismissed)) ? (
+              showOnboarding ? (
                 <OnboardingFlow
-                  userName={user.name || null}
+                  firstName={greetingName(user)}
                   hasGoal={goals.length > 0}
-                  canUploadResume={(platformConfig?.features ?? []).includes('resume.profile')}
+                  isPro={!onFreePlan}
                   onCreateGoal={(goal, nextRoadmap) => {
                     setGoals((prev) => [...prev, goal])
                     setRoadmap((prev) => [...prev, ...nextRoadmap])
                   }}
-                  onComplete={(state) => {
+                  onComplete={(state, next: OnboardingNext) => {
                     setPreferences((p) => ({ ...p, onboarding: state }))
                     setOnboardingOpen(false)
                     setOnboardingDismissed(true)
+                    if (next === 'mock') setView('mock')
                   }}
-                  onToast={showToast}
                 />
               ) : (
                 <CommandCenter
@@ -1629,7 +1686,7 @@ export default function App() {
                 }}
                 onOpenPortals={() => {
                   if (onFreePlan) {
-                    setPaywallForced(true)
+                    openPaywall('portals')
                     return
                   }
                   setView('portals')
@@ -1855,13 +1912,15 @@ export default function App() {
                   }}
                   isPro={!onFreePlan}
                   onUpgrade={() => setPaywallForced(true)}
+                  roleCategory={preferences.onboarding?.roleCategory ?? null}
+                  presetRoundId={mockPreset}
                   onOpenJob={(id) => {
                     setSelectedJobId(id)
                     setView('jobDetail')
                   }}
                   onStartSession={(setup) => {
                     setResumeInterview(null)
-                    setActiveInterview({ ...setup, candidateName: user?.name || undefined })
+                    setActiveInterview({ ...setup, candidateName: greetingName(user) || undefined })
                   }}
                   onOpenSettings={() => setView('settings')}
                   openReportId={openReportId}
@@ -1930,6 +1989,11 @@ export default function App() {
                   setView('roadmap')
                 }}
                 onEditCurriculum={(goalId) => setEditingCurriculumGoalId(goalId)}
+                isPro={!onFreePlan}
+                onRehearse={(roundId) => {
+                  setMockPreset(roundId)
+                  setView('mock')
+                }}
                 workspaces={knowledgeWorkspaces}
                 roadmap={roadmap}
                 onTrackAdded={(goalId, trackId) => {
@@ -2044,7 +2108,7 @@ export default function App() {
 
       {toast && (
         <div
-          className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-8 z-[120] animate-slide-up rounded-2xl bg-foreground/95 backdrop-blur-xl px-5 py-3 font-semibold text-background shadow-2xl border border-border/10 max-w-[calc(100vw-2rem)] text-sm sm:text-base"
+          className={`fixed ${paywallOpen ? 'top-4' : 'bottom-24 md:bottom-8'} left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-8 z-[120] pointer-events-none animate-slide-up rounded-2xl bg-foreground/95 backdrop-blur-xl px-5 py-3 font-semibold text-background shadow-2xl border border-border/10 max-w-[calc(100vw-2rem)] text-sm sm:text-base`}
           role="status"
           aria-live="polite"
         >
@@ -2102,15 +2166,17 @@ export default function App() {
         />
       )}
 
-      {user && billing?.entitlement && onFreePlan && (paywallForced || !FREE_VIEWS.includes(view)) && (
+      {paywallOpen && billing && user && (
         <Paywall
           billing={billing}
+          reason={paywallReason ?? (view === 'portals' ? 'portals' : null)}
           email={user.email}
           initialPlanId={intendedPlan}
           onPurchased={(entitlement) => {
             setBilling((b) => (b ? { ...b, entitlement } : b))
             invalidateAiStatus()
             setPaywallForced(false)
+            setPaywallReason(null)
             setIntendedPlan(null)
             try { sessionStorage.removeItem('prep-intended-plan') } catch { }
             showToast('Your pass is active')
@@ -2118,6 +2184,7 @@ export default function App() {
           onSignOut={handleSignOut}
           onContinueFree={() => {
             setPaywallForced(false)
+            setPaywallReason(null)
             setIntendedPlan(null)
             try { sessionStorage.removeItem('prep-intended-plan') } catch { }
             if (!FREE_VIEWS.includes(view)) setView('jobs')

@@ -75,6 +75,8 @@ export default function LearningTracksWorkspace({
   onEditCurriculum,
   workspaces = [],
   roadmap = [],
+  isPro = true,
+  onRehearse,
 }: {
   setView: (v: ViewMode, preserveScroll?: boolean) => void;
   setSelectedTopicId: (id: string) => void;
@@ -89,6 +91,9 @@ export default function LearningTracksWorkspace({
   onEditCurriculum?: (goalId: string) => void;
   workspaces?: KnowledgeWorkspace[];
   roadmap?: RoadmapDay[];
+  isPro?: boolean;
+  /** Opens Mock interviews with a round chosen (a track page's "Practise this interview"). */
+  onRehearse?: (roundId: string) => void;
 }) {
   const curriculum = useCurriculum();
   const savedState = useMemo(() => loadSavedTracksState(), []);
@@ -234,6 +239,9 @@ export default function LearningTracksWorkspace({
           onOpenTrack={(id) => openTrack(id)}
           onTogglePlan={activeGoal ? () => toggleGoal(openTrackData.id) : null}
           onSchedule={(ctx) => onSchedule({ ...ctx, goalId })}
+          isPro={isPro}
+          onRehearse={onRehearse}
+          onOpenView={(v) => setView(v)}
         />
       </div>
     );

@@ -1400,6 +1400,18 @@ html:not(.dark) .lp-window { box-shadow: 0 40px 80px -42px rgba(38, 33, 29, 0.35
 .lp-more h3 { margin: 0; font-size: 1.08rem; font-weight: 700; color: var(--lp-text); }
 .lp-more p { margin: 0.6rem 0 0; font-size: 0.93rem; line-height: 1.65; color: var(--lp-muted); }
 
+/* Roles: every career Prep covers, with what to learn and which interview to rehearse. */
+.lp-roles { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+@media (min-width: 640px) { .lp-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .lp-roles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
+.lp-role { display: flex; flex-direction: column; padding: 1.25rem 1.3rem; border: 1px solid var(--lp-border); border-radius: 14px; background: var(--lp-surface); }
+.lp-role h3 { margin: 0; font-size: 1.08rem; font-weight: 700; color: var(--lp-text); }
+.lp-role-who { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--lp-muted); }
+.lp-role dl { margin: 0.9rem 0 1rem; display: grid; gap: 0.6rem; }
+.lp-role dt { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lp-accent); }
+.lp-role dd { margin: 0.15rem 0 0; font-size: 0.9rem; line-height: 1.55; color: var(--lp-text); }
+.lp-role .lp-text-cta { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 0.35rem; }
+
 .lp-includes {
   display: grid;
   gap: 1.5rem;

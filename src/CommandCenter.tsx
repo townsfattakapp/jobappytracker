@@ -9,6 +9,7 @@ import type { ViewMode } from './Sidebar'
 import type { AppUser } from './lib/cloudSync'
 import type { Goal, JobApplication, KnowledgeWorkspace, MockInterviewSummary, OnboardingState, RevisionItem, RoadmapDay } from './types'
 import { dueRevisions } from './lib/revision'
+import { greetingName } from './lib/displayName'
 
 interface Props {
   user: AppUser | null
@@ -207,7 +208,7 @@ export default function CommandCenter({ user, goals, roadmap, knowledgeWorkspace
           <div>
             <h1 id="cc-hello" className="cc-hello-title">
               {greeting()}
-              {user.name ? `, ${user.name.split(' ')[0]}` : ''}
+              {greetingName(user) ? `, ${greetingName(user)}` : ''}
             </h1>
             <p className="cc-hello-sub">
               {showStart

@@ -9,14 +9,17 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://prep.evolw.in'
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Prep by EVOLW: mock interviews for software engineers',
+    default: 'Prep by EVOLW: mock interviews for software, data and AI jobs',
     template: '%s · Prep by EVOLW',
   },
   description:
-    'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
+    'Timed mock interviews for software, data and AI roles with an AI interviewer that asks follow-ups, an editor that runs Java, Python, SQL and more, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
   applicationName: 'Prep by EVOLW',
   keywords: [
     'software engineering interview prep',
+    'data analyst interview prep',
+    'sql interview questions',
+    'data science interview prep',
     'system design interview',
     'dsa coding practice',
     'mock interview ai',
@@ -54,9 +57,9 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'Prep by EVOLW',
-    title: 'Prep by EVOLW: mock interviews for software engineers',
+    title: 'Prep by EVOLW: mock interviews for software, data and AI jobs',
     description:
-      'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
+      'Timed mock interviews for software, data and AI roles with an AI interviewer that asks follow-ups, an editor that runs Java, Python, SQL and more, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
     images: [
       {
         url: '/screens/og-interview.jpg',
@@ -68,9 +71,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Prep by EVOLW: mock interviews for software engineers',
+    title: 'Prep by EVOLW: mock interviews for software, data and AI jobs',
     description:
-      'Timed mock interviews with an AI interviewer that asks follow-ups, a code editor that runs Java, Python, C++ and Go, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
+      'Timed mock interviews for software, data and AI roles with an AI interviewer that asks follow-ups, an editor that runs Java, Python, SQL and more, and a scorecard after every round. One free round a day; passes from ₹299, paid once.',
     images: ['/screens/og-interview.jpg'],
     creator: '@evolw',
   },

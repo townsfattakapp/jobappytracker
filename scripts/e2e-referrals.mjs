@@ -58,7 +58,7 @@ async function signUp(page, email, inviteLink) {
     await page.getByRole('link', { name: 'Create account', exact: true }).click()
   } else await page.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
   await page.getByRole('tab', { name: 'Create account' }).click()
-  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: /Create account/ }).click()
   await waitForSession(page)
@@ -69,7 +69,7 @@ async function signUp(page, email, inviteLink) {
   }
   await page.reload({ waitUntil: 'networkidle' })
   await waitForSession(page)
-  const skip = page.getByRole('button', { name: /look around first/ })
+  const skip = page.getByRole('button', { name: 'Skip for now' })
   if (await skip.count()) await skip.click()
 }
 async function signIn(page, email) {
@@ -77,7 +77,7 @@ async function signIn(page, email) {
   const opener = page.getByRole('button', { name: /Sign in/i }).first()
   if (await opener.count()) await opener.click()
   await page.getByRole('tab', { name: 'Sign in' }).click()
-  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in to Prep' }).click()
   await waitForSession(page)

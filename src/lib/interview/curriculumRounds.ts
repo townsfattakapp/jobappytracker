@@ -14,6 +14,35 @@ function spread<T>(list: T[], n: number): T[] {
   return out
 }
 
+/** Tracks whose subject has a hand-written round; every other track is rehearsed in its own track round. */
+const TRACK_ROUND: Record<string, string> = {
+  'track-dsa': 'dsa',
+  'track-hld': 'system-design',
+  'track-lld': 'lld',
+  'track-java': 'java',
+  'track-js': 'javascript',
+  'track-react': 'react',
+  'track-node': 'node',
+  'track-sql': 'sql',
+  'track-cs': 'cs',
+  'track-devops': 'devops',
+  'track-sql-analytics': 'data-analyst',
+  'track-excel': 'data-analyst',
+  'track-business-metrics': 'analytics-case',
+  'track-product-analytics': 'analytics-case',
+  'track-probability-statistics': 'data-science',
+  'track-machine-learning': 'data-science',
+  'track-advanced-sql': 'data-engineering',
+  'track-data-modeling': 'data-engineering',
+  'track-llm-apps': 'ml-engineering',
+  'track-rag': 'ml-engineering',
+}
+
+/** The interview round that rehearses a learning track. */
+export function roundIdForTrack(trackId: string): string {
+  return TRACK_ROUND[trackId] ?? trackId
+}
+
 export function familyRoundId(family: string): string {
   return `family-${family
     .toLowerCase()
