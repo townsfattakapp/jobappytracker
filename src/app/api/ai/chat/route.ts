@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       if (metered) await releaseUsage(userId, PREVIEW_KEY).catch(() => undefined)
       const { kind, errorId, message } = outcome.error
       const friendly =
-        kind === 'auth' ? 'The AI provider rejected an API key. If you added your own key in Settings, check it there; otherwise try again in a few minutes.' : kind === 'rate_limit' ? 'The AI provider is rate limiting requests. Wait a moment and try again.' : kind === 'not_configured' ? NO_KEY_MESSAGE : kind === 'disabled' ? 'AI features are switched off right now.' : kind === 'timeout' ? 'The AI provider took too long to answer. Try again.' : 'The AI provider is unavailable right now.'
+        kind === 'auth' ? 'The AI provider rejected an API key. If you added your own key in Settings, check it there; otherwise try again in a few minutes.' : kind === 'rate_limit' ? 'The AI provider is rate limiting requests. Wait a moment and try again.' : kind === 'not_configured' ? NO_KEY_MESSAGE : kind === 'disabled' ? 'AI features are switched off right now.' : kind === 'timeout' ? 'The AI provider took too long to answer. Try again.' : kind === 'malformed' ? 'The AI sent back a reply the app could not read. Try again.' : 'The AI provider is unavailable right now.'
       return NextResponse.json({ error: `${friendly} (ref ${errorId})`, code: kind === 'not_configured' ? 'no_key' : kind, errorId, details: message }, { status: kind === 'not_configured' || kind === 'disabled' ? 400 : 502 })
     }
     return NextResponse.json({ content: outcome.result.content, provider: `${outcome.result.provider}/${outcome.result.model}`, requestId: outcome.result.requestId })
