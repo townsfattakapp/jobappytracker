@@ -1,5 +1,6 @@
 import { AiError, type AdapterCallInput, type AiAdapter, type AiMessage, type AiProviderId, type AiUsage } from './types'
 import { fixturesAllowed } from '../server/stage'
+import { extractJsonObject } from './json'
 
 const UA = 'JobAppy/1.0 (+https://prep.evolw.in)'
 
@@ -9,6 +10,9 @@ function classify(status: number, text: string): AiError {
   if (status === 429) return new AiError('rate_limit', 'provider is rate limiting', status, retryAfter ? Number(retryAfter[1]) * 1000 : null)
   if (status === 408 || status === 504) return new AiError('timeout', `provider timed out (${status})`, status)
   if (status >= 500) return new AiError('server', `provider error ${status}`, status)
+  // JSON mode refused the model's own output (Groq: json_validate_failed): a bad reply, not a broken provider.
+  // Checked before the retired-model rule, because the quoted output may itself mention a model.
+  if (status === 400 && /json_validate_failed|failed to generate json/i.test(text)) return new AiError('malformed', `provider JSON mode refused the reply: ${text.slice(0, 120)}`, status)
   // A retired or unknown model (404 not found, Groq's model_decommissioned, OpenAI's model_not_found), not a bad request.
   if ((status === 400 || status === 404) && /model/i.test(text) && /not[ _]found|does not exist|decommissioned|deprecated|no longer (available|supported)|unknown model|invalid model|is not supported/i.test(text)) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
   if (status === 404 && /not[ _]found/i.test(text)) return new AiError('validation', `model unavailable: ${text.slice(0, 120)}`, status)
@@ -17,6 +21,21 @@ function classify(status: number, text: string): AiError {
 
 async function readError(res: Response): Promise<string> {
   return (await res.text().catch(() => '')).slice(0, 400)
+}
+
+/**
+ * Groq's JSON mode answers 400 json_validate_failed when the model's output is not
+ * strict JSON, and returns that output as `failed_generation`. It is usually one
+ * unescaped line break away from valid, so it is read here before giving up on it.
+ */
+function recoverFailedGeneration(body: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(body) as { error?: { failed_generation?: unknown } } | null
+    const generation = parsed?.error?.failed_generation
+    return typeof generation === 'string' && generation.trim() ? extractJsonObject(generation) : null
+  } catch {
+    return null
+  }
 }
 
 /** OpenAI-compatible chat completions (Groq, Mistral, OpenRouter, OpenAI). */
@@ -42,7 +61,12 @@ function openAiCompatible(id: AiProviderId, label: string, url: string, envKey: 
         if ((error as Error)?.name === 'AbortError' || (error as Error)?.name === 'TimeoutError') throw new AiError('timeout', 'request timed out')
         throw new AiError('network', (error as Error)?.message || 'network error')
       }
-      if (!res.ok) throw classify(res.status, await readError(res))
+      if (!res.ok) {
+        const body = await res.text().catch(() => '')
+        const recovered = input.json && res.status === 400 ? recoverFailedGeneration(body) : null
+        if (recovered) return { content: JSON.stringify(recovered), usage: { promptTokens: null, completionTokens: null }, model: input.model }
+        throw classify(res.status, body.slice(0, 400))
+      }
       const data = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; model?: string } | null
       const content = data?.choices?.[0]?.message?.content
       if (typeof content !== 'string' || !content.trim()) throw new AiError('malformed', 'empty completion')

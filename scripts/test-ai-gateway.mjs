@@ -311,3 +311,50 @@ test('every built-in provider lists current models first', () => {
   assert.equal(adapters.openAiAdapter.models[0] === 'gpt-4o-mini', false, 'gpt-4o-mini shuts down on 2027-01-14')
   assert.equal(adapters.groqAdapter.models[0], 'openai/gpt-oss-120b')
 })
+
+test('Groq JSON mode refusing the model\'s output: the reply is repaired, or asked for again without JSON mode', async () => {
+  resetModelHealth()
+  process.env.GROQ_API_KEY = 'gsk_test'
+  // What Groq answers when the model's JSON is invalid; here a SQL block inside "say" with raw line breaks.
+  const generation = '{"say": "Here is the table:\n```sql\nSELECT region, SUM(amount)\nFROM orders\nGROUP BY region;\n```\nWhat would you check first?", "stage": "question", "question": 2, "note": ""}'
+  const refused = (failed) => new Response(JSON.stringify({ error: { message: "Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.", type: 'invalid_request_error', code: 'json_validate_failed', failed_generation: failed } }), { status: 400 })
+  const ok = (content) => new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 9, completion_tokens: 4 }, model: 'openai/gpt-oss-120b' }), { status: 200 })
+
+  // 1. A refusal whose output only needs its line breaks escaped is used as the answer, with no second call.
+  const bodies = []
+  const repaired = await runGateway(req({ json: true }), deps([adapters.groqAdapter], { fetchImpl: async (_url, init) => (bodies.push(JSON.parse(init.body)), refused(generation)) }))
+  assert.equal(repaired.ok, true)
+  assert.equal(bodies.length, 1)
+  assert.equal(repaired.result.data.stage, 'question')
+  assert.match(repaired.result.data.say, /GROUP BY region;\n```/)
+  assert.deepEqual(JSON.parse(repaired.result.content), repaired.result.data, 'content is clean JSON the client can parse')
+
+  // 2. A refusal that cannot be repaired (cut off) is asked again without JSON mode, with the nudge and a larger budget;
+  //    a plain reply with the object in a fence and raw line breaks is read and returned as clean JSON.
+  const seen = []
+  const steps = [refused('{"say": "Here is the ta'), ok('Sure.\n```json\n' + generation + '\n```')]
+  const retried = await runGateway(req({ json: true, maxTokens: 1200 }), deps([adapters.groqAdapter], { fetchImpl: async (_url, init) => (seen.push(JSON.parse(init.body)), steps.shift()) }))
+  assert.equal(retried.ok, true, JSON.stringify(retried.error ?? {}))
+  assert.equal(seen.length, 2)
+  assert.equal(seen[0].response_format?.type, 'json_object')
+  assert.equal(seen[1].response_format, undefined, 'the retry drops JSON mode')
+  assert.equal(seen[1].max_tokens, 2400)
+  assert.match(seen[1].messages.at(-1).content, /valid JSON object/)
+  assert.equal(JSON.parse(retried.result.content).question, 2)
+  assert.deepEqual(retried.result.attempts.map((a) => a.errorKind ?? 'ok'), ['malformed', 'ok'])
+
+  // 3. Refused twice: a clean failure the learner can retry, not "provider unavailable".
+  const twice = await runGateway(req({ json: true }), deps([adapters.groqAdapter], { fetchImpl: async () => refused('{"say": "cut') }))
+  assert.equal(twice.ok, false)
+  assert.equal(twice.error.kind, 'malformed')
+
+  // The refusal is classified as a bad reply even when the quoted output mentions a model.
+  const quoted = refused('{"say": "Which model is not supported by your pipeline, and why')
+  await assert.rejects(adapters.groqAdapter.call({ model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: 'hi' }], temperature: 0, json: false, maxTokens: 10, signal: new AbortController().signal, fetchImpl: async () => quoted }, 'k'), (e) => e.kind === 'malformed')
+
+  // Line breaks inside strings are repaired; structure outside strings is left alone.
+  assert.deepEqual(extractJsonObject('{"a": "x\ny",\n"b": 1}'), { a: 'x\ny', b: 1 })
+  assert.equal(extractJsonObject('{"a": "x"'), null)
+  delete process.env.GROQ_API_KEY
+  resetModelHealth()
+})

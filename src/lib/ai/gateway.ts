@@ -1,6 +1,7 @@
 import { newErrorId, logEvent } from '../server/log'
 import { AI_FEATURES, AiError, type AiAdapter, type AiAttempt, type AiGatewayError, type AiProviderId, type AiRequest, type AiResult, type AiUsage } from './types'
 import type { AiPolicy } from './policy'
+import { extractJsonObject } from './json'
 
 /**
  * The gateway core. Pure apart from the injected dependencies, so tests can
@@ -41,22 +42,10 @@ export type GatewayOutcome<T> = { ok: true; result: AiResult<T> } | { ok: false;
 
 const RETRYABLE = new Set(['rate_limit', 'timeout', 'server', 'network', 'malformed'])
 
-export function extractJsonObject(text: string): Record<string, unknown> | null {
-  const trimmed = text.trim()
-  const candidates = [trimmed, trimmed.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '')]
-  const first = trimmed.indexOf('{')
-  const last = trimmed.lastIndexOf('}')
-  if (first >= 0 && last > first) candidates.push(trimmed.slice(first, last + 1))
-  for (const c of candidates) {
-    try {
-      const parsed = JSON.parse(c)
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as Record<string, unknown>
-    } catch {
-      // try the next candidate
-    }
-  }
-  return null
-}
+export { extractJsonObject }
+
+/** Sent when a reply was not the JSON asked for. */
+const JSON_NUDGE = 'Your previous reply was not a valid JSON object of the requested shape. Reply with only the JSON object.'
 
 /** Provider/model candidates for a request in policy order, honouring configuration, the learner's own key and data-handling rules. */
 export interface Candidate {
@@ -161,15 +150,19 @@ export async function runGateway<T = Record<string, unknown>>(req: AiRequest, de
       let modelGone = false
       let nudged = false
       let messages = req.messages
+      // The provider's own JSON mode, and the reply budget; both relax after the provider refuses the model's JSON.
+      let providerJson = Boolean(req.json)
+      let tokens = maxTokens
       for (let attempt = 0; attempt <= deps.policy.maxRetries; attempt++) {
         const t0 = now()
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), deps.policy.timeoutMs)
         try {
-          const reply = await c.adapter.call({ model, messages, temperature, json: Boolean(req.json), maxTokens, signal: controller.signal, fetchImpl }, c.apiKey)
+          const reply = await c.adapter.call({ model, messages, temperature, json: providerJson, maxTokens: tokens, signal: controller.signal, fetchImpl }, c.apiKey)
           clearTimeout(timer)
           const latencyMs = now() - t0
           let data: T | null = null
+          let content = reply.content
           if (req.json) {
             const parsed = extractJsonObject(reply.content)
             const valid = parsed ? (validate ? validate(parsed) : (parsed as unknown as T)) : null
@@ -179,18 +172,20 @@ export async function runGateway<T = Record<string, unknown>>(req: AiRequest, de
               lastMessage = parsed ? 'provider JSON did not match the expected shape' : 'provider did not return JSON'
               if (!nudged && attempt < deps.policy.maxRetries) {
                 nudged = true
-                messages = [...req.messages, { role: 'user', content: 'Your previous reply was not a valid JSON object of the requested shape. Reply with only the JSON object.' }]
+                messages = [...req.messages, { role: 'user', content: JSON_NUDGE }]
                 continue
               }
               break
             }
             data = valid
+            // Callers parse the content again: hand them the object as clean JSON, not the reply it was read from.
+            content = JSON.stringify(parsed)
           }
           attempts.push({ provider: c.adapter.id, model, status: 'ok', latencyMs })
           if (c.keyId && deps.onKeyOutcome) await deps.onKeyOutcome(c.keyId, 'ok', {}).catch(() => undefined)
           const usage: AiUsage = reply.usage
           await deps.record({ requestId, userId: req.userId, feature: req.feature, provider: c.adapter.id, model: reply.model, status: 'ok', errorKind: null, errorId: null, promptChars, promptTokens: usage.promptTokens, completionTokens: usage.completionTokens, latencyMs: now() - started, attempts: attempts.length, sensitivity: req.sensitivity })
-          return { ok: true, result: { content: reply.content, data, provider: c.adapter.id, model: reply.model, usage, latencyMs: now() - started, attempts, requestId } }
+          return { ok: true, result: { content, data, provider: c.adapter.id, model: reply.model, usage, latencyMs: now() - started, attempts, requestId } }
         } catch (error) {
           clearTimeout(timer)
           const e = error instanceof AiError || (error && typeof error === 'object' && (error as { name?: string }).name === 'AiError' && 'kind' in error) ? (error as AiError) : new AiError('server', (error as Error)?.message || 'provider failure')
@@ -209,6 +204,18 @@ export async function runGateway<T = Record<string, unknown>>(req: AiRequest, de
             break
           }
           if (e.kind === 'auth' || !RETRYABLE.has(e.kind)) break
+          if (e.kind === 'malformed' && providerJson) {
+            // The provider's JSON mode refused the model's output (Groq answers 400 json_validate_failed): the same request
+            // tends to fail the same way, so ask again without that mode, with room to finish, and read the JSON here.
+            logEvent('warn', 'ai.json_mode_refused', { requestId, provider: c.adapter.id, model, message: e.message })
+            providerJson = false
+            tokens = Math.min(8000, tokens * 2)
+            if (!nudged) {
+              nudged = true
+              messages = [...req.messages, { role: 'user', content: JSON_NUDGE }]
+            }
+            continue
+          }
           if (attempt < deps.policy.maxRetries) await sleep(Math.min(e.retryAfterMs ?? 500 * 2 ** attempt, 5000))
         }
       }
